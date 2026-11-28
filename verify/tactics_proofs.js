@@ -45,8 +45,12 @@ console.log('2. Turns and moving');
   check('2b. a unit walks up to its Move in steps, no diagonals', Math.max(...far) === 3 && R.has(`${a.x},${a.y - 3}`) && !R.has(`${a.x},${a.y - 4}`) && R.get(`${a.x + 1},${a.y - 1}`).cost === 2);
   const ev = E.move(st, a.x, a.y - 2);
   check('2c. moving walks a path and turns the unit the way it went', ev && ev[0].type === 'move' && ev[0].path.length === 3 && a.face === 'n' && st.turn.moved);
-  check('2d. one move a turn', E.move(st, a.x, a.y - 1) === null);
-  check('2e. a move can be taken back until the unit does something else', E.undoMove(st) === true && !st.turn.moved && a.y === 6 && E.undoMove(st) === false);
+  // Two of its three steps are walked: one is left, and it may be walked now or after acting.
+  const Rleft = E.reach(st, a);
+  check('2d. a unit walks as far as its steps allow, in as many goes as it likes: one step is left, and no more', E.movesLeft(st) === 1 && Math.max(...[...Rleft.values()].map(n => n.cost)) === 1 && E.move(st, a.x, a.y - 2) === null
+    && !!E.move(st, a.x, a.y - 1) && a.y === 3 && E.movesLeft(st) === 0 && E.move(st, a.x, a.y - 1) === null);
+  check('2e. each walk can be taken back, the last first, until the unit does something else', E.canUndo(st) && E.undoMove(st) === true && a.y === 4 && E.movesLeft(st) === 1 && st.turn.moved && E.undoMove(st) === true && !st.turn.moved && a.y === 6 && E.movesLeft(st) === 3
+    && E.undoMove(st) === false && !E.canUndo(st));
   // Height, obstacles, friends and foes.
   const m = flat(); m.tiles[5 * 8 + 3] = { h: 2, t: 'grass' }; m.tiles[5 * 8 + 4] = { h: 0, t: 'water' }; m.tiles[6 * 8 + 2] = { h: 1, t: 'grass' };
   st = battle([man('a'), man('b')], [man('x')], m);
@@ -191,8 +195,8 @@ console.log('7. The screen');
 console.log('8. Facing, zoom, a phone on its side, art and sound');
 {
   const J = read('js/tactics.js'), CSS = read('css/tactics.css'), HTML = read('index.html');
-  check('8a. ending a turn asks which way to face: from the End turn button, and by itself once the move and the action are both used',
-    /else if \(k === 'end'\) askFacing\(\);/.test(J) && /st\.turn\.moved && st\.turn\.acted\) return askFacing\(\);/.test(J) && /const ev = E\(\)\.endTurn\(S\.state, face\);/.test(J));
+  check('8a. ending a turn asks which way to face: from the End turn button, and by itself once the action is used and there is no step left to take',
+    /else if \(k === 'end'\) askFacing\(\);/.test(J) && /st\.turn\.acted && !canWalk\(st\)\) return askFacing\(\);/.test(J) && /const ev = E\(\)\.endTurn\(S\.state, face\);/.test(J));
   check('8b. the way shown first is towards the nearest foe; the citizen turns to show the way chosen', /aimFace\(e\.facingFor\(S\.state, u\)\);/.test(J) && /S\.view\[u\.id\]\.face = dir;/.test(J));
   check('8c. four arrows on the board and four buttons below, set out as they point; one tap ends the turn that way', /function drawFaceArrows/.test(J) && /data-kwt="face" data-dir="\$\{d\}"/.test(J) && /if \(S\.mode === 'face'\) \{ const d = faceAt\(q\.x, q\.y\); if \(d\) \{ sfx\('confirm'\); endTurn\(d\); \} return; \}/.test(J)
     && /\.kwtc-faces \{ display: grid; grid-template-areas: "tl tr" "bl br";/.test(CSS));
@@ -251,7 +255,7 @@ console.log('9. The server keeps the battle');
   const res = E.resultOf(st);
   check('9e. the result says who won, the rounds and each citizen\'s health', res.status === st.status && res.rounds === st.round && res.party.length === 4 && res.party.every(x => x.hp >= 0 && x.maxHp > 0 && typeof x.down === 'boolean'));
   check('9f. the screen plays each choice at once and sends it in order; the server\'s answer is checked against its own board',
-    /const n = b\.n\+\+, mark = action\.t === 'end' \? null : E\(\)\.checksum\(S\.state\);/.test(J) && /b\.queue = b\.queue\.then\(async \(\) =>/.test(J) && /if \(mark && d\.battle\.count === n \+ 1 && d\.battle\.check !== mark\) return resync\(b, d\.battle\);/.test(J));
+    /const n = b\.n\+\+, mark = action\.t === 'end' \|\| action\.t === 'place' \? null : E\(\)\.checksum\(S\.state\);/.test(J) && /b\.queue = b\.queue\.then\(async \(\) =>/.test(J) && /if \(mark && d\.battle\.count === n \+ 1 && d\.battle\.check !== mark\) return resync\(b, d\.battle\);/.test(J));
   check('9g. every kind of choice is sent: a move, an ability, a move taken back, the end of a turn with its facing',
     ["send({ t: 'move', x, y });", "send({ t: 'use', key, x, y });", "send({ t: 'undo' });", "send(E().DIRS[face] ? { t: 'end', face } : { t: 'end' });"].every(x => J.includes(x)));
   check('9h. refused, or out of step, the screen is put back to the battle as the server has it', /if \(!res\.ok \|\| !d\.ok\) return resync\(b, d\.battle\);/.test(J) && /const r = E\(\)\.replay\(S\.setup, battle\.actions\);/.test(J) && /S\.epoch\+\+;/.test(J));
@@ -292,7 +296,7 @@ console.log('11. A dungeon on the board');
   check('11a. a dungeon from Dev Tools is fought on the board: fights with cards are no longer on offer', !/kwdg-dev-combat/.test(D) && !/With cards/.test(D) && /Every fight is on the board\./.test(D) && !/combat: DEV\.pick/.test(D));
   check('11b. the dungeon\'s Fight opens the room\'s battle on the board, and nothing else', /global\.KWTactics\.openById\(p\.battle_id\)/.test(D) && !/startBattle\(/.test(D) && !/quest_run_id/.test(D));
   check('11c. the path screen has no class-cards button: there are no cards in a dungeon', !/data-action="cards"/.test(D) && !/Class cards<\/button>/.test(D));
-  check('11d. ✕ only steps away from a dungeon\'s battle (it stays open) and the dungeon\'s screen comes back', /if \(!inDungeon && !inQuest && b && b\.id && S\.state && S\.state\.status === 'active'\)/.test(J) && /if \(inDungeon\) after\.then\(\(\) => \{ if \(global\.KWDungeon && global\.KWDungeon\.open\) global\.KWDungeon\.open\(\); \}\);/.test(J));
+  check('11d. ✕ only steps away from a dungeon\'s battle (it stays open) and the dungeon\'s screen comes back', /if \(!inDungeon && !inQuest && b && b\.id && S\.state && !E\(\)\.over\(S\.state\)\)/.test(J) && /if \(inDungeon\) after\.then\(\(\) => \{ if \(global\.KWDungeon && global\.KWDungeon\.open\) global\.KWDungeon\.open\(\); \}\);/.test(J));
   check('11e. its end screen says what was found and whether the way on is open, and its one button goes back to the dungeon', /class="kwtc-found"/.test(J) && /'The way on is open\.'/.test(J) && /won \? 'Back to the dungeon' : 'See how it ended'/.test(J));
   check('11f. the server\'s answer to the last choice carries what became of the run', /if \(d\.dungeon\) b\.dungeon = d\.dungeon;/.test(J));
   check('11g. the practice box does not offer to pick up a dungeon\'s battle', /d\.battle\.source !== 'dungeon' \? d\.battle : null/.test(J));
@@ -562,7 +566,7 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
     const u2 = { id: 'c2', school: 'archery', second: { school: 'hearth' }, abilities: own.concat(off) };
     S2.tab.c2 = 'second';
     check('18q2. their own tab is open until the player opens the other; a foe\'s abilities are one unnamed list', fn.tabOf({ id: 'c9', school: 'arms', abilities: own }).key === 'own' && fn.tabOf(u2).key === 'second'
-      && fn.tabsOf({ id: 'e1', abilities: [{ key: 'bite' }] }).length === 1 && Object.keys(fn.SCHOOLS).join() === 'basics,arms,archery,wild,hearth,field');
+      && fn.tabsOf({ id: 'e1', abilities: [{ key: 'bite' }] }).length === 1 && Object.keys(fn.SCHOOLS).join() === 'basics,arms,archery,wild,hearth,field,lore');
     check('18q3. the action bar shows the tabs only when there are two, and the open school\'s abilities; 0 swaps school', /tabs\.length > 1 \? `<div class="kwtc-schools" role="tablist"/.test(J) && /\+ tab\.list\.map\(\(x, i\) => \{/.test(J)
       && /data-kwt="school" data-school="\$\{t\.key\}"/.test(J) && /k === 'school'/.test(J) && /if \(ev\.key === '0' && u && u\.side === 'player' && tabsOf\(u\)\.length > 1\)/.test(J) && /\$\{t\.off \? ' <em>¾<\/em>' : ''\}/.test(J));
     check('18q5. the open tab is the one marked (by its key: the tabs are made afresh each time)', /class="kwtc-school\$\{t\.key === tab\.key \? ' is-on' : ''\}"/.test(J) && /aria-selected="\$\{t\.key === tab\.key\}"/.test(J));
@@ -657,10 +661,34 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
       && /Oak Staff<\/span> · <span class="kwtc-passive"/.test(gl({ gear: { weapon: { name: 'Oak Staff', icon: '🪄', says: 'x' } }, passive_info: { name: 'Focus', icon: '🔆', says: 'y' } })) && gl({}) === '' && /Passive: \$\{esc\(look\.passive_info\.says/.test(J));
     const EN2 = read('js/tactics-engine.js');
     check('18T. the rules: Brace takes a third off the first hit of a round; Counter strikes back once a round at half strength and never fells; both are ready again at the unit\'s turn', /BRACE: 2 \/ 3, COUNTER: 0\.5/.test(EN2)
-      && /const braced = t\.passive === 'brace' && !t\.braced;/.test(EN2) && /t\.passive === 'counter' && !t\.countered && foeOf\(u, t\) && Math\.abs\(u\.x - t\.x\) \+ Math\.abs\(u\.y - t\.y\) === 1/.test(EN2)
+      && /const braced = t\.passive === 'brace' && !t\.braced;/.test(EN2) && /\(\(t\.passive === 'counter' && !t\.countered\) \|\| t\.riposte\) && foeOf\(u, t\) && Math\.abs\(u\.x - t\.x\) \+ Math\.abs\(u\.y - t\.y\) === 1/.test(EN2)
       && /n = Math\.min\(c\.dmg, u\.hp - 1\)/.test(EN2) && /if \(u\.braced\) u\.braced = false;\n\s+if \(u\.countered\) u\.countered = false;/.test(EN2));
     check('18U. a counter and a braced hit are shown on the board', /ev\.type === 'counter'\) \{[^}]*float\(v, 'Counter!'/.test(J) && /if \(ev\.braced\) float\(v, 'Braced'/.test(J));
     check('18V. Dev Tools can finish every lesson being studied', /data-kwt-dev="study">📖 Finish studies now</.test(J) && /apiFetch\('\/api\/tactics\/admin\/study\/finish', \{ method: 'POST' \}\)/.test(J));
+    const lore = K._pageHtml(guard({ kinds: [], gear: null, research: [{ key: 'fletching', name: 'Fletching', icon: '🏹', says: 'Archery reaches one tile further.' }] }));
+    check('18X. what the town has researched for battle is named on the tab, as from the Library', /<b>Fletching<\/b> <i>from the Library<\/i> Archery reaches one tile further\./.test(lore) && !/kwab-lore/.test(K._pageHtml(guard({ kinds: [], gear: null })))
+      && /Library's <b>Battlecraft<\/b> research helps the whole town in battle/.test(read('js/help.js')));
+    const sigPage = K._pageHtml(guard({ abilities: [ab('g_shield', 'Shield Up', 1), ab('g_shove', 'Shove', 4, { signature: true, taught_by: 'Hazel <i>' })] }));
+    check('18Y. a family signature is marked on the Abilities tab, with who taught it', /Shove <span class="kwab-sig"[^>]*>⚜<\/span>/.test(sigPage) && /A family signature, taught by Hazel &lt;i&gt;: theirs for life, whatever work they take up\./.test(sigPage) && />⚜ Signature<\/span>/.test(sigPage)
+      && (sigPage.match(/⚜ Signature/g) || []).length === 1);
+    check('18Z2. in battle it wears the same mark; Dev Tools can hand signatures down', /x\.signature \? ` <b class="kwtc-sig" title="Their family's signature/.test(J) && /\$\{a\.signature \? ' ⚜' : ''\}/.test(J)
+      && /data-kwt-dev="sigs">⚜ Hand down family signatures</.test(J) && /apiFetch\('\/api\/tactics\/admin\/signatures', \{ method: 'POST' \}\)/.test(J) && /their family's <b>signature<\/b> \(⚜\)/.test(read('js/help.js')));
+    // Village lore (stage G).
+    {
+      const DJ = read('js/diplomacy.js');
+      const fn = new Function('document', 'citizensData', DJ.slice(DJ.indexOf('function _teachingHtml(npcId, t) {'), DJ.indexOf('async function diplomacyTeachLore')) + '; return _teachingHtml;')({}, [{ id: 3, name: 'Ivy <b>', life_stage: 'adult' }, { id: 4, name: 'Pip', life_stage: 'child' }, { id: 5, name: 'Bram', life_stage: 'adult', dungeon: { name: 'x' } }]);
+      const ability = { key: 'l_riptide', name: 'Riptide', icon: '🌊', says: 'Knocks a foe back.' };
+      const far = fn(9, { allied: false, ability, fee: 200, every_days: 7, needs_trust: 71, available: false, next_at: null });
+      const ally = fn(9, { allied: true, ability, fee: 200, every_days: 7, needs_trust: 71, available: true, next_at: null });
+      const done = fn(9, { allied: true, ability, fee: 200, every_days: 7, needs_trust: 71, available: false, next_at: '2026-12-05T10:00:00Z' });
+      check('18Z3. a village\'s window says what it teaches; below Allied, that it is something to work towards', /🏡 Village lore/.test(far) && /<b>🌊 Riptide<\/b> Knocks a foe back\./.test(far) && /At Allied trust \(71\) this village will teach it/.test(far) && !/data-lore-teach/.test(far));
+      check('18Z4. Allied: choose a grown citizen who is home, and Teach for the fee; once taught, when they will teach again', /data-lore-pick="9"/.test(ally) && /<option value="3">Ivy &lt;b&gt;<\/option>/.test(ally) && !/Pip|Bram/.test(ally)
+        && /data-lore-teach="9"[^>]*>Teach \(200 wealth\)</.test(ally) && /✓ Taught one of yours\. They will teach again on /.test(done) && !/data-lore-teach/.test(done) && fn(9, null) === '');
+      check('18Z5. the lesson is asked of the server, and the section is drawn again from its answer', /apiFetch\(`\/api\/diplomacy\/\$\{npcId\}\/teach`, \{ method: 'POST'/.test(DJ) && /box\.outerHTML = _teachingHtml\(npcId, data\.teaching\)/.test(DJ) && /\$\{_teachingHtml\(npcId, data\.teaching\)\}/.test(DJ));
+      const lorePage = K._pageHtml(guard({ abilities: [ab('g_shield', 'Shield Up', 1), ab('c_rally', 'Rally', 1, { lore: true, school: 'lore', school_name: 'Village lore', taught_by: 'Mossford' })] }));
+      check('18Z6. village lore is marked on the Abilities tab and in battle, with the village that taught it', /Village lore, taught at Mossford: theirs for life/.test(lorePage) && />🏡 Village lore<\/span>/.test(lorePage) && /x\.lore \? ` <b class="kwtc-sig" title="Village lore/.test(J)
+        && /lore: \['Village lore', '🏡'\]/.test(J) && /An <b>Allied village<\/b> will teach one of your citizens its <b>lore<\/b>/.test(read('js/help.js')));
+    }
     check('18W. Help says where to study and that one passive is carried', /can <b>study<\/b> at the Watchtower/.test(read('js/help.js')) && /carries one passive at a time/.test(read('js/help.js')));
   }
   check('18r. a level that teaches an ability says so on the victory screen', /Learned: \$\{esc\(x\.icon \|\| ''\)\} <b>\$\{esc\(x\.name\)\}<\/b>/.test(J));
@@ -696,7 +724,7 @@ console.log('19. A quest\'s battle is fought on the board; the cards are gone');
   check('19i. won: what it paid, who came back better, and that the quest goes on', /found\.textContent = \(bits\.length \? `Won: \$\{bits\.join\(', '\)\}\. ` : ''\) \+ \(better\.length \? `\$\{better\.join\(' and '\)\} came back a better fighter\. ` : ''\) \+ 'The quest goes on\.';/.test(J));
   check('19j. lost: the quest has failed', /inQuest \? 'The party is driven off, and the quest has failed\.'/.test(J));
   check('19k. a quest\'s battle is fought once: the only button leads back to the town', /\(inQuest\n\s+\/\/ A quest's battle is fought once: the way on is back to the town\.\n\s+\? `<button type="button" class="kw-btn primary" data-kwt="close">Back to the town<\/button>`/.test(J));
-  check('19l. ✕ only steps away from it: the quest still waits on its battle', /if \(!inDungeon && !inQuest && b && b\.id && S\.state && S\.state\.status === 'active'\)/.test(J));
+  check('19l. ✕ only steps away from it: the quest still waits on its battle', /if \(!inDungeon && !inQuest && b && b\.id && S\.state && !E\(\)\.over\(S\.state\)\)/.test(J));
   check('19m. back in the town the quest, the Battles list, the stores and the citizens are read again', /for \(const fn of \['refreshBattleBadge', 'refreshActiveQuests', 'refreshResources', 'loadCitizens'\]\)/.test(J));
   // The cards are gone.
   const gone = ['js/cards.js', 'js/card-admin.js', 'js/card-combat.js', 'js/card-definitions.js', 'js/card-engine.js', 'js/card-formula.js', 'js/card-hand-ui.js', 'js/card-registry.js', 'js/combat-engine.js', 'js/combat-ui.js', 'js/deck-builder.js',
@@ -708,6 +736,84 @@ console.log('19. A quest\'s battle is fought on the board; the cards are gone');
   check('19p. Dev Tools has no switch for it any more: there is nothing to switch', !/quests-switch|data-kwt-dev="quests"/.test(J));
   const C5 = require(path.join(ROOT, 'scripts', 'check_live.js')).wanted();
   check('19q. the check on the live site no longer expects the card scripts', !C5.some(f => gone.includes(f)) && C5.includes('js/battles.js'));
+}
+
+console.log('20. The board itself: ground, cover, the season, hiding, and placing the party');
+{
+  const J = read('js/tactics.js'), CSS = read('css/tactics.css');
+  // The rules (the server's scripts/tactics_ground_test.js proves them at length; here, that the browser's copy has them).
+  const kinds = k => ({ w: 6, h: 6, land: 'plains', season: 'summer', tiles: Array.from({ length: 36 }, (_, i) => ({ h: 0, t: k[(i % 6) + ',' + Math.floor(i / 6)] || 'grass' })) });
+  const st = battle([man('a', { move: 3 })], [man('x', { agility: 1 })], kinds({ '1,0': 'mire', '3,3': 'tree', '0,4': 'leaves' }));
+  put(st, 'a', 0, 0); put(st, 'x', 3, 4, 's');
+  const R = E.reach(st, E.unit(st, 'a'));
+  check('20a. slow ground takes two steps to walk into', E.stepCost({ t: 'mire' }) === 2 && E.stepCost({ t: 'snow' }) === 2 && E.stepCost({ t: 'shallows' }) === 2 && E.stepCost({ t: 'ice' }) === 1 && R.get('1,0').cost === 2 && R.get('0,1').cost === 1);
+  const bow = strike({ key: 'shoot', max: 4, dmg: 40 }), a = E.unit(st, 'a'), x = E.unit(st, 'x');
+  put(st, 'a', 3, 0);
+  const covered = E.hitOf(st, a, bow, x, 1); put(st, 'a', 0, 4);
+  const open = E.hitOf(st, a, bow, x, 1);
+  check('20b. a tree on the side a shot comes from takes a quarter off it', covered.cover === true && open.cover === false && E.RULES.COVER === 0.75 && E.forecast(st, a, bow, 3, 4)[0].cover === false);
+  check('20c. a map is made for a season: winter has ice and snow and no water, autumn has leaves, spring keeps one ford',
+    (() => { const w = E.makeMap(11, 'river', 8, 8, 'winter'), au = E.makeMap(11, 'forest', 8, 8, 'autumn'), sp = E.makeMap(11, 'river', 8, 8, 'spring'), su = E.makeMap(11, 'river', 8, 8, 'summer'); const n = (m, k) => m.tiles.filter(t => t.t === k).length;
+      return n(w, 'water') === 0 && n(w, 'ice') > 0 && n(w, 'snow') === 5 && n(au, 'leaves') > 0 && n(su, 'shallows') === 2 && n(sp, 'shallows') <= 1 + 2 && w.season === 'winter' && E.makeMap(11, 'river').season === 'summer'; })());
+  const h = battle([man('a', { agility: 90 })], [man('x', { agility: 1, abilities: [bow] })], kinds({ '2,3': 'leaves' }));
+  put(h, 'a', 2, 3); put(h, 'x', 2, 0);
+  const ev = E.endTurn(h);
+  check('20d. still on fallen leaves, a unit is hidden: a foe further off than a tile cannot single it out', E.unit(h, 'a').hidden === true && ev.some(e => e.type === 'hide') && E.touched(h, E.unit(h, 'x'), bow, 2, 3).length === 0);
+  const p = E.createBattle({ seed: 5, map: flat(), place: true, party: [man('a'), man('b')], enemies: [man('x', { agility: 99 })] });
+  const before = [E.unit(p, 'a').x, E.unit(p, 'a').y];
+  check('20e. a battle may begin with placing: nobody\'s turn, the party\'s two rows, and one choice that begins it', p.status === 'placing' && E.current(p) === null && E.zone(p).length === 16 && E.apply(p, { t: 'end' }) === null
+    && E.place(JSON.parse(JSON.stringify(p)), { a: [0, 0] }) === null && !!E.apply(p, { t: 'place', at: { a: [0, 7] } }) && p.status === 'active' && E.unit(p, 'a').x === 0 && E.unit(p, 'a').y === 7 && before.join() !== '0,7');
+  // The screen.
+  check('20f. the season is on the title and colours the ground and the trees', /\$\{placeOf\(\)\[1\]\} \$\{esc\(placeOf\(\)\[0\]\)\}/.test(J) && /const placeOf = \(\) => lairOf\(\) \|\| SEASON\[seasonOf\(\)\];/.test(J) && /SEASON_GROUND\[season\]/.test(J) && /const blobs = TREE\[seasonOf\(\)\] \|\| TREE\.summer;/.test(J));
+  check('20g. every kind of ground the rules know is drawn and has its words', Object.keys(E.SLOW).concat(['ice']).every(k => new RegExp('\\b' + k + ':\\s+\\{ top:').test(J)) && ['tree', 'rock', 'water', 'shallows', 'mire', 'snow', 'ice', 'leaves'].every(k => new RegExp('\\b' + k + ': \\[\'').test(J)));
+  check('20h. tapping ground says what it does, and so does "Walk here?"', /function groundNote\(x, y\)/.test(J) && /Walk here\?\$\{note \?/.test(J) && /Beside cover: a quarter less/.test(J));
+  check('20i. a forecast and a hit both say when the target is in cover; a hidden unit is drawn half seen and its card says so', /l\.cover \? ', in cover \(−25%\)' : ''/.test(J) && /if \(ev\.cover\) float\(v, 'In cover'/.test(J) && /\* \(v\.hidden \? 0\.5 : 1\)/.test(J) && /🍂 Hidden<\/span>/.test(J) && /ev\.type === 'hide'/.test(J));
+  check('20j. placing: tap one of yours then a tile, or two of yours to change places; the tiles allowed are tinted', /function placeTap\(x, y\)/.test(J) && /if \(!S\.demo && st\.status === 'placing'\) return placeTap\(x, y\);/.test(J) && /for \(const z of e\.zone\(st\)\) add\(z\.x, z\.y, TINT\.move\);/.test(J) && /change places/.test(J));
+  check('20k. nothing is sent until Start, which is the battle\'s first choice and carries where everyone stands', /const at = placesOf\(st\), ev = e\.place\(st, \{\}\);/.test(J) && /send\(\{ t: 'place', at \}\);/.test(J) && /data-kwt="place-go"/.test(J) && /data-kwt="place-reset"/.test(J));
+  check('20l. a battle that begins with placing waits for it; put back by the server, it waits again', /if \(st\.status === 'placing'\) \{ S\.busy = false; S\.mode = 'idle'; S\.sel = null; paint\(\);/.test(J) && /if \(E\(\)\.over\(S\.state\)\) return finish\(\);/.test(J) && /season: setup\.season, w: setup\.w, h: setup\.h, lair: setup\.lair, place: setup\.place,/.test(J));
+  check('20m. the placing panel lists the party, the season and the ground of this field', /class="kwtc-place"/.test(J) && /data-kwt="place-pick"/.test(J) && /class="kwtc-ground"/.test(J) && /\.kwtc-place-who \{/.test(CSS) && /\.kwtc-ground \{/.test(CSS));
+  check('20n. Dev Tools can ask for a season', /sel\('season', o\.seasons/.test(J) && /season: p\.season \|\| undefined/.test(J));
+}
+
+console.log('21. Fields by land, walking in several goes, shots from above, and a lair and a trick for each boss');
+{
+  const J = read('js/tactics.js'), CSS = read('css/tactics.css');
+  // The rules (the server's scripts/tactics_lair_test.js proves them at length; here, that the browser's copy has them).
+  const stat = land => { let high = 0, trees = 0, n = 0, top = 0; for (let seed = 1; seed <= 60; seed++) { const z = E.sizeFor(seed, land), m = E.makeMap(seed, land, z.w, z.h); for (const t of m.tiles) { high += t.h; n++; top = Math.max(top, t.h); if (t.t === 'tree') trees += 64 / (m.w * m.h) / 60; } } return { mean: high / n, trees, top }; };
+  const P = stat('plains'), Fo = stat('forest'), M = stat('mountain');
+  check('21a. the plains are all but flat, a forest is thick with trees, and mountains tower', P.mean < 0.08 && Fo.trees >= 8 && Fo.trees > P.trees * 4 && M.mean > 1 && M.top === 4, `plains ${P.mean.toFixed(2)}, forest ${Fo.trees.toFixed(1)} trees, mountain ${M.mean.toFixed(2)}`);
+  const sizes = new Set(); for (const land of Object.keys(E.LANDS)) for (let seed = 1; seed <= 8; seed++) { const z = E.sizeFor(seed, land); sizes.add(z.w + 'x' + z.h); }
+  check('21b. fields come in different sizes, seven to ten tiles each way', sizes.size >= 6 && [...sizes].every(k => { const [w, h] = k.split('x').map(Number); return w >= 7 && w <= 10 && h >= 7 && h <= 10; }), [...sizes].sort().join(' '));
+  const lairs = Object.keys(E.LAIRS);
+  check('21c. seven lairs, each walkable from end to end, indoors, and only the Owl\'s Hollow dark', lairs.length === 7 && lairs.every(k => [1, 2].every(seed => { const m = E.makeLair(seed, k); return E.connected(m) && m.season === null && m.lair === k; })) && lairs.filter(k => E.makeLair(1, k).dark).join() === 'greyfeather');
+  // Walking in several goes, on the rules.
+  const st = battle([man('a', { move: 4 })], [man('x', { agility: 1 })]);
+  put(st, 'a', 3, 5); put(st, 'x', 3, 2, 's');
+  E.move(st, 3, 3);
+  const used = E.use(st, 'strike', 3, 2);
+  check('21d. walk, strike, and walk on with what is left', !!used && E.movesLeft(st) === 2 && !!E.move(st, 3, 5) && E.movesLeft(st) === 0 && E.unit(st, 'a').y === 5);
+  // The tricks, on the rules.
+  const bow = strike({ key: 'shoot', max: 5, dmg: 40 });
+  const up = { w: 6, h: 6, land: 'plains', tiles: Array.from({ length: 36 }, (_, i) => ({ h: i === 0 ? 3 : 0, t: 'grass' })) };
+  const h1 = battle([man('a')], [man('x', { agility: 1 })], up); put(h1, 'a', 0, 0); put(h1, 'x', 0, 3, 'n');
+  check('21e. a shot from three levels up does 45% more', E.hitOf(h1, E.unit(h1, 'a'), bow, E.unit(h1, 'x'), 1).dmg === 58 && E.hitOf(h1, E.unit(h1, 'a'), bow, E.unit(h1, 'x'), 1).above === 45);
+  const t1 = battle([man('a', { agility: 90 })], [man('x', { agility: 1, shell: 0.5, rises: 0.5, maxHp: 60 })]); put(t1, 'a', 3, 4); put(t1, 'x', 3, 3, 's');
+  const front = E.hitOf(t1, E.unit(t1, 'a'), strike({ dmg: 40 }), E.unit(t1, 'x'), 1);
+  E.unit(t1, 'a').abilities[0].dmg = 500;
+  const evR = E.use(t1, 'strike', 3, 3);
+  check('21f. a shell halves a blow to the front; one that rises stands again the first time it falls', front.shell && front.dmg === 20 && evR.some(e => e.type === 'rise') && !E.unit(t1, 'x').down && E.unit(t1, 'x').hp === 30);
+  const d1 = battle([man('a', { abilities: [bow] }), man('l', { light: true })], [man('x', { agility: 1 })]); d1.dark = 3; put(d1, 'a', 3, 7); put(d1, 'l', 0, 0); put(d1, 'x', 3, 2, 's');
+  const blind = E.touched(d1, E.unit(d1, 'a'), bow, 3, 2).length; put(d1, 'l', 4, 7);
+  check('21g. in the dark nobody aims past three tiles, unless a lantern is carried beside them', blind === 0 && E.touched(d1, E.unit(d1, 'a'), bow, 3, 2).length === 1);
+  // The screen.
+  check('21h. a citizen may walk again after acting: the tiles left are tinted, and tapping one walks there', /if \(S\.mode === 'idle' && e\.movesLeft\(st\) > 0 && !S\.info\)/.test(J) && /const node = e\.reach\(st, u\)\.get\(x \+ ',' \+ y\);/.test(J) && !/st\.turn\.moved \? null : e\.reach/.test(J));
+  check('21i. the hint counts the steps left; Undo takes back the last walk while it can be', /Blue tiles: \$\{left\} step\$\{left === 1 \? '' : 's'\} left to walk\./.test(J) && /\$\{e\.canUndo\(st\) \? `<button type="button" class="kw-btn quiet" data-kwt="undo">/.test(J));
+  check('21j. a lair is named in the title and has its own floor, props and dark behind it', /const lairOf = \(\) =>/.test(J) && /flag:\s+\{ top:/.test(J) && /earth:\s+\{ top:/.test(J) && /if \(t\.t === 'pillar'\)/.test(J) && /else if \(t\.t === 'root'\)/.test(J) && /SKY\[st\.dark \? 'dark' : st\.map\.lair \? 'lair' : 'open'\]/.test(J));
+  check('21k. the boss\'s trick is said before the fight, on its card, and in its list', /class="kwtc-ground-k is-trick"/.test(J) && /Its trick: \$\{esc\(look\.trick\.says/.test(J) && /tr \? `<span class="kwtc-passive" title="\$\{esc\(tr\.says/.test(J) && /\.kwtc-ground-k\.is-trick b, \.kwtc-kit-a\.is-trick b/.test(CSS));
+  check('21l. a forecast says how much a shot gains from above, and when a trick halves it or the foe will rise', /from above \(\+\$\{l\.above \|\| 15\}%\)/.test(J) && /from below her \(half\)/.test(J) && /on the shell \(half\)/.test(J) && /falls, and rises again/.test(J));
+  check('21m. the tricks are shown as they happen: rising, a boulder that stays, a citizen dragged', /ev\.type === 'rise'/.test(J) && /ev\.type === 'rubble'/.test(J) && /if \(ev\.pull\) \{ float\(v, 'Dragged!'/.test(J) && /else if \(k === 'pull'\) bits\.push\('drags them to it'\); else if \(k === 'rubble'\) bits\.push\('leaves a rock'\);/.test(J));
+  check('21n. in the dark the hint says why an ability reaches less, and a lantern\'s bearer is marked as a light', /It is dark: \$\{st\.dark\} tiles at most/.test(J) && /🏮 Light<\/span>/.test(J));
+  check('21o. the field is the size the battle was stored with, and its lair', /w: setup\.w, h: setup\.h, lair: setup\.lair, place: setup\.place/.test(J));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

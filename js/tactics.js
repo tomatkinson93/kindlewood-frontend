@@ -42,7 +42,62 @@
     mud:   { top: ['#8a7a52', '#84744c', '#907f58'], left: '#63573a', right: '#52482f' },
     stone: { top: ['#a39c8e', '#aaa396', '#9c9587'], left: '#7a7468', right: '#666056' },
     water: { top: ['#4f8fc4', '#5797ca', '#4a89bd'], left: '#3a6d98', right: '#305c82' },
+    // Ground that slows (the engine's "Ground" rule), and what winter makes of water.
+    shallows: { top: ['#79b0d2', '#82b7d7', '#72aacd'], left: '#4f86a8', right: '#437592' },
+    mire:     { top: ['#5f5238', '#665840', '#594c33'], left: '#463c28', right: '#3a3120' },
+    snow:     { top: ['#eef3f6', '#e6edf2', '#f4f7f9'], left: '#b9c6cf', right: '#a3b2bd' },
+    ice:      { top: ['#bfe0ee', '#c8e6f2', '#b6d9e9'], left: '#86b3c7', right: '#739fb3' },
+    // Indoors (a boss's lair): flagstones, and the trodden earth inside a hollow tree.
+    flag:     { top: ['#7d7b86', '#85838e', '#75737e'], left: '#56545e', right: '#47454e' },
+    earth:    { top: ['#6f5a40', '#776147', '#67533a'], left: '#4c3d2a', right: '#3f3222' },
   };
+  // What is behind the board: dusk over open country; in a lair, the dark of the place.
+  const SKY = { open: ['#31465c', '#3a3a36', '#1d150d'], lair: ['#15131c', '#1c1a22', '#0c0a0e'], dark: ['#07070c', '#0d0c14', '#040406'] };
+  // The season the map was made for colours the open ground and the trees.
+  const SEASON_GROUND = {
+    spring: { grass: { top: ['#8cc060', '#94c767', '#85b95a'], left: '#628a40', right: '#527634' } },
+    autumn: { grass: { top: ['#a39a4c', '#aba253', '#9b9246'], left: '#746d36', right: '#625c2c' } },
+    winter: {
+      grass: { top: ['#b9c9b4', '#c2d0bd', '#b1c2ad'], left: '#8a9a86', right: '#768673' },
+      mud:   { top: ['#a39a88', '#aba290', '#9b9280'], left: '#786f60', right: '#665e51' },
+      stone: { top: ['#bcbcb8', '#c4c4c0', '#b4b4b0'], left: '#8e8e8a', right: '#7a7a76' },
+    },
+  };
+  const LEAVES = ['#c8642a', '#d98a2b', '#b5451f', '#e0a83a'];
+  const TREE = {
+    spring: [[0, -24, 15, '#5a9a4a'], [-8, -30, 11, '#6fb05c'], [8, -31, 11, '#6fb05c'], [0, -39, 11, '#8cc474'], [-6, -27, 2.2, '#f3c6d8'], [7, -34, 2.2, '#f3c6d8'], [1, -41, 2.2, '#f7dbe6']],
+    summer: [[0, -24, 15, '#3f7a3a'], [-8, -30, 11, '#4b8a43'], [8, -31, 11, '#4b8a43'], [0, -39, 11, '#5c9c50']],
+    autumn: [[0, -24, 15, '#b5651d'], [-8, -30, 11, '#c9772b'], [8, -31, 11, '#c0492b'], [0, -39, 11, '#d98a2b']],
+    winter: [[0, -24, 14, '#8b958f'], [-8, -30, 10, '#dfe7ec'], [8, -31, 10, '#dfe7ec'], [0, -39, 10, '#f1f5f8']],
+  };
+  // The seasons and the kinds of ground, in words (the rules are the engine's).
+  const SEASON = {
+    spring: ['Spring', '🌱', 'The stream runs high and keeps one ford; there is mud after the thaw.'],
+    summer: ['Summer', '☀️', 'The land as it is.'],
+    autumn: ['Autumn', '🍂', 'Leaves lie under the trees: stand still on them to hide.'],
+    winter: ['Winter', '❄️', 'Water is ice and can be walked; drifts of snow slow the way.'],
+  };
+  const COVER_SAYS = 'cover: whoever stands beside one takes a quarter less from shots that come from its side';
+  const KIND = {
+    tree: ['Tree', '🌳', COVER_SAYS], rock: ['Rock', '🪨', COVER_SAYS], pillar: ['Pillar', '🏛️', COVER_SAYS], root: ['Root', '🪵', COVER_SAYS], water: ['Water', '💧', 'cannot be crossed'],
+    shallows: ['Shallows', '🌊', 'two steps to wade into'], mire: ['Mire', '🟤', 'two steps to walk into'], snow: ['Deep snow', '❄️', 'two steps to walk into'],
+    ice: ['Ice', '🧊', 'frozen hard: it walks as open ground'],
+    leaves: ['Fallen leaves', '🍂', 'end a turn here without moving or striking and you are hidden: no foe further than one tile away can single you out'],
+  };
+  const seasonOf = () => (S.state && S.state.map && SEASON[S.state.map.season] ? S.state.map.season : 'summer');
+  // Where the battle is, in three parts: [name, icon, a line about it]. A boss's lair, or the season out of doors.
+  const lairOf = () => { const m = S.state && S.state.map, L = m && m.lair && E().LAIRS[m.lair]; return L ? [L.name, '🏰', L.says] : null; };
+  const placeOf = () => lairOf() || SEASON[seasonOf()];
+  // The boss on the board, if there is one with a trick.
+  const bossOf = () => (S.state ? S.state.units.find(u => u.side === 'enemy' && u.trick) : null) || null;
+  // What the ground at a tile does, in a line; '' for open ground with nothing beside it.
+  function groundNote(x, y) {
+    const e = E(), m = S.state.map, t = e.tileAt(m, x, y);
+    if (!t) return '';
+    if (KIND[t.t]) return `${KIND[t.t][1]} ${KIND[t.t][0]}: ${KIND[t.t][2]}.`;
+    if (e.DIR_KEYS.some(d => { const o = e.tileAt(m, x + e.DIRS[d][0], y + e.DIRS[d][1]); return o && e.COVER[o.t]; })) return '🌳 Beside cover: a quarter less from shots that come from that side.';
+    return '';
+  }
   const INK = 'rgba(30, 20, 10, 0.28)';
   const TINT = { move: 'rgba(90, 160, 255, 0.42)', path: 'rgba(255, 255, 255, 0.5)', range: 'rgba(255, 214, 120, 0.2)', foe: 'rgba(240, 90, 70, 0.55)', friend: 'rgba(120, 220, 140, 0.55)', danger: 'rgba(240, 90, 70, 0.26)' };
   const TEAM = { player: '#f0cf7a', enemy: '#e0705f' };
@@ -138,7 +193,7 @@
     if (u && u.side === 'player' && S.mode === 'target' && S.ability) return e.targetTiles(st, u, e.ability(u, S.ability)).some(p => p.x === t.x && p.y === t.y);
     if (e.unitAt(st, t.x, t.y)) return true;
     if (!u || u.side !== 'player') return false;
-    const n = st.turn.moved ? null : e.reach(st, u).get(t.x + ',' + t.y);
+    const n = e.reach(st, u).get(t.x + ',' + t.y);
     return !!(n && n.stop && n.cost);
   }
   function tileAtPoint(px, py) {
@@ -269,8 +324,11 @@
     c.closePath();
   }
   function drawTile(c, x, y, t, tint, tNow) {
-    const k = G.scale, wet = t.t === 'water', g = GROUND[wet ? 'water' : (GROUND[t.t] ? t.t : (t.t === 'tree' || t.t === 'rock') ? ((E().LANDS[S.state.map.land] || {}).ground || 'grass') : 'grass')];
-    const p = tileXY(x, y, t.h - (wet ? 0.25 : 0)), drop = (t.h + 0.9) * G.lift * k;
+    const k = G.scale, wet = t.t === 'water' || t.t === 'shallows', season = seasonOf();
+    // A tree, a rock or fallen leaves stand on the land's own ground; the season colours it.
+    const kind = GROUND[t.t] ? t.t : (S.state.map.ground || (E().LANDS[S.state.map.land] || {}).ground || 'grass');
+    const g = (SEASON_GROUND[season] && SEASON_GROUND[season][kind]) || GROUND[kind];
+    const p = tileXY(x, y, t.h - (t.t === 'water' ? 0.25 : t.t === 'shallows' ? 0.12 : t.t === 'ice' ? 0.1 : 0)), drop = (t.h + 0.9) * G.lift * k;
     // The two faces towards the viewer, down to the slab the board sits on.
     c.fillStyle = g.left;
     c.beginPath(); c.moveTo(p.x - G.tw / 2 * k, p.y + G.th / 2 * k); c.lineTo(p.x, p.y + G.th * k); c.lineTo(p.x, p.y + G.th * k + drop); c.lineTo(p.x - G.tw / 2 * k, p.y + G.th / 2 * k + drop); c.closePath(); c.fill();
@@ -284,15 +342,40 @@
       c.strokeStyle = 'rgba(255,255,255,0.35)'; c.beginPath();
       c.moveTo(p.x - 10 * k + ph * 4 * k, p.y + G.th / 2 * k); c.lineTo(p.x - 2 * k + ph * 4 * k, p.y + G.th / 2 * k); c.stroke();
     }
+    const mid = p.y + G.th / 2 * k, spot = (i, r) => ({ x: p.x + (((hash(x + i, y) % 21) - 10) * 1.6) * k, y: mid + (((hash(x, y + i) % 11) - 5) * 0.9) * k, r: r * k });
+    if (t.t === 'mire') {             // dark puddles
+      c.fillStyle = 'rgba(30,22,10,0.45)';
+      for (let i = 1; i <= 3; i++) { const q = spot(i, 5); c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * 0.45, 0, 0, 6.3); c.fill(); }
+    } else if (t.t === 'snow') {      // the shadowed hollows of a drift
+      c.fillStyle = 'rgba(120,150,175,0.35)';
+      for (let i = 1; i <= 3; i++) { const q = spot(i, 6); c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * 0.4, 0, 0, 6.3); c.fill(); }
+    } else if (t.t === 'ice') {       // a crack and a glint
+      c.strokeStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.moveTo(p.x - 12 * k, mid + 1 * k); c.lineTo(p.x - 2 * k, mid - 2 * k); c.lineTo(p.x + 9 * k, mid + 2 * k); c.stroke();
+    } else if (t.t === 'leaves') {    // a scatter of fallen leaves
+      for (let i = 1; i <= 9; i++) { const q = spot(i, 2.4); c.fillStyle = LEAVES[hash(x + i, y + i) % LEAVES.length]; c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * 0.6, (i % 3) * 0.9, 0, 6.3); c.fill(); }
+    }
     for (const col of tint) { c.fillStyle = col; diamond(c, p, k); c.fill(); }
     return p;
   }
   function drawProp(c, x, y, t) {
     const k = G.scale, p = tileXY(x, y, t.h), cx = p.x, cy = p.y + G.th / 2 * k;
     c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(cx, cy + 2 * k, 15 * k, 6 * k, 0, 0, 6.3); c.fill();
-    if (t.t === 'tree') {
+    if (t.t === 'pillar') {           // a stone column: base, shaft, cap
+      c.fillStyle = '#5d5b66'; c.fillRect(cx - 9 * k, cy - 4 * k, 18 * k, 7 * k);
+      c.fillStyle = '#8f8d98'; c.fillRect(cx - 6 * k, cy - 34 * k, 12 * k, 31 * k);
+      c.fillStyle = '#a9a7b2'; c.fillRect(cx - 6 * k, cy - 34 * k, 4 * k, 31 * k);
+      c.fillStyle = '#6f6d78'; c.fillRect(cx - 9 * k, cy - 39 * k, 18 * k, 6 * k);
+      c.strokeStyle = 'rgba(20,18,26,0.5)'; c.strokeRect(cx - 6 * k, cy - 34 * k, 12 * k, 31 * k);
+    } else if (t.t === 'root') {      // a great root, arched out of the earth
+      c.strokeStyle = '#4a3320'; c.lineWidth = 7 * k; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(cx - 13 * k, cy + 1 * k); c.quadraticCurveTo(cx - 4 * k, cy - 30 * k, cx + 4 * k, cy - 10 * k); c.quadraticCurveTo(cx + 8 * k, cy - 2 * k, cx + 13 * k, cy + 2 * k); c.stroke();
+      c.strokeStyle = '#6b4a2e'; c.lineWidth = 3 * k;
+      c.beginPath(); c.moveTo(cx - 12 * k, cy - 1 * k); c.quadraticCurveTo(cx - 4 * k, cy - 29 * k, cx + 3 * k, cy - 11 * k); c.stroke();
+      c.fillStyle = '#c9b458'; c.beginPath(); c.arc(cx + 9 * k, cy - 6 * k, 2.6 * k, 0, 6.3); c.fill();      // a toadstool's glow
+      c.lineWidth = 1; c.lineCap = 'butt';
+    } else if (t.t === 'tree') {
       c.fillStyle = '#6b4a2e'; c.fillRect(cx - 3 * k, cy - 16 * k, 6 * k, 18 * k);
-      const blobs = [[0, -24, 15, '#3f7a3a'], [-8, -30, 11, '#4b8a43'], [8, -31, 11, '#4b8a43'], [0, -39, 11, '#5c9c50']];
+      const blobs = TREE[seasonOf()] || TREE.summer;
       for (const [dx, dy, r, col] of blobs) { c.fillStyle = col; c.beginPath(); c.arc(cx + dx * k, cy + dy * k, r * k, 0, 6.3); c.fill(); }
       c.strokeStyle = 'rgba(20,40,20,0.35)'; c.beginPath(); c.arc(cx, cy - 24 * k, 15 * k, 0.3, 2.8); c.stroke();
     } else {
@@ -300,6 +383,7 @@
       c.moveTo(cx - 14 * k, cy + 2 * k); c.lineTo(cx - 9 * k, cy - 14 * k); c.lineTo(cx + 2 * k, cy - 19 * k); c.lineTo(cx + 13 * k, cy - 9 * k); c.lineTo(cx + 14 * k, cy + 3 * k); c.closePath(); c.fill();
       c.fillStyle = '#a9a396'; c.beginPath(); c.moveTo(cx - 9 * k, cy - 14 * k); c.lineTo(cx + 2 * k, cy - 19 * k); c.lineTo(cx + 3 * k, cy - 6 * k); c.lineTo(cx - 6 * k, cy - 3 * k); c.closePath(); c.fill();
       c.strokeStyle = 'rgba(30,25,20,0.4)'; c.stroke();
+      if (seasonOf() === 'winter') { c.fillStyle = '#f1f5f8'; c.beginPath(); c.moveTo(cx - 9 * k, cy - 14 * k); c.lineTo(cx + 2 * k, cy - 19 * k); c.lineTo(cx + 9 * k, cy - 12 * k); c.lineTo(cx - 1 * k, cy - 12 * k); c.closePath(); c.fill(); }      // a cap of snow
     }
   }
   // A fallen citizen: lying on their side where they fell, greyed, in a broken ring.
@@ -329,9 +413,9 @@
   function drawUnit(c, v, t) {
     if (v.lying) return drawFallen(c, v, t);
     const k = G.scale, u = E().unit(S.state, v.id), p = standXY(v.x + (v.lx || 0), v.y + (v.ly || 0));
-    const active = E().current(S.state) === u && !S.busy;
+    const active = (E().current(S.state) === u || (S.state.status === 'placing' && S.sel === v.id)) && !S.busy;
     c.save();
-    c.globalAlpha = v.alpha == null ? 1 : v.alpha;
+    c.globalAlpha = (v.alpha == null ? 1 : v.alpha) * (v.hidden ? 0.5 : 1);      // hidden in the leaves: half seen
     // The ring it stands in (its side's colour) and the notch that shows where it faces.
     const pulse = active && !still() ? 0.5 + 0.5 * Math.sin(t / 220) : 0;
     c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.ellipse(p.x, p.y, 17 * k, 8 * k, 0, 0, 6.3); c.fill();
@@ -442,8 +526,15 @@
     const out = {}, add = (x, y, col) => { (out[x + ',' + y] = out[x + ',' + y] || []).push(col); };
     const e = E(), st = S.state, u = e.current(st);
     if (S.info && S.info.side === 'enemy' && !S.info.down) for (const n of e.reach(st, S.info).values()) add(n.x, n.y, TINT.danger);
+    // Placing the party: the tiles it may stand on, and whoever is picked up.
+    if (st.status === 'placing' && !S.busy) {
+      for (const z of e.zone(st)) add(z.x, z.y, TINT.move);
+      const sel = S.sel && e.unit(st, S.sel);
+      if (sel) add(sel.x, sel.y, TINT.path);
+      return out;
+    }
     if (!u || u.side !== 'player' || S.busy || S.mode === 'face') return out;
-    if (S.mode === 'idle' && !st.turn.moved && !S.info) {
+    if (S.mode === 'idle' && e.movesLeft(st) > 0 && !S.info) {
       const R = e.reach(st, u);
       for (const n of R.values()) if (n.stop && n.cost) add(n.x, n.y, TINT.move);
       const aim = S.pick || (S.pointer === 'mouse' ? S.hover : null);
@@ -467,7 +558,8 @@
     const jolt = S.shake && t < S.shake && !still() ? (S.shake - t) / 180 : 0;
     // Behind the board: dusk above, dark earth below.
     const sky = c.createLinearGradient(0, 0, 0, G.h);
-    sky.addColorStop(0, '#31465c'); sky.addColorStop(0.55, '#3a3a36'); sky.addColorStop(1, '#1d150d');
+    const sk = SKY[st.dark ? 'dark' : st.map.lair ? 'lair' : 'open'];
+    sky.addColorStop(0, sk[0]); sky.addColorStop(0.55, sk[1]); sky.addColorStop(1, sk[2]);
     c.fillStyle = sky; c.fillRect(0, 0, G.w, G.h);
     if (jolt) c.translate(Math.sin(t / 14) * 3 * jolt * G.scale, Math.cos(t / 11) * 2 * jolt * G.scale);      // a heavy blow jolts the board
     const m = st.map, tint = tints(), k = G.scale;
@@ -481,7 +573,7 @@
         const cur = S.cursor && S.cursor.x === q.x && S.cursor.y === q.y, pick = S.pick && S.pick.x === q.x && S.pick.y === q.y;
         if (cur || pick) { c.strokeStyle = pick ? '#ffffff' : 'rgba(255,255,255,0.75)'; c.lineWidth = pick ? 2.5 : 1.5; diamond(c, { x: p.x, y: p.y + 1 }, k * 0.94); c.stroke(); }
       }
-      for (const q of row) { const tile = m.tiles[q.y * m.w + q.x]; if (tile.t === 'tree' || tile.t === 'rock') drawProp(c, q.x, q.y, tile); }
+      for (const q of row) { const tile = m.tiles[q.y * m.w + q.x]; if (E().COVER[tile.t]) drawProp(c, q.x, q.y, tile); }
       for (const v of units) if (Math.ceil(depth(v.x, v.y) - 0.01) === d) drawUnit(c, v, t);
     }
     drawFx(c, t);
@@ -779,7 +871,7 @@
   function syncView() {
     for (const u of S.state.units) {
       const v = S.view[u.id] || (S.view[u.id] = { id: u.id, seed: Math.random() * 6 });
-      Object.assign(v, { x: u.x, y: u.y, face: u.face, hp: u.hp, block: u.block, st: { ...u.st }, gone: u.down && u.side !== 'player', lying: u.down && u.side === 'player', alpha: u.down && u.side !== 'player' ? 0 : 1, walking: false, lx: 0, ly: 0 });
+      Object.assign(v, { x: u.x, y: u.y, face: u.face, hp: u.hp, block: u.block, st: { ...u.st }, gone: u.down && u.side !== 'player', lying: u.down && u.side === 'player', hidden: !!u.hidden, alpha: u.down && u.side !== 'player' ? 0 : 1, walking: false, lx: 0, ly: 0 });
     }
   }
   function banner(text) {
@@ -796,7 +888,7 @@
       if (!S.open || S.epoch !== epoch) return;
       const v = S.view[ev.id];
       if (ev.type === 'move') {
-        v.walking = true; sfx('step');
+        v.walking = true; v.hidden = false; sfx('step');
         for (let i = 1; i < ev.path.length; i++) {
           v.face = e.DIR_KEYS.find(d => e.DIRS[d][0] === ev.path[i].x - ev.path[i - 1].x && e.DIRS[d][1] === ev.path[i].y - ev.path[i - 1].y) || v.face;
           await tween(v, { x: ev.path[i].x, y: ev.path[i].y }, 150);
@@ -827,6 +919,10 @@
         if (ev.side !== 'front') float(v, ev.side === 'back' ? 'From behind!' : 'Flanked', '#ffd27a');
         if (ev.blocked) float(v, 'blocked ' + ev.blocked, '#9fd0ff');
         if (ev.braced) float(v, 'Braced', '#9fd0ff');       // a passive: the first hit of the round does a third less
+        if (ev.cover) float(v, 'In cover', '#bfe3a8');        // a tree or a rock on the side the shot came from
+        if (ev.above > 15) float(v, 'From above', '#ffd27a');
+        if (ev.aloft) float(v, 'Too high: half', '#9fd0ff');    // a boss's trick: a shot from below her
+        if (ev.shell) float(v, 'Shell: half', '#9fd0ff');       // a boss's trick: a blow to his front
         v.block = Math.max(0, (v.block || 0) - ev.blocked);
         say(`${name(ev.id)} takes ${ev.dmg}${ev.side === 'back' ? ', struck from behind' : ev.side === 'side' ? ', flanked' : ''}.`);
         await wait(360);
@@ -837,7 +933,11 @@
         fx({ bold: 'cheer', vulnerable: 'reticle', weak: 'droop', slow: 'ice', poison: 'bubbles', stun: 'stars' }[ev.name] || 'droop', v, 700);
         float(v, (STATUS[ev.name] || [ev.name])[0] + ' ' + ev.amount, '#fff3d6'); await wait(180);
       }
-      else if (ev.type === 'push') { if (!ev.step) sfx('push'); await tween(v, { x: ev.to.x, y: ev.to.y }, 140); }
+      else if (ev.type === 'rise') { v.hp = ev.hp; v.st = {}; v.block = 0; fx('cheer', v, 900); S.shake = now() + 260; float(v, 'Rises again!', '#e0b0ff', true); say(`${name(ev.id)} rises again.`); sfx('down_friend'); await wait(520); }
+      else if (ev.type === 'rubble') { fx('dust', { x: ev.x, y: ev.y }, 520); say('The boulder stays where it fell.'); await wait(160); }
+      else if (ev.type === 'hide') { v.hidden = true; float(v, 'Hidden', '#e0a83a', true); say(`${name(ev.id)} is hidden in the leaves.`); await wait(260); }
+      else if (ev.type === 'show') { v.hidden = false; }
+      else if (ev.type === 'push') { v.hidden = false; if (!ev.step) sfx('push'); if (ev.pull) { float(v, 'Dragged!', '#ffd27a', true); say(`${name(ev.id)} is dragged across the board.`); } await tween(v, { x: ev.to.x, y: ev.to.y }, 140); }
       else if (ev.type === 'poison') { v.hp = ev.hp; fx('bubbles', v, 700); float(v, '☠ −' + ev.amount, '#c8e070', true); await wait(300); }
       else if (ev.type === 'skip') { fx('stars', v, 900); float(v, 'Stunned', '#fff3d6'); say(`${name(ev.id)} is stunned and loses the turn.`); await wait(420); }
       else if (ev.type === 'down') {
@@ -861,7 +961,7 @@
   function shell() {
     const s = S.setup;
     return `<header class="kwtc-top">`
-      + `<div class="kwtc-title"><b>⚔ ${esc(s.name || 'A battle')}</b><span>${esc(s.skull || '')} ${esc(land(s.land))} · seed ${esc(s.seed)} · practice field</span></div>`
+      + `<div class="kwtc-title"><b>⚔ ${esc(s.name || 'A battle')}</b><span>${esc(s.skull || '')} ${esc(land(s.land))} · <span title="${esc(placeOf()[2])}">${placeOf()[1]} ${esc(placeOf()[0])}</span> · seed ${esc(s.seed)} · practice field</span></div>`
       + `<div class="kwtc-order" aria-label="Who acts next"></div>`
       + `<button type="button" class="kw-btn quiet kwtc-x" data-kwt="close" aria-label="Leave the battle">✕</button></header>`
       + `<div class="kwtc-board"><canvas class="kwtc-canvas" tabindex="0" aria-label="The battlefield. Arrow keys move the cursor, Enter chooses, Escape cancels."></canvas>`
@@ -889,6 +989,7 @@
     if (a.heal) bits.push('heal ' + a.heal);
     for (const k of Object.keys(a.fx || {})) {
       if (k === 'push') bits.push('pushes back'); else if (k === 'step') bits.push('steps back'); else if (k === 'bold') bits.push('next attack +' + a.fx[k]);
+      else if (k === 'pull') bits.push('drags them to it'); else if (k === 'rubble') bits.push('leaves a rock');
       else bits.push((STATUS[k] || [k])[0].toLowerCase() + ' ' + a.fx[k]);
     }
     if (a.shape === 'line') bits.push('down the line'); if (a.shape === 'burst') bits.push(a.radius > 1 ? `and all within ${a.radius} of them` : 'and those beside');
@@ -905,24 +1006,26 @@
   }
   // The line under a citizen's facts: what they hold, and the passive they carry (the server's lib/tactics_study.js).
   function gearLine(u) {
-    const p = u && u.passive_info, parts = [gearBits(u), p ? `<span class="kwtc-passive" title="${esc(p.says || '')}">${esc(p.icon || '')} ${esc(p.name)}</span>` : ''].filter(Boolean);
+    const p = u && u.passive_info, tr = u && u.trick;
+    const parts = [gearBits(u), p ? `<span class="kwtc-passive" title="${esc(p.says || '')}">${esc(p.icon || '')} ${esc(p.name)}</span>` : '', tr ? `<span class="kwtc-passive" title="${esc(tr.says || '')}">${esc(tr.icon || '')} ${esc(tr.name)}</span>` : '',
+      u && u.light ? '<span class="kwtc-passive" title="Lights the way in a dark place, for them and whoever stands beside them">🏮 Light</span>' : ''].filter(Boolean);
     return parts.length ? `<div class="kwtc-card-gear">${parts.join(' · ')}</div>` : '';
   }
   function unitCard(u, v) {
     const ails = Object.keys(STATUS).filter(s => (u.st[s] || 0) > 0).map(s => `<span class="kwtc-ail">${ASSETS.status[s] ? `<img class="kwtc-ic" src="/assets/tactics/status/${esc(ASSETS.status[s])}" alt="" draggable="false"> ` : ''}${esc(STATUS[s][0])} ${u.st[s]}</span>`).join('');
     return `<div class="kwtc-card is-${u.side}"><div class="kwtc-card-name"><span class="kwtc-dot" style="--kwtc-class:${CLASS_COLOUR[u.cls] || CLASS_COLOUR.creature}"></span><b>${esc(u.name)}</b> <span>${esc(u.label || (u.side === 'enemy' ? 'Creature' : ''))}</span></div>`
       + `<div class="kwtc-bar" role="img" aria-label="Health ${u.hp} of ${u.maxHp}"><i style="width:${Math.round(100 * u.hp / u.maxHp)}%"></i><em>${u.hp} / ${u.maxHp}</em></div>`
-      + `<div class="kwtc-card-facts">Move ${E().moveOf(u)} · Jump ${u.jump || 1}${u.armour ? ' · Armour ' + u.armour : ''}${u.block ? ` · <b>🛡 ${u.block}</b>` : ''} ${ails}</div>${gearLine(u)}</div>`;
+      + `<div class="kwtc-card-facts">Move ${E().moveOf(u)} · Jump ${u.jump || 1}${u.armour ? ' · Armour ' + u.armour : ''}${u.block ? ` · <b>🛡 ${u.block}</b>` : ''} ${ails}${u.hidden ? `<span class="kwtc-ail" title="${esc(KIND.leaves[2])}">🍂 Hidden</span>` : ''}</div>${gearLine(u)}</div>`;
   }
   function forecastHtml(u, a, tile) {
     const lines = E().forecast(S.state, u, a, tile.x, tile.y);
     if (!lines.length) return '';
     return `<div class="kwtc-fore">` + lines.map(l => {
       const bits = [];
-      if (a.dmg) bits.push(`<b>${l.dmg} damage</b>${l.side === 'back' ? ` from behind (+${Math.round(((a.back || 1.5) - 1) * 100)}%)` : l.side === 'side' ? ' on the flank (+25%)' : ''}${l.high ? ', from above (+15%)' : ''}${l.blocked ? `, ${l.blocked} blocked` : ''}${l.kill ? ' — <b>down</b>' : ''}`);
+      if (a.dmg) bits.push(`<b>${l.dmg} damage</b>${l.side === 'back' ? ` from behind (+${Math.round(((a.back || 1.5) - 1) * 100)}%)` : l.side === 'side' ? ' on the flank (+25%)' : ''}${l.high ? `, from above (+${l.above || 15}%)` : ''}${l.cover ? ', in cover (−25%)' : ''}${l.aloft ? ', from below her (half)' : ''}${l.shell ? ', on the shell (half)' : ''}${l.blocked ? `, ${l.blocked} blocked` : ''}${l.kill ? ' — <b>down</b>' : l.rises ? ' — <b>falls, and rises again</b>' : ''}`);
       if (l.block) bits.push(`<b>${l.block} block</b>`);
       if (l.heal != null) bits.push(l.raise ? `<b>stands back up with ${l.heal}</b>` : `<b>heals ${l.heal}</b>`);
-      for (const k of Object.keys(l.fx)) bits.push(k === 'push' ? 'pushed back' : k === 'bold' ? `next attack +${l.fx[k]}` : `${(STATUS[k] || [k])[0].toLowerCase()} ${l.fx[k]}`);
+      for (const k of Object.keys(l.fx)) bits.push(k === 'push' ? 'pushed back' : k === 'pull' ? 'dragged to it' : k === 'bold' ? `next attack +${l.fx[k]}` : `${(STATUS[k] || [k])[0].toLowerCase()} ${l.fx[k]}`);
       return `<div>${esc(l.name)}: ${bits.join(', ')}</div>`;
     }).join('') + `</div>`;
   }
@@ -930,7 +1033,7 @@
   // A citizen brings everything their class has taught them, and up to five
   // from a second school at three-quarters strength (marked `off`). The
   // action bar has a tab for each, so the row stays short on a phone.
-  const SCHOOLS = { basics: ['Basics', '🪵'], arms: ['Arms', '⚔️'], archery: ['Archery', '🏹'], wild: ['Wild magic', '🔮'], hearth: ['Hearth magic', '🔥'], field: ['Fieldcraft', '🧰'] };
+  const SCHOOLS = { basics: ['Basics', '🪵'], arms: ['Arms', '⚔️'], archery: ['Archery', '🏹'], wild: ['Wild magic', '🔮'], hearth: ['Hearth magic', '🔥'], field: ['Fieldcraft', '🧰'], lore: ['Village lore', '🏡'] };
   // The tabs of a unit: its own school (Basics and a trade's trick with it), then its second. One tab when it has no second.
   function tabsOf(u) {
     // The Attack has a button of its own (attackOf): it is in no tab.
@@ -947,19 +1050,37 @@
   function paintPanel() {
     if (!S.el || !S.state) return;
     const e = E(), st = S.state, u = e.current(st), who = S.el.querySelector('.kwtc-who'), acts = S.el.querySelector('.kwtc-acts'), hint = S.el.querySelector('.kwtc-hint');
-    if (!u) { who.innerHTML = ''; acts.innerHTML = ''; hint.textContent = ''; return; }
-    const look = S.info && !S.info.down ? S.info : u;
-    who.innerHTML = unitCard(look, S.view[look.id]);
+    const placing = st.status === 'placing';
+    if (!u && !placing) { who.innerHTML = ''; acts.innerHTML = ''; hint.textContent = ''; return; }
+    const look = S.info && !S.info.down ? S.info : (u || (S.sel && e.unit(st, S.sel)) || null);
+    const sea = placeOf();
+    who.innerHTML = look ? unitCard(look, S.view[look.id])
+      : `<div class="kwtc-card is-player"><div class="kwtc-card-name"><b>Place your party</b> <span>${sea[1]} ${esc(sea[0])}</span></div><div class="kwtc-card-facts">${esc(sea[2])}</div></div>`;
     if (S.info && S.info !== u) {
       // Everything they brought, school by school; the second school's are marked as working at three-quarters.
       const lookAtk = attackOf(look);
       acts.innerHTML = `<div class="kwtc-kit">${lookAtk ? `<span class="kwtc-kit-a is-attack">${ico(lookAtk)} <b>Attack${lookAtk.star ? ' ✦' : ''}</b> ${esc(lookAtk.name)}: ${esc(effectText(lookAtk))} <i>${esc(reachText(lookAtk))}</i></span>` : ''}${tabsOf(look).map(t => (look.side === 'player' ? `<span class="kwtc-kit-s">${t.icon} ${esc(t.name)}${t.off ? ' · second school, three-quarters strength' : ''}</span>` : '')
-          + t.list.map(a => `<span class="kwtc-kit-a${a.off ? ' is-off' : ''}">${ico(a)} <b>${esc(a.name)}${a.star ? ' ✦' : ''}</b> ${esc(effectText(a))} <i>${esc(reachText(a))}</i></span>`).join('')).join('')}`
+          + t.list.map(a => `<span class="kwtc-kit-a${a.off ? ' is-off' : ''}">${ico(a)} <b>${esc(a.name)}${a.signature ? ' ⚜' : ''}${a.lore ? ' 🏡' : ''}${a.star ? ' ✦' : ''}</b> ${esc(effectText(a))} <i>${esc(reachText(a))}</i></span>`).join('')).join('')}`
         + (look.next ? `<span class="kwtc-kit-a is-locked">🔒 <b>${esc(look.next.name)}</b> <i>at level ${look.next.at}</i></span>` : '')
         + (look.gear ? [look.gear.weapon, look.gear.shield].filter(x => x && x.says).map(x => `<span class="kwtc-kit-a is-gear">${esc(x.icon || '')} <b>${esc(x.name)}</b> <i>${esc(x.says)}</i></span>`).join('') : '')
-        + (look.passive_info ? `<span class="kwtc-kit-a is-gear">${esc(look.passive_info.icon || '')} <b>${esc(look.passive_info.name)}</b> <i>Passive: ${esc(look.passive_info.says || '')}</i></span>` : '') + `</div>`
+        + (look.passive_info ? `<span class="kwtc-kit-a is-gear">${esc(look.passive_info.icon || '')} <b>${esc(look.passive_info.name)}</b> <i>Passive: ${esc(look.passive_info.says || '')}</i></span>` : '')
+        + (look.trick ? `<span class="kwtc-kit-a is-gear is-trick">${esc(look.trick.icon || '')} <b>${esc(look.trick.name)}</b> <i>Its trick: ${esc(look.trick.says || '')}</i></span>` : '') + `</div>`
         + `<button type="button" class="kw-btn quiet" data-kwt="back">Back</button>`;
       hint.textContent = look.side === 'enemy' ? 'The red tiles are where it can walk this turn.' : '';
+      return;
+    }
+    if (placing) {
+      // Before the first turn: who stands where. The party, as buttons; the ground of this field, in words; and Start.
+      const sel = S.sel && e.unit(st, S.sel), has = k => st.map.tiles.some(t => t.t === k), kinds = Object.keys(KIND).filter(k => has(k) && !e.COVER[k]);
+      // A tree and a rock do the same thing: one line for both. (The season is on the card beside this.)
+      const cover = Object.keys(e.COVER).filter(has), coverLine = cover.length ? `<span class="kwtc-ground-k">${cover.map(k => `${KIND[k][1]} <b>${esc(KIND[k][0])}</b>`).join(', ')} ${esc(COVER_SAYS)}</span>` : '';
+      acts.innerHTML = `<div class="kwtc-place" role="group" aria-label="Your party">` + st.units.filter(o => o.side === 'player').map(o =>
+          `<button type="button" class="kwtc-place-who${sel === o ? ' is-on' : ''}" data-kwt="place-pick" data-id="${esc(o.id)}" aria-pressed="${sel === o}"><span class="kwtc-dot" style="--kwtc-class:${CLASS_COLOUR[o.cls] || CLASS_COLOUR.villager}"></span>${esc(o.name)}${o.down ? ' <i>(down)</i>' : ''}</button>`).join('') + `</div>`
+        + `<div class="kwtc-ground">` + ((S.setup.carried || []).length ? `<span class="kwtc-ground-k is-trick">🎒 <b>Carried into this fight</b> ${S.setup.carried.map(c => `<span title="${esc(c.says)}">${esc(c.icon)} ${esc(c.name)}</span>`).join(', ')}</span>` : '') + (bossOf() ? `<span class="kwtc-ground-k is-trick">${esc(bossOf().trick.icon || '')} <b>${esc(bossOf().name)}: ${esc(bossOf().trick.name)}</b> ${esc(bossOf().trick.says)}</span>` : '') + coverLine + kinds.map(k => `<span class="kwtc-ground-k">${KIND[k][1]} <b>${esc(KIND[k][0])}</b> ${esc(KIND[k][2])}</span>`).join('')
+        + `<span class="kwtc-ground-k">⛰ <b>High ground</b> a blow from above does 15% more; a shot 15% more for each level, and it reaches further</span></div>`
+        + `<div class="kwtc-turn"><button type="button" class="kw-btn quiet" data-kwt="place-reset"${S.busy ? ' disabled' : ''}>↶ As suggested</button><button type="button" class="kw-btn primary" data-kwt="place-go"${S.busy ? ' disabled' : ''}>⚔ Start the battle</button></div>`;
+      hint.innerHTML = sel ? `<div><b>${esc(sel.name)}</b>: tap a blue tile to stand there, or another of your party to change places with them.</div>`
+        : `<div><b>Place your party.</b> Tap one of yours, then a blue tile. The foes stand where they will start: tap one to see what it can do.</div>`;
       return;
     }
     if (u.side !== 'player' || S.busy) { acts.innerHTML = ''; hint.textContent = u.side === 'player' ? '' : `${u.name} is taking a turn…`; return; }
@@ -987,20 +1108,21 @@
       const can = e.canUse(st, u, x), none = can.ok && !e.targetTiles(st, u, x).length;
       const why = !can.ok ? (can.why === 'cooldown' ? `ready in ${can.turns}` : can.why === 'spent' ? 'used up' : 'done') : none ? 'no one in reach' : '';
       return `<button type="button" class="kwtc-act${a === x ? ' is-on' : ''}${x.quick ? ' is-quick' : ''}${x.off ? ' is-off' : ''}" data-kwt="ability" data-key="${esc(x.key)}"${can.ok ? '' : ' disabled'} aria-pressed="${a === x}" title="${esc(x.desc || '')}">`
-        + `<span class="kwtc-act-i" aria-hidden="true">${ico(x)}</span><span class="kwtc-act-n">${esc(x.name)}${x.star ? ' <b class="kwtc-star" title="Mastered: a fifth stronger">✦</b>' : ''}</span>`
+        + `<span class="kwtc-act-i" aria-hidden="true">${ico(x)}</span><span class="kwtc-act-n">${esc(x.name)}${x.signature ? ` <b class="kwtc-sig" title="Their family's signature${x.taught_by ? ': taught by ' + esc(x.taught_by) : ''}">⚜</b>` : ''}${x.lore ? ` <b class="kwtc-sig" title="Village lore${x.taught_by ? ': taught at ' + esc(x.taught_by) : ''}">🏡</b>` : ''}${x.star ? ' <b class="kwtc-star" title="Mastered: a fifth stronger">✦</b>' : ''}</span>`
         + `<span class="kwtc-act-t">${esc(why || effectText(x))}</span><span class="kwtc-act-r">${esc(reachText(x))}${x.quick ? ' · quick' : ''}${x.uses != null ? ` · ${x.uses - (u.used[x.key] || 0)} left` : ''}</span><kbd aria-hidden="true">${i + 1}</kbd></button>`;
     }).join('')
       // The next ability this citizen's class will teach, at the end of their own row: greyed, with the level that brings it.
       + (u.next && !tab.off ? [u.next] : []).map(x => `<div class="kwtc-act is-locked" aria-label="${esc(x.name)}: learned at ${esc(u.label || 'class')} level ${x.at}">`
         + `<span class="kwtc-act-i" aria-hidden="true">🔒</span><span class="kwtc-act-n">${esc(x.name)}</span><span class="kwtc-act-t">learned at level ${x.at}</span><span class="kwtc-act-r">${esc(u.label || '')} level ${u.class_level || 1} now</span></div>`).join('')
-      + `<div class="kwtc-turn">${st.turn.moved && !st.turn.acted && !st.turn.quick ? `<button type="button" class="kw-btn quiet" data-kwt="undo">↶ Undo move</button>` : ''}`
+      + `<div class="kwtc-turn">${e.canUndo(st) ? `<button type="button" class="kw-btn quiet" data-kwt="undo">↶ Undo move</button>` : ''}`
       + (a || S.pick ? `<button type="button" class="kw-btn quiet" data-kwt="cancel">Cancel</button>`
         : `<button type="button" class="kw-btn quiet" data-kwt="auto" title="The party fights the rest of the battle by itself">Let them fight</button>`)
       + `<button type="button" class="kw-btn" data-kwt="end">End turn</button></div>`;
     // One steady line of guidance. What an action would do, and the buttons that confirm it, float over
     // the board (paintAsk), so this panel keeps its height and the board never jumps.
-    hint.innerHTML = a ? `<div><b>${esc(a.name)}</b>: ${esc(a.desc || effectText(a))} ${a.target === 'self' || a.shape === 'around' ? 'Confirm to use it.' : 'Choose a marked target.'}</div>`
-      : `<div>${esc(u.name)}'s turn. ${st.turn.moved ? '' : 'Blue tiles: where to walk. '}${st.turn.acted ? 'The action is used.' : 'Choose an action below.'}</div>`;
+    const dim = a && st.dark && (a.max || 0) > st.dark && !e.lit(st, u, u);
+    hint.innerHTML = a ? `<div><b>${esc(a.name)}</b>: ${esc(a.desc || effectText(a))} ${a.target === 'self' || a.shape === 'around' ? 'Confirm to use it.' : 'Choose a marked target.'}${dim ? ` <i class="kwtc-ground-note">🌙 It is dark: ${st.dark} tiles at most, unless a lantern is carried beside them.</i>` : ''}</div>`
+      : `<div>${esc(u.name)}'s turn. ${stepsText(st)} ${st.turn.acted ? 'The action is used.' : 'Choose an action below.'}</div>`;
   }
   // What the chosen action would do to whoever is under the pointer (or was tapped), with Confirm on a
   // touch screen; or "Walk here?". Drawn over the top of the board; redrawn only when it changes.
@@ -1009,12 +1131,24 @@
     if (!box || !S.state) return;
     const e = E(), st = S.state, u = e.current(st);
     let html = '';
+    // What the ground under the pointer (or the tile last tapped) does, when nobody stands on it.
+    const groundAt = tile => (tile && !st.units.some(o => o.x === tile.x && o.y === tile.y && (!o.down || o.side === 'player')) ? groundNote(tile.x, tile.y) : '');
+    if (st.status === 'placing' && !S.busy) {
+      const note = groundAt(S.pointer === 'mouse' ? S.hover : S.cursor);
+      if (note) html = `<div class="kwtc-fore"><div>${esc(note)}</div></div>`;
+    }
     if (u && u.side === 'player' && !S.busy && st.status === 'active') {
       const ok = label => `<div class="kwtc-confirm"><button type="button" class="kw-btn primary" data-kwt="confirm">${label}</button><button type="button" class="kw-btn quiet" data-kwt="cancel">Cancel</button></div>`;
       if (S.mode === 'target' && S.ability) {
         const a = e.ability(u, S.ability), tile = S.pick || (S.pointer === 'mouse' ? S.hover : null), fore = tile ? forecastHtml(u, a, tile) : '';
         if (fore) html = fore + (S.pick ? ok('Confirm') : '');
-      } else if (S.mode === 'idle' && S.pick) html = `<div class="kwtc-fore"><div>Walk here?</div></div>` + ok('Move here');
+      } else if (S.mode === 'idle' && S.pick) {
+        const note = groundNote(S.pick.x, S.pick.y);
+        html = `<div class="kwtc-fore"><div>Walk here?${note ? ` <i class="kwtc-ground-note">${esc(note)}</i>` : ''}</div></div>` + ok('Move here');
+      } else if (S.mode === 'idle' && !S.info) {
+        const note = groundAt(S.pointer === 'mouse' ? S.hover : S.cursor);
+        if (note) html = `<div class="kwtc-fore"><div>${esc(note)}</div></div>`;
+      }
     }
     if (box._html === html) return;
     box._html = html;
@@ -1022,12 +1156,21 @@
   }
   function paint() { paintTop(); paintPanel(); paintAsk(); }
 
+  // A citizen walks as far as their steps allow, in as many goes as they like: before acting, after, or both.
+  const canWalk = st => { const e = E(), u = e.current(st); return !!u && e.movesLeft(st) > 0 && [...e.reach(st, u).values()].some(n => n.stop && n.cost); };
+  function stepsText(st) {
+    const e = E(), u = e.current(st), left = e.movesLeft(st), all = u ? e.moveOf(u) : 0;
+    if (!canWalk(st)) return st.turn.moved ? 'No steps left.' : '';
+    return left === all ? 'Blue tiles: where to walk.' : `Blue tiles: ${left} step${left === 1 ? '' : 's'} left to walk.`;
+  }
+
   // ── Taking a turn ─────────────────────────────────────────────────────────
   async function afterAction() {
     const e = E(), st = S.state;
     if (st.status !== 'active') return finish();
     const u = e.current(st);
-    if (u && u.side === 'player' && st.turn.moved && st.turn.acted) return askFacing();
+    // Nothing left to do (no step to take and the action used): the turn is ending, so ask which way to face.
+    if (u && u.side === 'player' && st.turn.acted && !canWalk(st)) return askFacing();
     paint();
   }
   // The turn is ending: ask which way to look. The way shown first is towards the nearest foe.
@@ -1057,6 +1200,8 @@
   // Creatures take their turns by themselves until it is a citizen's.
   async function nextTurn() {
     const e = E(), st = S.state, epoch = S.epoch;
+    // A battle that begins with placing waits for the player to say where the party stands (placeGo).
+    if (st.status === 'placing') { S.busy = false; S.mode = 'idle'; S.sel = null; paint(); say('Place your party, then start the battle.'); return; }
     for (let guard = 0; guard < 60 && S.open && S.epoch === epoch; guard++) {
       if (st.status !== 'active') return finish();
       const u = e.current(st);
@@ -1080,7 +1225,8 @@
   function send(action) {
     const b = S.battle;
     if (!b || !b.id) return;
-    const n = b.n++, mark = action.t === 'end' ? null : E().checksum(S.state);
+    // (After 'end' and 'place' the server has played the creatures' turns too, which the screen has yet to show.)
+    const n = b.n++, mark = action.t === 'end' || action.t === 'place' ? null : E().checksum(S.state);
     b.queue = b.queue.then(async () => {
       if (S.battle !== b || b.stale) return;
       try {
@@ -1118,7 +1264,8 @@
     for (const k of Object.keys(S.view)) delete S.view[k];
     syncView();
     toast('The battle was put back to where the server has it.');
-    if (S.state.status !== 'active') return finish();
+    S.sel = null; S.placeFrom = placesOf(S.state);
+    if (E().over(S.state)) return finish();
     nextTurn();
   }
   // The end screen says whether the result reached the server.
@@ -1131,7 +1278,7 @@
     const found = S.el.querySelector('.kwtc-found'), dn = b.dungeon;
     if (found && dn) {
       const f = dn.found, bits = f ? [f.wealth ? `${f.wealth} wealth` : ''].concat((f.items || []).map(i => `${i.qty} × ${i.name || i.item}`)).filter(Boolean) : [];
-      found.textContent = (bits.length ? `Found: ${bits.join(', ')}. ` : '') + (dn.ended ? (dn.run && dn.run.status === 'cleared' ? 'The dungeon is cleared!' : '') : 'The way on is open.');
+      found.textContent = (bits.length ? `Found: ${bits.join(', ')}. ` : '') + ((f && f.gained) || []).map(g => `Gained: ${g} `).join('') + (dn.ended ? (dn.run && dn.run.status === 'cleared' ? 'The dungeon is cleared!' : '') : 'The way on is open.');
     }
     // A quest's fight: what it paid and what the foes carried, and that the quest goes on.
     const qd = b.quest;
@@ -1203,6 +1350,7 @@
   }
   function tapTile(x, y, viaMouse) {
     const e = E(), st = S.state, u = e.current(st);
+    if (!S.demo && st.status === 'placing') return placeTap(x, y);
     if (S.demo || S.busy || !u || st.status !== 'active') return;
     S.cursor = { x, y };
     const same = S.pick && S.pick.x === x && S.pick.y === y;
@@ -1218,7 +1366,7 @@
     const there = e.unitAt(st, x, y);
     if (there && there !== u) { S.info = S.info === there ? null : there; S.pick = null; return paint(); }
     S.info = null;
-    const node = st.turn.moved ? null : e.reach(st, u).get(x + ',' + y);
+    const node = e.reach(st, u).get(x + ',' + y);
     if (node && node.stop && node.cost) {
       if (same || viaMouse) return void doMove(x, y);
       S.pick = { x, y };
@@ -1400,13 +1548,62 @@
     }, quiet ? 0 : SPLASH_MS);
   }
 
+  // ── Placing the party (the engine's "Placing") ────────────────────────────
+  // Before the first turn the player says where each of the party stands: any
+  // open tile of its own two rows. Tap one of yours, then a tile; tap another
+  // of yours to change places. Nothing is sent until Start, which is the
+  // battle's first choice ({ t: 'place', at }).
+  const placesOf = st => Object.fromEntries(st.units.filter(u => u.side === 'player').map(u => [u.id, [u.x, u.y]]));
+  function placeTap(x, y) {
+    const e = E(), st = S.state;
+    if (S.busy || st.status !== 'placing') return;
+    S.cursor = { x, y };
+    const mine = st.units.find(o => o.side === 'player' && o.x === x && o.y === y), foe = mine ? null : e.unitAt(st, x, y);
+    if (foe) { S.info = S.info === foe ? null : foe; S.sel = null; return paint(); }
+    S.info = null;
+    const sel = S.sel ? e.unit(st, S.sel) : null;
+    if (mine && !sel) { S.sel = mine.id; sfx('select'); return paint(); }
+    if (mine && sel) {
+      if (mine !== sel) { const p = [sel.x, sel.y]; sel.x = mine.x; sel.y = mine.y; mine.x = p[0]; mine.y = p[1]; sfx('step'); say(`${sel.name} and ${mine.name} change places.`); }
+      S.sel = null; syncView(); return paint();
+    }
+    if (sel && e.zone(st).some(z => z.x === x && z.y === y)) { sel.x = x; sel.y = y; S.sel = null; sfx('step'); say(`${sel.name} stands there.`); syncView(); return paint(); }
+    if (sel) say('Only the blue tiles: your own two rows.');
+    paint();
+  }
+  function placePick(id) {
+    const u = E().unit(S.state, id);
+    if (S.busy || S.state.status !== 'placing' || !u || u.side !== 'player') return;
+    S.info = null;
+    if (S.sel && S.sel !== id) return placeTap(u.x, u.y);      // one is already picked up: they change places
+    S.sel = S.sel === id ? null : id; S.cursor = { x: u.x, y: u.y }; sfx('select'); paint();
+  }
+  function placeReset() {
+    const st = S.state;
+    if (S.busy || st.status !== 'placing' || !S.placeFrom) return;
+    for (const u of st.units) if (S.placeFrom[u.id]) { u.x = S.placeFrom[u.id][0]; u.y = S.placeFrom[u.id][1]; }
+    S.sel = null; syncView(); paint();
+  }
+  async function placeGo() {
+    const e = E(), st = S.state;
+    if (S.busy || st.status !== 'placing') return;
+    const at = placesOf(st), ev = e.place(st, {});
+    if (!ev) return toast('⚠️ The party cannot stand like that.');
+    send({ t: 'place', at });
+    S.sel = null; S.info = null; S.busy = true; sfx('confirm'); paint();
+    await play(ev);
+    S.busy = false;
+    await nextTurn();
+  }
+
   // ── Opening and closing ───────────────────────────────────────────────────
   function begin(setup) {
     const e = E();
     S.setup = setup; S.view = {}; S.floats = []; S.fx = []; S.cast = null; S.shake = 0; S.rot = 0; G.zoom = 1; G.px = 0; G.py = 0; S.faceAim = null; S.mode = 'idle'; S.ability = null; S.pick = null; S.info = null; S.hover = null; S.busy = false; S.ended = 0; S.round = 1;
     // A battle picked up again is played back to where it was; a new one starts with the creatures yet to move.
     const done = Array.isArray(setup.actions) ? setup.actions : [];
-    S.state = done.length ? e.replay(setup, done).state : e.createBattle({ seed: setup.seed, land: setup.land, party: setup.party, enemies: setup.enemies });
+    S.state = done.length ? e.replay(setup, done).state : e.createBattle({ seed: setup.seed, land: setup.land, season: setup.season, w: setup.w, h: setup.h, lair: setup.lair, place: setup.place, party: setup.party, enemies: setup.enemies });
+    S.sel = null; S.placeFrom = placesOf(S.state);
     S.battle = { id: setup.battle_id || null, n: done.length, saved: done.length, status: 'active', queue: Promise.resolve() };
     S.epoch = (S.epoch || 0) + 1;
     syncView();
@@ -1439,12 +1636,15 @@
       else if (k === 'ability') choose(b.getAttribute('data-key'));
       else if (k === 'school') { const cur = E().current(S.state); if (cur) { S.tab[cur.id] = b.getAttribute('data-school'); sfx('select'); paintPanel(); } }
       else if (k === 'end') askFacing();
-      else if (k === 'undo') { if (E().undoMove(S.state)) { send({ t: 'undo' }); syncView(); S.pick = null; paint(); } }
+      else if (k === 'undo') { if (E().undoMove(S.state)) { send({ t: 'undo' }); syncView(); S.pick = null; S.mode = 'idle'; S.faceAim = null; paint(); } }
       else if (k === 'auto') autoFinish();
       else if (k === 'confirm') { sfx('confirm'); commit(); }
       else if (k === 'cancel' || k === 'back') cancel();
       else if (k === 'rot-l') rotate(-1);
       else if (k === 'rot-r') rotate(1);
+      else if (k === 'place-pick') placePick(b.getAttribute('data-id'));
+      else if (k === 'place-reset') placeReset();
+      else if (k === 'place-go') placeGo();
       else if (k === 'again') restart(false);
       else if (k === 'new') restart(true);
     });
@@ -1739,7 +1939,7 @@
     // (A dungeon's battle is only stepped away from: it stays open, and fleeing is done from the dungeon's own screen.)
     // A quest's battle is stepped away from in the same way: its quest still waits on it, in the Battles list.
     const b = S.battle, inDungeon = !!(S.setup && S.setup.dungeon), inQuest = !!(S.setup && S.setup.quest);
-    if (!inDungeon && !inQuest && b && b.id && S.state && S.state.status === 'active') b.queue.then(() => global.apiFetch(`/api/tactics/battles/${b.id}/leave`, { method: 'POST' })).catch(() => {});
+    if (!inDungeon && !inQuest && b && b.id && S.state && !E().over(S.state)) b.queue.then(() => global.apiFetch(`/api/tactics/battles/${b.id}/leave`, { method: 'POST' })).catch(() => {});
     S.el.classList.add('is-leaving');
     const after = (inDungeon || inQuest) && b ? b.queue : Promise.resolve();
     global.setTimeout(() => {
@@ -1767,7 +1967,7 @@
       + `<div class="cheat-desc">A practice battle: four of your grown-up citizens with the classes chosen here, against whoever is chosen. It costs nothing and changes nothing. (A quest's battle is fought the same way, from the Battles list.)</div>`
       + `<div class="kwdg-dev-row">${SLOTS.map((s, i) => sel('class' + i, o.classes.map(c => ({ key: c.key, label: `${c.icon} ${c.label}` })), p.classes[i], s)).join('')}</div>`
       + `<div class="kwdg-dev-row">${sel('level', o.levels, p.level, 'Their level')}${sel('tier', o.tiers.map(t => ({ key: t.key, label: `${t.skull} ${t.name}` })), p.tier, 'Skull')}`
-      + `${sel('terrain', o.lands.map(l => ({ key: l, label: land(l) })), p.terrain, 'Land')}${sel('fight', o.fights, p.fight, 'Against')}${sel('band', o.bands || [{ key: '', label: 'Whoever lives in that land' }], p.band || '', 'Whose')}`
+      + `${sel('terrain', o.lands.map(l => ({ key: l, label: land(l) })), p.terrain, 'Land')}${sel('season', o.seasons || [{ key: '', label: 'The season it is now' }], p.season || '', 'Season')}${sel('fight', o.fights, p.fight, 'Against')}${sel('band', o.bands || [{ key: '', label: 'Whoever lives in that land' }], p.band || '', 'Whose')}`
       + `<label>Seed <input class="ce-input" type="number" min="1" inputmode="numeric" placeholder="any" data-kwt-dev="seed" value="${esc(p.seed || '')}"></label>`
       + `${sel('way', [{ key: 'any', label: 'A different one each time' }].concat(Object.keys(ENTRANCES).map(k => ({ key: k, label: ENTRANCES[k].label }))), p.way || 'any', 'Going in')}</div>`
       + `<button type="button" class="cheat-all-btn" data-kwt-dev="start">⚔ Start a tactics battle</button>`
@@ -1775,6 +1975,8 @@
       + `<div class="cheat-section-label" style="margin-top:10px">Study</div>`
       + `<div class="cheat-desc">A lesson at a class building takes 2, 6 or 12 hours. This finishes every lesson your citizens are studying.</div>`
       + `<button type="button" class="cheat-all-btn" data-kwt-dev="study">📖 Finish studies now</button>`
+      + `<div class="cheat-desc">A child who comes of age is taught one ability by a parent. This does the same now for every grown citizen who has none and whose parents can teach.</div>`
+      + `<button type="button" class="cheat-all-btn" data-kwt-dev="sigs">⚜ Hand down family signatures</button>`
       + `<div class="cheat-rel-feedback" data-kwt-dev="msg" role="status"></div>`;
   }
   // Fill the box Dev Tools gives us, and keep what was chosen.
@@ -1792,10 +1994,15 @@
       };
       box.addEventListener('change', keep); box.addEventListener('input', keep);
       box.addEventListener('click', async ev => {
-        const b = ev.target.closest('[data-kwt-dev="start"], [data-kwt-dev="resume"], [data-kwt-dev="study"]');
+        const b = ev.target.closest('[data-kwt-dev="start"], [data-kwt-dev="resume"], [data-kwt-dev="study"], [data-kwt-dev="sigs"]');
         if (!b) return;
         const msg = box.querySelector('[data-kwt-dev="msg"]');
         try {
+          if (b.getAttribute('data-kwt-dev') === 'sigs') {
+            const res = await global.apiFetch('/api/tactics/admin/signatures', { method: 'POST' }), d = await res.json().catch(() => ({}));
+            if (msg) msg.textContent = res.ok && d.ok ? `${d.taught} citizen${d.taught === 1 ? '' : 's'} taught.` : '⚠️ ' + (d.error || 'That did not work.');
+            return;
+          }
           if (b.getAttribute('data-kwt-dev') === 'study') {
             const res = await global.apiFetch('/api/tactics/admin/study/finish', { method: 'POST' }), d = await res.json().catch(() => ({}));
             if (msg) msg.textContent = res.ok && d.ok ? `${d.finished} lesson${d.finished === 1 ? '' : 's'} finished.` : '⚠️ ' + (d.error || 'That did not work.');
@@ -1803,7 +2010,7 @@
           }
           if (b.getAttribute('data-kwt-dev') === 'resume') return void await resume(DEV.open);
           const seed = parseInt(p.seed, 10);
-          await start({ classes: p.classes, level: p.level, tier: p.tier, terrain: p.terrain, fight: p.fight, band: p.band || undefined, seed: seed > 0 ? seed : undefined });
+          await start({ classes: p.classes, level: p.level, tier: p.tier, terrain: p.terrain, season: p.season || undefined, fight: p.fight, band: p.band || undefined, seed: seed > 0 ? seed : undefined });
           if (typeof global.closeCheatMenu === 'function') global.closeCheatMenu();
         } catch (e) { if (msg) msg.textContent = '⚠️ ' + e.message; }
       });
@@ -1829,5 +2036,6 @@
     // For the Abilities page on a citizen (js/abilities.js): the same pictures and words as the battle's own row.
     loadAssets, icon: ico, effectText, reachText,
     _devHtml: devHtml, _effectText: effectText, _reachText: reachText, _layout: layout, _begin: begin, _forecastHtml: forecastHtml, CLASS_COLOUR,
+    _canWalk: canWalk, _stepsText: stepsText, _placeOf: placeOf, _bossOf: bossOf, _placeTap: placeTap, _placePick: placePick, _placeGo: placeGo, _placeReset: placeReset, _groundNote: groundNote, _SEASON: SEASON, _KIND: KIND,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
