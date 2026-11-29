@@ -1,4 +1,4 @@
-# Spec 021 — Handover to Claude Code
+# Spec 021 — Handover
 
 **Read this first, then `docs/021_SPEC_SERVER_TIME_DAY_NIGHT.md`.** Where the two disagree, **this file wins**. It records decisions Scar made after the spec was written.
 
@@ -16,7 +16,7 @@ This file and the spec are identical in both repos (`kindlewood-server/docs/` an
 | 3 Map lighting, lit windows, Time dev tab, setting | ✅ merged (frontend PR #22) | |
 | 4 HUD dial + ambient audio | ✅ merged (frontend PR #23); ambient beds fail silently until audio files exist | |
 | 5 Nocturnal/lunar creatures | ✅ merged (server PR #67, frontend PR #25) | |
-| 6 Happenings | 🔍 built on `claude/practical-euler-4x48ig`, awaiting review | |
+| 6 Happenings | 🔍 built, awaiting review | |
 
 **Also done alongside (not in the original spec):**
 - Settings modal (profile menu → ⚙️) has Audio / Graphics tabs; every map setting moved there from the season panel (`js/settings-panel.js`).
