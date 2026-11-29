@@ -119,7 +119,7 @@
     return `<div class="kw-box kwdg-pending kwdg-ev"><div class="kw-box-title">${esc(p.icon || '❓')} ${esc(p.title)}</div><p>${esc(p.text)}</p>`
       + (p.options || []).map(o => `<div class="kwdg-option kwdg-ev-opt${o.disabled ? ' is-off' : ''}"><button type="button" class="kw-btn primary" data-action="choose" data-option="${esc(o.key)}"${o.disabled ? ' disabled' : ''}>${esc(o.label)}${o.cost ? ` <span class="kwdg-cost">🪙 ${o.cost}</span>` : ''}</button>`
         + (o.disabled ? `<span class="kwdg-ev-says">${esc(o.why || 'Not now.')}</span>` : oddsHtml(o)) + `</div>`).join('')
-      + `<p class="kw-note">Coin is paid from what the party is carrying. Nothing here can take the last of anyone's health.</p></div>`;
+      + `<p class="kw-note">${p.rope ? '🪢 There is a rope in the pack: the first try that misses costs nothing, and uses it up. ' : ''}Coin is paid from what the party is carrying. Nothing here can take the last of anyone's health.</p></div>`;
   }
   // What came of the event in this room: the choice, the roll if there was one, and each thing it changed.
   function happenedHtml(h) {
@@ -129,12 +129,25 @@
     return `<div class="kw-box kwdg-happened" role="status"><div class="kw-box-title">${esc(h.icon || '❓')} ${esc(h.title)}: ${esc(h.label)}</div>${roll}<p>${esc(h.text)}${h.after_text ? ' ' + esc(h.after_text) : ''}</p>`
       + (lines.length ? `<ul class="kwdg-lines">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '') + `</div>`;
   }
+  // The party's supplies (the server's lib/dungeon_supplies.js): each with how many are left and a way to use it
+  // between rooms: on one citizen (a bandage, a tonic), on everyone (rations), or not from here (a torch, a rope).
+  function packHtml(run) {
+    const pack = run.pack || [];
+    if (!pack.length) return '';
+    const who = (run.party || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}${m.down ? ' (down)' : ` (${m.hp}/${m.max})`}</option>`).join('');
+    return `<div class="kwdg-pack" role="group" aria-label="Supplies"><b class="kwdg-pack-t">🎒 Pack</b>` + pack.map(s => {
+      const can = run.can_use && s.use;
+      return `<div class="kwdg-supply${can ? '' : ' is-off'}" title="${esc(s.says)}"><span class="kwdg-supply-n">${esc(s.icon)} ${esc(s.name)} <i>×${s.qty}</i></span>`
+        + (s.use === 'one' && can ? `<select class="kwdg-supply-who" data-supply-who="${esc(s.key)}" aria-label="Who uses the ${esc(s.name)}">${who}</select>` : '')
+        + (can ? `<button type="button" class="kw-btn" data-action="use" data-item="${esc(s.key)}">Use</button>` : `<span class="kwdg-supply-why">${esc(s.use ? 'In a fight, use it from the battle.' : (s.why || ''))}</span>`) + `</div>`;
+    }).join('') + `</div>`;
+  }
   // What the run carries besides loot: blessings, curses and keepsakes, each a chip that says what it does.
   function carriedHtml(carried) {
     const c = carried || [];
     if (!c.length) return '';
     return `<div class="kwdg-carried" role="list" aria-label="Blessings, curses and keepsakes">` + c.map(x =>
-      `<span class="kwdg-chip is-${esc(x.kind)}" role="listitem" tabindex="0" title="${esc(x.says)}" aria-label="${esc(x.kind === 'keepsake' ? 'Keepsake' : x.kind === 'curse' ? 'Curse' : 'Blessing')}: ${esc(x.name)}. ${esc(x.says)}">${esc(x.icon)} ${esc(x.name)}${x.fights ? ` <i>(next fight)</i>` : ''}</span>`).join('') + `</div>`;
+      `<span class="kwdg-chip is-${esc(x.kind)}" role="listitem" tabindex="0" title="${esc(x.says)}" aria-label="${esc(x.kind === 'keepsake' ? 'Keepsake' : x.kind === 'curse' ? 'Curse' : 'Blessing')}: ${esc(x.name)}. ${esc(x.says)}">${esc(x.icon)} ${esc(x.name)}${x.who_name ? `: ${esc(x.who_name)}` : ''}${x.fights ? ` <i>(next fight)</i>` : ''}</span>`).join('') + `</div>`;
   }
 
   // The thing the room in front of the party wants: a fight, or an answer.
@@ -168,6 +181,7 @@
       + (run.pending && run.pending.kind === 'event' ? '' : happenedHtml(run.happened))
       + pendingHtml(run)
       + carriedHtml(run.carried)
+      + packHtml(run)
       + `<div class="kwdg-foot"><div class="kwdg-loot" aria-live="polite"><b>Carried:</b> ${esc(lootLine(run.loot))}</div>`
       + `<div class="kwdg-btns">`
       + (run.can_leave ? `<button type="button" class="kw-btn" data-action="leave">↩ Turn back and keep it</button>` : '')
@@ -323,6 +337,12 @@
       global.KWTactics.openById(p.battle_id).catch(e => { toast('⚠️ ' + e.message); open(); });
     },
     async choose(el) { await post('run/choose', { option: el.getAttribute('data-option') }); },
+    // A supply from the pack, between rooms.
+    async use(el) {
+      const item = el.getAttribute('data-item'), sel = doc.querySelector(`[data-supply-who="${item}"]`);
+      const d = await post('run/use', { item, citizen: sel ? Number(sel.value) : undefined });
+      if (d && d.used) toast('🎒 ' + d.used.line);
+    },
     async leave() {
       const run = S.run; if (!run) return;
       const ok = await confirmed({ title: 'Turn back?', message: `The party leaves ${run.dungeon.name} and keeps everything it has found: ${lootLine(run.loot, 'nothing so far')}. Your town cannot enter this dungeon again.`, ok: 'Turn back' });
@@ -419,6 +439,7 @@
     // One to four go. The dungeon is written for four and does not shrink: fewer is harder.
     else act = `<div class="op-worker-hint">Send up to ${MAP.party}. ${d.walk_secs ? `It is ${walkWords(d.walk_secs)} on foot each way. ` : ''}They fight on the board, room by room, and bring home what they find. Your town goes in once.${free.length < MAP.party ? ` Only ${free.length} ${free.length === 1 ? 'adult is' : 'adults are'} free: a dungeon is written for ${MAP.party}, so fewer is harder.` : ''}</div>`
       + `<div class="op-worker-pick op-camp-pick">${[0, 1, 2, 3].slice(0, Math.min(MAP.party, free.length)).map(i => `<select class="op-worker-select" data-dungeon-pick="${i}" aria-label="Party member ${i + 1}"><option value="">${i ? '— and —' : '— Who goes? —'}</option>${opts}</select>`).join('')}</div>`
+      + `<div class="kwdg-packing" data-dungeon-pack aria-live="polite"></div>`
       + `<button type="button" class="action-btn op-worker-btn" data-dungeon-enter="${esc(d.id)}">💀 Send them in</button>`;
     return `<div class="op-section op-dungeon kwdg-skull-${esc(d.tier)}">`
       + `<div class="op-title">💀 ${esc(d.name)} <span class="op-level">${esc(d.skull)} ${esc(d.tier_name)}</span> <button type="button" class="kw-help-q" aria-label="How dungeons work" title="How dungeons work" data-dungeon-help>?</button></div>`
@@ -439,10 +460,21 @@
     if (openBtn) openBtn.addEventListener('click', () => open());
     const btn = box.querySelector('[data-dungeon-enter]');
     if (!btn) return;
+    // Supplies from the stores: two for each of the party (the server's lib/dungeon_supplies.js).
+    const packBox = box.querySelector('[data-dungeon-pack]');
+    const packed = () => { const out = {}; if (packBox) packBox.querySelectorAll('[data-pack-item]').forEach(i => { const n = Math.max(0, Math.floor(Number(i.value) || 0)); if (n) out[i.getAttribute('data-pack-item')] = n; }); return out; };
+    const packCount = () => Object.values(packed()).reduce((a, b) => a + b, 0);
+    const packNote = () => { const n = packBox && packBox.querySelector('[data-pack-count]'); if (n) { const room = SUPPLY.slots * new Set(picks.map(s => s.value).filter(Boolean)).size; n.textContent = `${packCount()} of ${room} packed`; n.classList.toggle('is-over', packCount() > room); } };
+    if (packBox) loadSupplies().then(list => {
+      if (!box.isConnected) return;
+      packBox.innerHTML = packingHtml(list);
+      packBox.querySelectorAll('[data-pack-item]').forEach(i => i.addEventListener('input', packNote));
+      packNote();
+    });
     // Someone picked in one box is not offered in the others.
     const picks = Array.from(box.querySelectorAll('[data-dungeon-pick]'));
     const sync = () => { const taken = picks.map(s => s.value).filter(Boolean); picks.forEach(s => Array.from(s.options).forEach(o => { o.disabled = !!o.value && o.value !== s.value && taken.includes(o.value); })); };
-    picks.forEach(s => s.addEventListener('change', () => { sync(); const r = box.querySelector('[data-op-reason]'); if (r) r.style.display = 'none'; }));
+    picks.forEach(s => s.addEventListener('change', () => { sync(); packNote(); const r = box.querySelector('[data-op-reason]'); if (r) r.style.display = 'none'; }));
     btn.addEventListener('click', async () => {
       const ids = [...new Set(picks.map(s => Number(s.value)).filter(Boolean))];
       if (!ids.length) return say('Choose who goes.');
@@ -451,15 +483,33 @@
         btn.setAttribute('data-short', String(ids.length));
         return say(`Only ${ids.length} of ${MAP.party}: the dungeon is written for ${MAP.party}, so it will be harder. Press again to send them.`);
       }
+      if (packCount() > SUPPLY.slots * ids.length) return say(`${ids.length === 1 ? 'One citizen carries' : ids.length + ' citizens carry'} ${SUPPLY.slots * ids.length} supplies at most. Pack fewer, or send more.`);
       btn.disabled = true;
-      const d = await enter(btn.getAttribute('data-dungeon-enter'), ids);
+      const d = await enter(btn.getAttribute('data-dungeon-enter'), ids, packed());
       if (d && d.error) { btn.disabled = false; say(d.error); }
     });
   }
   // Send a party in, then show the path screen. → the server's answer, or { error }.
-  async function enter(id, ids) {
+  // What the town has to pack, read when a dungeon's card is shown (and again each time: the stores change).
+  const SUPPLY = { slots: 2 };
+  async function loadSupplies() {
     try {
-      const res = await global.apiFetch('/api/dungeons/' + encodeURIComponent(id) + '/enter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ citizen_ids: ids }) });
+      const d = await (await global.apiFetch('/api/dungeons/supplies')).json();
+      if (d && d.ok) { SUPPLY.slots = d.slots_each || 2; return d.supplies || []; }
+    } catch (e) { /* offline: no pack */ }
+    return [];
+  }
+  // The packing rows: one for each supply the town has, with how many to take.
+  function packingHtml(list) {
+    const have = (list || []).filter(s => s.have > 0);
+    if (!have.length) return `<div class="op-worker-hint">🎒 Nothing to pack. A carpenter makes bandages, rations, torches and rope at the workshop, and a smelter makes tonic: a party may carry ${SUPPLY.slots} each.</div>`;
+    return `<div class="op-worker-hint">🎒 <b>Pack</b> from your stores, ${SUPPLY.slots} for each of the party. What is not used comes home. <span class="kwdg-pack-count" data-pack-count></span></div>`
+      + `<div class="kwdg-packing-rows">` + have.map(s => `<label class="kwdg-packing-row" title="${esc(s.says)}"><span>${esc(s.icon)} ${esc(s.name)} <i>(${s.have} in store)</i></span>`
+        + `<input type="number" class="kwdg-packing-n" inputmode="numeric" min="0" max="${s.have}" value="0" data-pack-item="${esc(s.key)}" aria-label="How many ${esc(s.name)} to pack"></label>`).join('') + `</div>`;
+  }
+  async function enter(id, ids, pack) {
+    try {
+      const res = await global.apiFetch('/api/dungeons/' + encodeURIComponent(id) + '/enter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ citizen_ids: ids, pack: pack || {} }) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.ok) return { error: d.error || 'They could not go.' };
       S.on = true; MAP.in_dungeon = Number(id);
@@ -654,7 +704,7 @@
     open, load, flee, devOpen, listOpen, tileHtml, wireTile, enter, onEvent,
     current: () => S.run,
     _lootLine: lootLine, _subtitle: subtitle, _roomWords: roomWords, _partyHtml: partyHtml, _mapHtml: mapHtml,
-    _pendingHtml: pendingHtml, _eventHtml: eventHtml, _happenedHtml: happenedHtml, _carriedHtml: carriedHtml, _oddsHtml: oddsHtml, _runHtml: runHtml, _endHtml: endHtml, _devHtml: devHtml, _take: take, _state: S, ENDINGS,
+    _pendingHtml: pendingHtml, _eventHtml: eventHtml, _happenedHtml: happenedHtml, _carriedHtml: carriedHtml, _packHtml: packHtml, _packingHtml: packingHtml, _oddsHtml: oddsHtml, _runHtml: runHtml, _endHtml: endHtml, _devHtml: devHtml, _take: take, _state: S, ENDINGS,
     _leftWords: leftWords, _factsLine: factsLine, _standing: standing, _listHtml: listHtml, _hallHtml: hallHtml, _map: MAP, _clock: clock, _walkWords: walkWords, _travelHtml: travelHtml,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

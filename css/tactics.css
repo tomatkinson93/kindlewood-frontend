@@ -208,6 +208,8 @@
 /* A boss's trick: first in the list of what this field does, and on the boss's own list. */
 .kwtc-ground-k.is-trick { flex: 1 1 100%; }
 .kwtc-ground-k.is-trick b, .kwtc-kit-a.is-trick b { color: var(--kw-gold); }
+/* A supply from the party's pack: how many are left. */
+.kwtc-left { font-style: normal; color: var(--kw-gold); }
 /* An ability from the second school: it works at three-quarters strength. */
 .kwtc-act.is-off { border-color: var(--kw-gold-dim); }
 .kwtc-kit-s { flex: 1 1 100%; color: var(--kw-gold); font-size: var(--kw-fs-2); }

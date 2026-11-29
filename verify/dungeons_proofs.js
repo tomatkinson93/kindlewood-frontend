@@ -206,7 +206,7 @@ console.log('12. Dungeons on the world map');
   check('12k. who cleared it', /Cleared by 2 towns\. Mossford was first\./.test(K.tileHtml({ dungeon: d({ cleared_by: 2, first_clear: 'Mossford' }) }, people)) && /Cleared by 1 town\. /.test(K.tileHtml({ dungeon: d({ cleared_by: 1, first_clear: 'A' }) }, people)));
   check('12l. the tile\'s panel shows the card and wires its buttons', /if \(tile\.dungeon && window\.KWDungeon && KWDungeon\.tileHtml\) return KWDungeon\.tileHtml\(tile, _opFreeCitizens\(\)\);/.test(MAIN)
     && /if \(tile\.dungeon && window\.KWDungeon && KWDungeon\.wireTile\) KWDungeon\.wireTile\(body, tile\);/.test(MAIN));
-  check('12m. the party is sent to the server, which decides; then the path screen opens', /apiFetch\('\/api\/dungeons\/' \+ encodeURIComponent\(id\) \+ '\/enter', \{ method: 'POST'[^}]*\}, body: JSON\.stringify\(\{ citizen_ids: ids \}\)/.test(J)
+  check('12m. the party is sent to the server, which decides; then the path screen opens', /apiFetch\('\/api\/dungeons\/' \+ encodeURIComponent\(id\) \+ '\/enter', \{ method: 'POST'[^}]*\}, body: JSON\.stringify\(\{ citizen_ids: ids, pack: pack \|\| \{\} \}\)/.test(J)
     && /if \(!ids\.length\) return say\('Choose who goes\.'\);/.test(J) && /Press again to send them\./.test(J) && /if \(!res\.ok \|\| !d\.ok\) return \{ error: d\.error \|\| 'They could not go\.' \};/.test(J));
   check('12n. someone picked in one box is not offered in the others', /o\.disabled = !!o\.value && o\.value !== s\.value && taken\.includes\(o\.value\)/.test(J));
   const list = K._listHtml([d(), d({ id: 8, name: 'Thornhall', tier: 'red', tier_name: 'Deadly', skull: '🔴', mine: 'active' }), d({ id: 9, mine: 'defeat' })], 8);
@@ -314,6 +314,29 @@ console.log('14. Event rooms, blessings and curses, keepsakes');
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   check('14m. the stylesheet still uses tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|!important/.test(bare) && !/var\(--kw-ok\)/.test(bare));
   check('14n. Help says what an event is, a try, a blessing, a curse and a keepsake', /Some rooms are <b>events<\/b>/.test(read('js/help.js')) && /the chance is shown before you choose/.test(read('js/help.js')) && /<b>keepsake<\/b>/.test(read('js/help.js')));
+}
+
+console.log('15. Supplies: packing, the pack on the path, and in a fight');
+{
+  const T = read('js/tactics.js');
+  const list = [{ key: 'bandage', name: 'Bandage', icon: '🩹', says: 'Heals a third.', have: 3 }, { key: 'rope', name: 'Rope', icon: '🪢', says: 'Catches a miss.', have: 0 }, { key: 'tonic', name: 'Tonic <b>', icon: '🧪', says: 'Stronger.', have: 1 }];
+  const pk = K._packingHtml(list);
+  check('15a. the dungeon\'s card offers what the town has in store, with how many to take', (pk.match(/data-pack-item=/g) || []).length === 2 && /data-pack-item="bandage"/.test(pk) && /max="3"/.test(pk) && /\(3 in store\)/.test(pk) && !/data-pack-item="rope"/.test(pk) && /Tonic &lt;b&gt;/.test(pk) && /data-pack-count/.test(pk));
+  check('15b. with nothing in store it says who makes supplies', /Nothing to pack\. A carpenter makes bandages, rations, torches and rope at the workshop, and a smelter makes tonic/.test(K._packingHtml([])) && /Nothing to pack/.test(K._packingHtml(list.map(x => ({ ...x, have: 0 })))));
+  check('15c. what is packed is sent with the party, and too many for the party is said before it is sent', /body: JSON\.stringify\(\{ citizen_ids: ids, pack: pack \|\| \{\} \}\)/.test(J) && /enter\(btn\.getAttribute\('data-dungeon-enter'\), ids, packed\(\)\)/.test(J) && /supplies at most\. Pack fewer, or send more\./.test(J) && /apiFetch\('\/api\/dungeons\/supplies'\)/.test(J));
+  const pack = [{ key: 'bandage', name: 'Bandage', icon: '🩹', says: 'Heals a third.', qty: 2, use: 'one', why: null }, { key: 'field_rations', name: 'Field Rations', icon: '🥖', says: 'A tenth.', qty: 1, use: 'all', why: null }, { key: 'rope', name: 'Rope', icon: '🪢', says: 'Catches a miss.', qty: 1, use: null, why: 'A rope is used by itself, when a try in an event misses.' }];
+  const on = K._packHtml(run({ pack, can_use: true })), off = K._packHtml(run({ pack, can_use: false }));
+  check('15d. the path lists the pack: a bandage with who to use it on, rations for everyone, a rope that is not used from here', /kwdg-pack/.test(on) && /🩹 Bandage <i>×2<\/i>/.test(on) && /data-supply-who="bandage"/.test(on) && (on.match(/<option /g) || []).length === 4 && /Bram \(down\)/.test(on) && /Hazel \(30\/60\)/.test(on)
+    && (on.match(/data-action="use"/g) || []).length === 2 && /data-item="field_rations"/.test(on) && !/data-supply-who="field_rations"/.test(on) && /A rope is used by itself/.test(on) && !/data-item="rope"/.test(on));
+  check('15e. in a fight nothing is used from the path; an empty pack shows nothing', !/data-action="use"/.test(off) && /In a fight, use it from the battle\./.test(off) && K._packHtml(run({ pack: [] })) === '' && K._packHtml(run({})) === '');
+  check('15f. using one asks the server, which says what came of it', /post\('run\/use', \{ item, citizen: sel \? Number\(sel\.value\) : undefined \}\)/.test(J) && /toast\('🎒 ' \+ d\.used\.line\)/.test(J) && /\+ packHtml\(run\)/.test(J));
+  const evp = K._pendingHtml(run({ room_open: true, moves: [], pending: { kind: 'event', key: 'x', title: 'X', icon: '❓', text: 'T', rope: true, options: [{ key: 'pass', label: 'Walk on', kind: 'certain', text: 'nothing' }] } }));
+  check('15g. an event says when a rope in the pack will catch a miss', /There is a rope in the pack: the first try that misses costs nothing/.test(evp) && !/rope in the pack/.test(K._pendingHtml(run({ room_open: true, moves: [], pending: { kind: 'event', key: 'x', title: 'X', icon: '❓', text: 'T', options: [] } }))));
+  check('15h. a tonic drunk on the way is shown as that citizen\'s', /Tonic: Hazel/.test(K._carriedHtml([{ key: 'tonic', kind: 'blessing', name: 'Tonic', icon: '🧪', says: 'Stronger.', fights: 1, who: 1, who_name: 'Hazel' }])));
+  check('15i. in a battle the pack is a tab of its own, with how many are left, shared by the party', /tabs\.push\(\{ key: 'pack', school: 'supplies', name: 'Pack', icon: '🎒', list: pack, pack: true \}\)/.test(T) && /\$\{\(st\.pool \|\| \{\}\)\[x\.pool\] \|\| 0\} left/.test(T) && /using one takes this citizen\\'s action, and the pack is shared/.test(T));
+  check('15j. a supply says what it does, and is shown as it is used', /heals \$\{a\.healPct > 0\.3 \? 'a third'/.test(T) && /blows a fifth stronger this fight/.test(T) && /ev\.type === 'edge'/.test(T) && /ev\.type === 'light'/.test(T));
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  check('15k. the stylesheet still uses tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|!important/.test(bare) && /\.kwdg-supply \{/.test(CSS) && /\.kwdg-packing-row \{/.test(CSS));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

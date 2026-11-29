@@ -813,7 +813,7 @@ console.log('21. Fields by land, walking in several goes, shots from above, and 
   check('21l. a forecast says how much a shot gains from above, and when a trick halves it or the foe will rise', /from above \(\+\$\{l\.above \|\| 15\}%\)/.test(J) && /from below her \(half\)/.test(J) && /on the shell \(half\)/.test(J) && /falls, and rises again/.test(J));
   check('21m. the tricks are shown as they happen: rising, a boulder that stays, a citizen dragged', /ev\.type === 'rise'/.test(J) && /ev\.type === 'rubble'/.test(J) && /if \(ev\.pull\) \{ float\(v, 'Dragged!'/.test(J) && /else if \(k === 'pull'\) bits\.push\('drags them to it'\); else if \(k === 'rubble'\) bits\.push\('leaves a rock'\);/.test(J));
   check('21n. in the dark the hint says why an ability reaches less, and a lantern\'s bearer is marked as a light', /It is dark: \$\{st\.dark\} tiles at most/.test(J) && /🏮 Light<\/span>/.test(J));
-  check('21o. the field is the size the battle was stored with, and its lair', /w: setup\.w, h: setup\.h, lair: setup\.lair, place: setup\.place/.test(J));
+  check('21o. the field is the size the battle was stored with, and its lair', /w: setup\.w, h: setup\.h, lair: setup\.lair, place: setup\.place, pool: setup\.pool,/.test(J));
 }
 
 console.log('22. Counter answers only a blow; the turn card and the forecast card; dragging the party into place');

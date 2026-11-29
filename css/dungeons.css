@@ -75,6 +75,21 @@
 .kwdg-roll.is-won b { color: var(--kw-good); }
 .kwdg-roll.is-lost b { color: var(--kw-warn); }
 .kwdg-lines { margin: var(--kw-s-1) 0 0; padding-left: var(--kw-s-4); color: var(--kw-muted); font-size: var(--kw-fs-2); }
+/* The party's supplies on the path, and packing them on the dungeon's card. */
+.kwdg-pack { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kw-s-2) var(--kw-s-3); }
+.kwdg-pack-t { color: var(--kw-gold); font-weight: 600; font-size: var(--kw-fs-2); }
+.kwdg-supply { display: inline-flex; align-items: center; gap: var(--kw-s-2); padding: var(--kw-s-1) var(--kw-s-2); border-radius: var(--kw-radius); border: 1px solid var(--kw-line); background: var(--kw-wood-2); font-size: var(--kw-fs-2); }
+.kwdg-supply.is-off { opacity: .75; }
+.kwdg-supply-n i { font-style: normal; color: var(--kw-gold); }
+.kwdg-supply-why { color: var(--kw-muted); font-size: var(--kw-fs-1); }
+.kwdg-supply-who { max-width: 12em; min-height: 32px; border-radius: var(--kw-radius); border: 1px solid var(--kw-line); background: var(--kw-ink); color: var(--kw-cream); font: inherit; }
+.kwdg-supply .kw-btn { min-height: 32px; padding: 0 var(--kw-s-3); }
+.kwdg-packing-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--kw-s-1) var(--kw-s-3); margin: var(--kw-s-1) 0 var(--kw-s-2); }
+.kwdg-packing-row { display: flex; align-items: center; justify-content: space-between; gap: var(--kw-s-2); font-size: var(--kw-fs-2); }
+.kwdg-packing-row i { font-style: normal; color: var(--kw-muted); font-size: var(--kw-fs-1); }
+.kwdg-packing-n { width: 3.5em; min-height: 32px; text-align: center; border-radius: var(--kw-radius); border: 1px solid var(--kw-line); background: var(--kw-ink); color: var(--kw-cream); font: inherit; }
+.kwdg-pack-count { color: var(--kw-gold); }
+.kwdg-pack-count.is-over { color: var(--kw-warn); }
 /* Blessings, curses and keepsakes the run carries. */
 .kwdg-carried { display: flex; flex-wrap: wrap; gap: var(--kw-s-1) var(--kw-s-2); }
 .kwdg-chip { padding: 2px var(--kw-s-2); border-radius: var(--kw-radius); border: 1px solid var(--kw-line); background: var(--kw-wood-2); font-size: var(--kw-fs-2); cursor: help; }
