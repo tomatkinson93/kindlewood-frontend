@@ -502,7 +502,7 @@
   // The packing rows: one for each supply the town has, with how many to take.
   function packingHtml(list) {
     const have = (list || []).filter(s => s.have > 0);
-    if (!have.length) return `<div class="op-worker-hint">🎒 Nothing to pack. A carpenter makes bandages, rations, torches and rope at the workshop, and a smelter makes tonic: a party may carry ${SUPPLY.slots} each.</div>`;
+    if (!have.length) return `<div class="op-worker-hint">🎒 Nothing to pack. A carpenter makes bandages, rations, torches, rope and tonic at the workshop: a party may carry ${SUPPLY.slots} each.</div>`;
     return `<div class="op-worker-hint">🎒 <b>Pack</b> from your stores, ${SUPPLY.slots} for each of the party. What is not used comes home. <span class="kwdg-pack-count" data-pack-count></span></div>`
       + `<div class="kwdg-packing-rows">` + have.map(s => `<label class="kwdg-packing-row" title="${esc(s.says)}"><span>${esc(s.icon)} ${esc(s.name)} <i>(${s.have} in store)</i></span>`
         + `<input type="number" class="kwdg-packing-n" inputmode="numeric" min="0" max="${s.have}" value="0" data-pack-item="${esc(s.key)}" aria-label="How many ${esc(s.name)} to pack"></label>`).join('') + `</div>`;
