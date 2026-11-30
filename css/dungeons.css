@@ -291,6 +291,18 @@ button.kwdg-omen-c:focus-visible .kwdg-omen-back { outline: 2px solid var(--kw-f
 }
 .kwdg-chest-chip i { font-style: normal; font-size: var(--kw-fs-1); color: var(--kw-muted); margin-left: var(--kw-s-1); }
 .kwdg-chest-chip.is-shut { color: var(--kw-muted); border-style: dashed; }
+/* The bubble over a chip: what the piece is and does. On hover, or on focus (a tap gives it focus). */
+.kwdg-chest-chip[tabindex] { position: relative; cursor: help; }
+.kwdg-chest-chip:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+.kwdg-tip {
+  position: absolute; left: 0; bottom: calc(100% + 8px); width: max-content; max-width: min(300px, 80vw); display: none; flex-direction: column; gap: 2px; padding: var(--kw-s-2) var(--kw-s-3);
+  white-space: normal; text-align: left; pointer-events: none; background: var(--kw-panel); border: 1px solid var(--kwdg-rar, var(--kw-line-2)); border-radius: var(--kw-radius); box-shadow: var(--kw-shadow); z-index: var(--z-float);
+}
+.kwdg-chest-chip:hover .kwdg-tip, .kwdg-chest-chip:focus .kwdg-tip { display: flex; }
+.kwdg-tip b { color: var(--kwdg-rar, var(--kw-gold)); font-family: var(--kw-font-title); font-size: var(--kw-fs-3); }
+.kwdg-tip-from { color: var(--kw-muted); font-size: var(--kw-fs-1); }
+.kwdg-tip-line { color: var(--kw-good); font-size: var(--kw-fs-2); }
+.kwdg-tip-says { color: var(--kw-cream); font-size: var(--kw-fs-2); font-style: italic; }
 .kwdg-link { background: none; border: 0; padding: 0; color: var(--kw-gold); font: inherit; text-decoration: underline; cursor: pointer; }
 .kwdg-link:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
 .kwdg-lt-table { width: 100%; border-collapse: collapse; font-size: var(--kw-fs-2); font-variant-numeric: tabular-nums; }
@@ -305,11 +317,10 @@ button.kwdg-omen-c:focus-visible .kwdg-omen-back { outline: 2px solid var(--kw-f
    the left, the path in the middle, the room on the right, what they carry
    under the party. Narrower, the four stack in that order (as a phone
    always has). */
-.kww-backdrop:has(> .kww[data-kww="dungeon"]) { padding: 0; }
-.kww[data-kww="dungeon"] { border-radius: 0; border-width: 0; }
-.kwdg-run, .kww[data-kww="dungeon"] .kwdg-end, .kww[data-kww="dungeon"] .kwdg-road { width: 100%; margin: 0 auto; }
+.kww-backdrop:has(> .kww-full[data-kww="dungeon"]) { padding: 0; }
+.kww-full[data-kww="dungeon"] { border-radius: 0; border-width: 0; }
+.kwdg-run { width: 100%; margin: 0 auto; }
 .kwdg-run { max-width: 1560px; min-height: 100%; }
-.kww[data-kww="dungeon"] .kwdg-end, .kww[data-kww="dungeon"] .kwdg-road { max-width: 880px; }
 .kwdg-run-head { display: flex; flex-direction: column; gap: var(--kw-s-1); }
 .kwdg-run-head p { margin: 0; }
 .kwdg-cols { display: flex; flex-direction: column; gap: var(--kw-s-3); }
@@ -345,6 +356,36 @@ button.kwdg-omen-c:focus-visible .kwdg-omen-back { outline: 2px solid var(--kw-f
   .kwdg-run .kwdg-omen-row { justify-content: center; }
   .kwdg-run .kwdg-foot { position: sticky; bottom: 0; background: var(--kw-panel); padding-bottom: var(--kw-s-2); margin-top: auto; }
 }
+
+/* ── A skull's colour as a dot (the circle emoji is an empty box on older devices) ── */
+.kwdg-dot { display: inline-block; width: .72em; height: .72em; margin-right: .4em; border-radius: 50%; background: var(--kwdg-skull, var(--kw-muted)); box-shadow: 0 0 6px color-mix(in srgb, var(--kwdg-skull, var(--kw-muted)) 60%, transparent); vertical-align: baseline; }
+/* ── A map dungeon's own window (aboutOpen): what it is, then who goes ── */
+.kwdg-about { border-top: 4px solid var(--kwdg-skull, var(--kw-gold-dim)); padding-top: var(--kw-s-3); }
+.kwdg-about p { margin: 0; }
+.kwdg-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--kw-s-2); margin: 0; }
+.kwdg-fact { background: var(--kw-panel-2); border: 1px solid var(--kw-line); border-radius: var(--kw-radius); padding: var(--kw-s-2) var(--kw-s-3); }
+.kwdg-fact dt { color: var(--kw-muted); font-size: var(--kw-fs-1); text-transform: uppercase; letter-spacing: .06em; }
+.kwdg-fact dd { margin: 0; color: var(--kw-cream); font-size: var(--kw-fs-3); }
+.kwdg-about .kwdg-btns { align-items: center; }
+.op-dungeon .kwdg-dot { margin-right: .3em; }
+/* ── The road: home, the door, and the party walking between ── */
+.kwdg-roadway { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--kw-s-3); padding: var(--kw-s-4) var(--kw-s-2) var(--kw-s-3); }
+.kwdg-road-end { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--kw-fs-1); color: var(--kw-muted); }
+.kwdg-road-end b { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--kw-ink); border: 2px solid var(--kw-gold-dim); font-size: var(--kw-fs-5); font-weight: normal; }
+.kwdg-road-end i { font-style: normal; }
+.kwdg-road-line { position: relative; height: 44px; }
+.kwdg-road-line::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 3px dashed var(--kw-line-2); }
+.kwdg-road-done { position: absolute; left: 0; top: 50%; width: var(--kwdg-go, 0%); border-top: 3px solid var(--kw-gold); margin-top: 0; transition: width 1s linear; }
+.kwdg-road-walker { position: absolute; top: 50%; left: var(--kwdg-go, 0%); display: flex; transform: translate(-50%, -62%); transition: left 1s linear; animation: kwdg-walk .7s ease-in-out infinite alternate; }
+.kwdg-road-walker .kwdg-face { width: 30px; height: 30px; margin-left: -9px; border-width: 1px; }
+.kwdg-road-walker .kwdg-face:first-child { margin-left: 0; }
+.kwdg-roadway.is-home .kwdg-road-done { left: auto; right: 0; }
+.kwdg-roadway.is-home .kwdg-road-walker { left: calc(100% - var(--kwdg-go, 0%)); }
+@keyframes kwdg-walk { from { margin-top: 0; } to { margin-top: -4px; } }
+.kwdg-walk-line { font-size: var(--kw-fs-4); }
+.kwdg-walk .kwdg-clock { font-size: var(--kw-fs-5); }
+.kwdg-road .kwdg-party { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (prefers-reduced-motion: reduce) { .kwdg-road-walker { animation: none; transition: none; } .kwdg-road-done { transition: none; } }
 
 @media (max-width: 640px) {
   .kwdg-contracts { grid-template-columns: minmax(0, 1fr); }

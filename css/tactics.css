@@ -182,6 +182,17 @@
 .kwtc-act.kwtc-attack .kwtc-act-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kwtc-act.kwtc-attack .kwtc-act-t i { font-style: normal; color: var(--kw-muted); }
 .kwtc-kit-a.is-attack { flex: 1 1 100%; }
+/* The bar is four commands: Attack, Abilities, Defend, Items (docs/TACTICS.md §7e). Abilities and Items open a
+   list of their own, under a heading with a way back. */
+.kwtc-cmds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--kw-s-2); }
+.kwtc-cmds .kwtc-act, .kwtc-cmds .kwtc-act.kwtc-attack { max-width: none; min-height: 58px; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "i n" "i t"; }
+.kwtc-cmds .kwtc-act-i { font-size: var(--kw-fs-5); }
+.kwtc-cmds .kwtc-act-n { color: var(--kw-gold); font-weight: 600; }
+.kwtc-cmds .kwtc-act-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kwtc-cmd:disabled { opacity: .5; cursor: default; }
+.kwtc-menu-head { flex: 1 1 100%; display: flex; align-items: center; gap: var(--kw-s-3); }
+.kwtc-menu-head b { font-family: var(--kw-font-title); color: var(--kw-gold); font-size: var(--kw-fs-3); }
+@media (max-width: 640px) { .kwtc-cmds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Schools: a tab for the citizen's own abilities and one for their second school (docs/TACTICS.md §6). */
 .kwtc-schools { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--kw-s-1); }
 .kwtc-school {
