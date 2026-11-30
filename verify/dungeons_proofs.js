@@ -339,5 +339,42 @@ console.log('15. Supplies: packing, the pack on the path, and in a fight');
   check('15k. the stylesheet still uses tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|!important/.test(bare) && /\.kwdg-supply \{/.test(CSS) && /\.kwdg-packing-row \{/.test(CSS));
 }
 
+console.log('16. Bonds in the party, the talk by the fire, the omen at the door');
+{
+  const T = read('js/tactics.js');
+  const party = [{ id: 1, name: 'Hazel Ashby', hp: 60, max: 66, down: false, was_down: false, bond_health: 10, bonds: [{ id: 2, name: 'Bram Ashby', kind: 'partners', kind_name: 'Partners', icon: '💞', label: 'partner', health: 6 }, { id: 3, name: 'Cob Ashby', kind: 'kin', kind_name: 'Kin', icon: '🌳', label: 'child', health: 4 }] },
+    { id: 2, name: 'Bram Ashby', hp: 50, max: 53, down: false, was_down: false, bond_health: 6, bonds: [{ id: 1, name: 'Hazel Ashby', kind: 'partners', kind_name: 'Partners', icon: '💞', label: 'partner', health: 6 }] },
+    { id: 4, name: 'Ivy', hp: 44, max: 44, down: false, was_down: false, bond_health: 0, bonds: [] }];
+  const ph = K._partyHtml(party);
+  check('16a. each of the party has a face, and those who are bound show to whom and what it is worth', (ph.match(/kwtc-hero-face kwdg-face/g) || []).length === 3 && (ph.match(/class="kwdg-bonds"/g) || []).length === 2 && /💞 Bram<\/span>/.test(ph) && /🌳 Cob<\/span>/.test(ph) && /\+10% health/.test(ph) && /\+6% health/.test(ph)
+    && /Bound to Bram Ashby \(partner\) and Cob Ashby \(child\): 10% more health in this party, and side by side in a fight each takes a tenth less from every hit\./.test(ph));
+  check('16b. the faces are the battle screen\'s own, drawn after each paint', /global\.KWTactics\.faces\(el,/.test(J) && /render\(body\) \{ body\.innerHTML = bodyHtml\(\); faces\(body\); \}/.test(J) && /faces: facesIn,/.test(T) && /function facesIn\(el, species, tries\)/.test(T) && /\.kwdg-member > \.kwdg-face \{ grid-row: 1 \/ span 3; \}/.test(CSS));
+  const omen = K._pendingHtml(run({ room: null, moves: [], pending: { kind: 'omen', cards: 3, text: 'Before the party goes in, it draws an omen.' } }));
+  check('16c. at the door: three cards face down, each a button, and nothing of what they hold', (omen.match(/data-action="choose" data-option="omen:/g) || []).length === 3 && /data-option="omen:2"/.test(omen) && /aria-label="Draw the first card"/.test(omen) && (omen.match(/kwdg-omen-back/g) || []).length === 3 && !/kwdg-omen-front/.test(omen) && /draws an omen/.test(omen));
+  const drawn = { picked: 1, cards: [{ key: 'sodden', kind: 'curse', name: 'Sodden', icon: '💧', says: 'Agility −2.' }, { key: 'keen_edges', kind: 'blessing', name: 'Keen Edges', icon: '⚔️', says: 'Strength +2.' }, { key: 'warmed', kind: 'blessing', name: 'Warmed <b>', icon: '🔥', says: 'Endurance +1.' }] };
+  const shown = K._omenShownHtml(drawn);
+  check('16d. drawn: all three are turned over, the one drawn first; it says what the party now carries', (shown.match(/kwdg-omen-front/g) || []).length === 3 && /is-shown is-blessing is-drawn/.test(shown) && (shown.match(/is-left/g) || []).length === 2 && /The omen: a blessing/.test(shown) && /<b>⚔️ Keen Edges\.<\/b> Strength \+2\./.test(shown) && /Warmed &lt;b&gt;/.test(shown)
+    && /\.kwdg-omen-c\.is-shown\.is-left \.kwdg-omen-in \{ animation-delay: 1\.1s; \}/.test(CSS) && /@keyframes kwdg-turn/.test(CSS));
+  check('16e. the drawn cards are shown while the party stands at the door, and a curse is named as one', /atDoor && run\.omen && run\.status === 'active' \? omenShownHtml\(run\.omen\)/.test(J) && K._runHtml(run({ room: null, moves: [], pending: { kind: 'omen', cards: 3, text: 't' } })).indexOf('kwdg-omen') < K._runHtml(run({ room: null, moves: [], pending: { kind: 'omen', cards: 3, text: 't' } })).indexOf('kwdg-map') && /The omen: a curse/.test(K._omenShownHtml({ picked: 0, cards: drawn.cards })) && K._omenShownHtml(null) === '');
+  const tk = { topics: [{ key: 'fishing', label: 'Fishing', icon: '🎣' }, { key: 'music', label: 'Music', icon: '🎵' }], gain: 6, loss: -2, members: [{ id: 1, name: 'Hazel Ashby', known: { likes: ['fishing'], dull: null, fine: [] } }, { id: 2, name: 'Bram Ashby', known: { likes: [], dull: 'music', fine: [] } }, { id: 4, name: 'Ivy', known: { likes: [], dull: null, fine: [] } }] };
+  const rest = { kind: 'rest', talk: tk, options: [{ key: 'rest', label: 'Rest by the fire', text: 'Everyone gets back 50%.' }, { key: 'talk', label: 'Let two of them talk', text: 'Everyone rests a while (25%).' }] };
+  const restHtml = K._pendingHtml(run({ room_open: true, moves: [], pending: rest }));
+  check('16f. a rest offers a full rest, or a talk: the talk opens a chooser and is not sent as it is', /data-action="choose" data-option="rest"/.test(restHtml) && /data-action="talk-open"/.test(restHtml) && !/data-option="talk"/.test(restHtml));
+  const pick0 = K._talkPickHtml(tk, { open: true, who: [], topic: null }), pick2 = K._talkPickHtml(tk, { open: true, who: [1, 2], topic: 'fishing' });
+  check('16g. the chooser: tap two of the party (the first speaks), then a topic; it cannot be sent until all three are chosen', (pick0.match(/data-action="talk-who"/g) || []).length === 3 && (pick0.match(/data-action="talk-topic"/g) || []).length === 2 && /data-action="talk-go" disabled/.test(pick0) && /Hazel <i>speaks<\/i>/.test(pick2) && /Bram <i>listens<\/i>/.test(pick2)
+    && !/data-action="talk-go" disabled/.test(pick2) && /kwdg-topic is-on" data-action="talk-topic" data-topic="fishing"/.test(pick2));
+  check('16h. what is known of what each likes is marked on the topics, for the two who are chosen', /🎣 Fishing <span title="Hazel is known to like this">💛<\/span>/.test(pick2) && /🎵 Music <span title="Bram is known to find this dull">💤<\/span>/.test(pick2) && (pick0.match(/💛/g) || []).length === 1 && /bond grows by 6; if not it slips by 2/.test(pick2));
+  check('16i. the talk is asked of the server with who and what; the first chosen speaks', /post\('run\/talk', \{ a: t\.who\[0\], b: t\.who\[1\], topic: t\.topic \}\)/.test(J) && /if \(S\.talk\.who\.length >= 2\) S\.talk\.who\.shift\(\); S\.talk\.who\.push\(id\);/.test(J));
+  const told = { a: { id: 1, name: 'Hazel Ashby', felt: 'likes' }, b: { id: 2, name: 'Bram Ashby', felt: 'fine' }, topic: 'fishing', topic_label: 'Fishing', icon: '🎣', chance: 60, roll: 12, got_along: true, delta: 6, bond: 61, bond_state: 'close', was_state: 'friends', rested: 25, rested_full: 50,
+    lines: [{ who: 1, text: 'Did I ever tell you about the pike?' }, { who: 2, text: 'Is that so?' }, { who: 1, text: 'It is good to talk.' }] };
+  const scene = K._talkedHtml(told), flat = K._talkedHtml({ ...told, got_along: false, delta: -2, bond_state: 'friends' });
+  check('16j. the scene: the two of them with their faces, what was said in turn, and what came of it', /By the fire: Hazel and Bram talk about fishing/.test(scene) && (scene.match(/kwdg-face is-big/g) || []).length === 2 && (scene.match(/class="kwdg-say /g) || []).length === 3 && /kwdg-say is-a" style="--kwdg-i:0">Did I ever tell you about the pike\?/.test(scene) && /kwdg-say is-b" style="--kwdg-i:1"/.test(scene)
+    && /<b>They got along\.<\/b> Their bond grows by 6: they are close friends now\. The two of them rested in full \(50%\); everyone else 25%\./.test(scene));
+  check('16k. a talk that fell flat says so, and that everyone rested a while', /<b>It fell flat\.<\/b> Their bond slips by 2\. Everyone rested a while \(25%\)\./.test(flat) && /is-flat/.test(flat) && K._talkedHtml(null) === '' && /\+ talkedHtml\(run\.talked\)/.test(J));
+  check('16l. in a battle: the bond is on the card, in the forecast and on a hit, and a tether is drawn between two who stand side by side', /class="kwtc-passive kwtc-bond/.test(T) && /side by side with someone they are bound to \(−10%\)/.test(T) && /if \(ev\.beside\) float\(v, '🤝 Side by side'/.test(T) && /E\(\)\.besideBond\(st, u\) : null;/.test(T) && /🤝 <b>Bonds<\/b>/.test(T));
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  check('16m. the stylesheet still uses tokens only, and keeps still for those who ask', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|!important/.test(bare) && /@media \(prefers-reduced-motion: reduce\) \{\s+\.kwdg-omen-c\.is-shown \.kwdg-omen-in \{ animation: none; transform: rotateY\(180deg\); \}/.test(CSS));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

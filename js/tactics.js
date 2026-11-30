@@ -577,6 +577,15 @@
       for (const q of row) { const tile = m.tiles[q.y * m.w + q.x]; if (E().COVER[tile.t]) drawProp(c, q.x, q.y, tile); }
       for (const v of units) if (Math.ceil(depth(v.x, v.y) - 0.01) === d) drawUnit(c, v, t);
     }
+    // Two who are bound and stand side by side: a soft tether between them, so it can be seen at a glance.
+    for (const v of units) {
+      const u = E().unit(st, v.id), o = u && u.side === 'player' && !v.lying ? E().besideBond(st, u) : null;
+      if (!o || o.id < u.id) continue;      // once for each pair
+      const p1 = standXY(v.x, v.y), ov = S.view[o.id], p2 = ov ? standXY(ov.x, ov.y) : null;
+      if (!p2) continue;
+      c.save(); c.strokeStyle = 'rgba(240, 207, 122, 0.75)'; c.lineWidth = 2.5 * Math.max(0.8, k); c.setLineDash([2 * k, 5 * k]); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(p1.x, p1.y - 2 * k); c.lineTo(p2.x, p2.y - 2 * k); c.stroke(); c.restore();
+    }
     drawFx(c, t);
     if (S.mode === 'face' && !S.busy) drawFaceArrows(c);
     // Numbers that rise from a unit and fade.
@@ -921,6 +930,7 @@
         if (ev.blocked) float(v, 'blocked ' + ev.blocked, '#9fd0ff');
         if (ev.braced) float(v, 'Braced', '#9fd0ff');       // a passive: the first hit of the round does a third less
         if (ev.cover) float(v, 'In cover', '#bfe3a8');        // a tree or a rock on the side the shot came from
+        if (ev.beside) float(v, '🤝 Side by side', '#bfe3a8');      // beside someone they are bound to: a tenth less
         if (ev.above > 15) float(v, 'From above', '#ffd27a');
         if (ev.aloft) float(v, 'Too high: half', '#9fd0ff');    // a boss's trick: a shot from below her
         if (ev.shell) float(v, 'Shell: half', '#9fd0ff');       // a boss's trick: a blow to his front
@@ -1010,10 +1020,13 @@
     return bits.join(' · ');
   }
   // The line under a citizen's facts: what they hold, and the passive they carry (the server's lib/tactics_study.js).
+  // What a citizen's bonds are worth, in a sentence (the server's lib/dungeon_bonds.js; the engine's "Bonds").
+  const bondSays = u => `Bound to ${u.bond_info.map(b => `${b.name} (${b.label})`).join(', ')}. Standing beside one of them, every hit on this citizen does a tenth less. Being in the party together already gave them a little more health.`;
   function gearLine(u) {
     const p = u && u.passive_info, tr = u && u.trick;
     const parts = [gearBits(u), p ? `<span class="kwtc-passive" title="${esc(p.says || '')}">${esc(p.icon || '')} ${esc(p.name)}</span>` : '', tr ? `<span class="kwtc-passive" title="${esc(tr.says || '')}">${esc(tr.icon || '')} ${esc(tr.name)}</span>` : '',
-      u && u.light ? '<span class="kwtc-passive" title="Lights the way in a dark place, for them and whoever stands beside them">🏮 Light</span>' : ''].filter(Boolean);
+      u && u.light ? '<span class="kwtc-passive" title="Lights the way in a dark place, for them and whoever stands beside them">🏮 Light</span>' : '',
+      u && u.bond_info && u.bond_info.length ? `<span class="kwtc-passive kwtc-bond${E().besideBond(S.state, u) ? ' is-on' : ''}" title="${esc(bondSays(u))}">🤝 ${esc(u.bond_info.map(b => b.name.split(' ')[0]).join(', '))}</span>` : ''].filter(Boolean);
     return parts.length ? `<div class="kwtc-card-gear">${parts.join(' · ')}</div>` : '';
   }
   // A face for a card: a citizen's head from the villager sheet (drawFaces fills the canvas; their class's emoji until
@@ -1038,7 +1051,7 @@
     if (!lines.length) return '';
     return `<div class="kwtc-fore">` + lines.map(l => {
       const bits = [];
-      if (a.dmg) bits.push(`<b>${l.dmg} damage</b>${l.side === 'back' ? ` from behind (+${Math.round(((a.back || 1.5) - 1) * 100)}%)` : l.side === 'side' ? ' on the flank (+25%)' : ''}${l.high ? `, from above (+${l.above || 15}%)` : ''}${l.cover ? ', in cover (−25%)' : ''}${l.aloft ? ', from below her (half)' : ''}${l.shell ? ', on the shell (half)' : ''}${l.blocked ? `, ${l.blocked} blocked` : ''}${l.kill ? ' — <b>down</b>' : l.rises ? ' — <b>falls, and rises again</b>' : ''}`);
+      if (a.dmg) bits.push(`<b>${l.dmg} damage</b>${l.side === 'back' ? ` from behind (+${Math.round(((a.back || 1.5) - 1) * 100)}%)` : l.side === 'side' ? ' on the flank (+25%)' : ''}${l.high ? `, from above (+${l.above || 15}%)` : ''}${l.cover ? ', in cover (−25%)' : ''}${l.beside ? ', side by side with someone they are bound to (−10%)' : ''}${l.aloft ? ', from below her (half)' : ''}${l.shell ? ', on the shell (half)' : ''}${l.blocked ? `, ${l.blocked} blocked` : ''}${l.kill ? ' — <b>down</b>' : l.rises ? ' — <b>falls, and rises again</b>' : ''}`);
       if (l.block) bits.push(`<b>${l.block} block</b>`);
       if (l.heal != null) bits.push(l.raise ? `<b>stands back up with ${l.heal}</b>` : `<b>heals ${l.heal}</b>`);
       for (const k of Object.keys(l.fx)) bits.push(k === 'push' ? 'pushed back' : k === 'pull' ? 'dragged to it' : k === 'edge' ? 'blows a fifth stronger for the rest of this fight' : k === 'light' ? 'the lair is lit: everyone can see to aim' : k === 'bold' ? `next attack +${l.fx[k]}` : `${(STATUS[k] || [k])[0].toLowerCase()} ${l.fx[k]}`);
@@ -1093,6 +1106,7 @@
         + (look.next ? `<span class="kwtc-kit-a is-locked">🔒 <b>${esc(look.next.name)}</b> <i>at level ${look.next.at}</i></span>` : '')
         + (look.gear ? [look.gear.weapon, look.gear.shield].filter(x => x && x.says).map(x => `<span class="kwtc-kit-a is-gear">${esc(x.icon || '')} <b>${esc(x.name)}</b> <i>${esc(x.says)}</i></span>`).join('') : '')
         + (look.passive_info ? `<span class="kwtc-kit-a is-gear">${esc(look.passive_info.icon || '')} <b>${esc(look.passive_info.name)}</b> <i>Passive: ${esc(look.passive_info.says || '')}</i></span>` : '')
+        + (look.bond_info && look.bond_info.length ? `<span class="kwtc-kit-a is-gear">🤝 <b>Bonds</b> <i>${esc(bondSays(look))}</i></span>` : '')
         + (look.trick ? `<span class="kwtc-kit-a is-gear is-trick">${esc(look.trick.icon || '')} <b>${esc(look.trick.name)}</b> <i>Its trick: ${esc(look.trick.says || '')}</i></span>` : '') + `</div>`
         + `<button type="button" class="kw-btn quiet" data-kwt="back">Back</button>`;
       hint.textContent = look.side === 'enemy' ? 'The red tiles are where it can walk this turn.' : '';
@@ -1105,7 +1119,8 @@
       const cover = Object.keys(e.COVER).filter(has), coverLine = cover.length ? `<span class="kwtc-ground-k">${cover.map(k => `${KIND[k][1]} <b>${esc(KIND[k][0])}</b>`).join(', ')} ${esc(COVER_SAYS)}</span>` : '';
       acts.innerHTML = `<div class="kwtc-place" role="group" aria-label="Your party">` + st.units.filter(o => o.side === 'player').map(o =>
           `<button type="button" class="kwtc-place-who${sel === o ? ' is-on' : ''}" data-kwt="place-pick" data-id="${esc(o.id)}" aria-pressed="${sel === o}"><span class="kwtc-dot" style="--kwtc-class:${CLASS_COLOUR[o.cls] || CLASS_COLOUR.villager}"></span>${esc(o.name)}${o.down ? ' <i>(down)</i>' : ''}</button>`).join('') + `</div>`
-        + `<div class="kwtc-ground">` + ((S.setup.carried || []).length ? `<span class="kwtc-ground-k is-trick">🎒 <b>Carried into this fight</b> ${S.setup.carried.map(c => `<span title="${esc(c.says)}">${esc(c.icon)} ${esc(c.name)}</span>`).join(', ')}</span>` : '') + (bossOf() ? `<span class="kwtc-ground-k is-trick">${esc(bossOf().trick.icon || '')} <b>${esc(bossOf().name)}: ${esc(bossOf().trick.name)}</b> ${esc(bossOf().trick.says)}</span>` : '') + coverLine + kinds.map(k => `<span class="kwtc-ground-k">${KIND[k][1]} <b>${esc(KIND[k][0])}</b> ${esc(KIND[k][2])}</span>`).join('')
+        + `<div class="kwtc-ground">` + (() => { const seen = new Set(), pairs = []; for (const o of st.units) for (const b of o.bond_info || []) { const key = [o.citizen_id, b.id].sort().join(':'); if (!seen.has(key)) { seen.add(key); pairs.push(`${esc(o.name.split(' ')[0])} and ${esc(b.name.split(' ')[0])} (${esc(b.kind_name.toLowerCase())})`); } }
+          return pairs.length ? `<span class="kwtc-ground-k is-trick">🤝 <b>Bonds</b> ${pairs.join(', ')}: side by side, each takes a tenth less from every hit</span>` : ''; })() + ((S.setup.carried || []).length ? `<span class="kwtc-ground-k is-trick">🎒 <b>Carried into this fight</b> ${S.setup.carried.map(c => `<span title="${esc(c.says)}">${esc(c.icon)} ${esc(c.name)}</span>`).join(', ')}</span>` : '') + (bossOf() ? `<span class="kwtc-ground-k is-trick">${esc(bossOf().trick.icon || '')} <b>${esc(bossOf().name)}: ${esc(bossOf().trick.name)}</b> ${esc(bossOf().trick.says)}</span>` : '') + coverLine + kinds.map(k => `<span class="kwtc-ground-k">${KIND[k][1]} <b>${esc(KIND[k][0])}</b> ${esc(KIND[k][2])}</span>`).join('')
         + `<span class="kwtc-ground-k">⛰ <b>High ground</b> a blow from above does 15% more; a shot 15% more for each level, and it reaches further</span></div>`
         + `<div class="kwtc-turn"><button type="button" class="kw-btn quiet" data-kwt="place-reset"${S.busy ? ' disabled' : ''}>↶ As suggested</button><button type="button" class="kw-btn primary" data-kwt="place-go"${S.busy ? ' disabled' : ''}>⚔ Start the battle</button></div>`;
       hint.innerHTML = sel ? `<div><b>${esc(sel.name)}</b>: tap a blue tile to stand there, or another of your party to change places with them.</div>`
@@ -1414,12 +1429,12 @@
   const SEVERITY = { none: ['Unhurt', 'good'], scratch: ['A scratch', 'warn'], wound: ['A wound', 'warn'], scar: ['A scar', 'bad'], crippling: ['Crippled', 'bad'], fatal: ['Died of their wounds', 'bad'] };
   const lvlOf = xp => { const KM = global.KWCareerMath; return KM && KM.levelProgress ? KM.levelProgress(xp) : null; };
   // A head and shoulders from the villager sheet, looking at the viewer; the class's emoji until it has loaded.
-  function drawFaces() {
-    const KV = global.KWVillagers, root = S.el;
-    if (!root || !KV || !KV.meta || !KV.spriteFor) return;
-    const s = KV.spriteFor(KV.meta, (S.setup && S.setup.species) || 'Mice', 'idle', 'sw');
+  function drawFaces(elsewhere, species) {
+    const KV = global.KWVillagers, root = elsewhere || S.el;
+    if (!root || !KV || !KV.meta || !KV.spriteFor) return false;
+    const s = KV.spriteFor(KV.meta, species || (S.setup && S.setup.species) || 'Mice', 'idle', 'sw');
     const img = s && sheet(s.url);
-    if (!img) { if (s && S.open && !S.facesTried) { S.facesTried = true; global.setTimeout(drawFaces, 400); } return; }
+    if (!img) { if (s && !elsewhere && S.open && !S.facesTried) { S.facesTried = true; global.setTimeout(drawFaces, 400); } return false; }
     for (const cv of root.querySelectorAll('.kwtc-hero-face canvas')) {
       if (cv._drawn === img) continue;      // already this face (cards are repainted often)
       cv._drawn = img;
@@ -1428,6 +1443,14 @@
       c.drawImage(img, s.foot.x - side / 2, s.row * s.h + s.foot.y - 62, side, side, 0, 0, cv.width, cv.height);
       cv.parentNode.classList.add('has-art');
     }
+    return true;
+  }
+  // Faces for another screen (the dungeon's path): the same heads, drawn into any `.kwtc-hero-face canvas` under an element.
+  // The villager sheet may still be loading, so it tries a few times.
+  function facesIn(el, species, tries) {
+    if (!el) return;
+    if (global.KWVillagers && global.KWVillagers.load && !global.KWVillagers.meta) { try { global.KWVillagers.load(); } catch (e) { /* not there */ } }
+    if (!drawFaces(el, species) && (tries || 0) < 6) global.setTimeout(() => { if (el.isConnected !== false) facesIn(el, species, (tries || 0) + 1); }, 350);
   }
   function heroRows(st, won) {
     return st.units.filter(u => u.side === 'player').map(u => `<li class="kwtc-hero${u.down ? ' is-down' : ''}" data-cid="${esc(u.citizen_id || '')}">`
@@ -2106,7 +2129,7 @@
     // For the proofs and the browser checks.
     _state: S, _geom: G, _tapTile: tapTile, _choose: choose, _confirm: commit, _endTurn: endTurn, _tileXY: tileXY, _standXY: standXY, _tileAtPoint: tileAtPoint, _rotate: rotate, _view: view, _zoomAt: zoomAt, _askFacing: askFacing, _aimFace: aimFace, _faceSpots: faceSpots, _assets: ASSETS, _sfx: sfx, _auto: autoFinish, _send: send, _resync: resync, _lookOf: lookOf, _LOOK: LOOK, _PAINT: PAINT, _fx: fx, _ENTRANCES: ENTRANCES, _way: entrance, _tracksFor: tracksFor, _curtain: curtain,
     // For the Abilities page on a citizen (js/abilities.js): the same pictures and words as the battle's own row.
-    loadAssets, icon: ico, effectText, reachText,
+    loadAssets, icon: ico, effectText, reachText, faces: facesIn,
     _devHtml: devHtml, _effectText: effectText, _reachText: reachText, _layout: layout, _begin: begin, _forecastHtml: forecastHtml, CLASS_COLOUR,
     _canWalk: canWalk, _stepsText: stepsText, _placeOf: placeOf, _bossOf: bossOf, _placeDragTo: placeDragTo, _placeDrop: placeDrop, _faceHtml: faceHtml, _unitCard: unitCard, _placeTap: placeTap, _placePick: placePick, _placeGo: placeGo, _placeReset: placeReset, _groundNote: groundNote, _SEASON: SEASON, _KIND: KIND,
   };

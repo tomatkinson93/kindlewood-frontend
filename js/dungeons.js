@@ -30,7 +30,7 @@
   const doc = global.document;
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const toast = (m, t) => { if (typeof global.showToastNotification === 'function') global.showToastNotification(m, t || 'default'); };
-  const S = { on: false, run: null, last: null, busy: false, win: null };
+  const S = { on: false, run: null, last: null, busy: false, win: null, talk: null };
   const LANES = 3;
 
   // ── Words (pure) ────────────────────────────────────────────────────────
@@ -68,14 +68,68 @@
   }
 
   // ── Markup (pure) ───────────────────────────────────────────────────────
+  // A face: the battle screen's own (css/tactics.css), filled from the villager sheet after each paint (faces, below).
+  const faceHtml = big => `<span class="kwtc-hero-face kwdg-face${big ? ' is-big' : ''}" aria-hidden="true"><i>🙂</i><canvas width="88" height="88"></canvas></span>`;
+  const first = n => String(n || '').split(' ')[0];
+
+  // ── The omen at the door (the server's lib/dungeon_bonds.js) ─────────────
+  // Three cards, face down. The party draws one: a blessing or a curse for as long as it is inside. What each holds
+  // is the server's; the screen is told only after the draw, and then turns all three over (the one drawn first).
+  const ORD = ['first', 'second', 'third'];
+  const cardBack = '<span class="kwdg-omen-back" aria-hidden="true"><span>✦</span></span>';
+  function omenHtml(p) {
+    return `<div class="kw-box kwdg-pending kwdg-omen"><div class="kw-box-title">✦ The omen</div><p>${esc(p.text || '')}</p>`
+      + `<div class="kwdg-omen-row" role="group" aria-label="Three cards, face down">`
+      + Array.from({ length: p.cards || 3 }, (_, i) => `<button type="button" class="kwdg-omen-c" data-action="choose" data-option="omen:${i}" aria-label="Draw the ${ORD[i] || 'next'} card"><span class="kwdg-omen-in">${cardBack}</span></button>`).join('')
+      + `</div><p class="kw-note">Choose one. Whatever it is, the party carries it until it leaves.</p></div>`;
+  }
+  function omenShownHtml(omen) {
+    if (!omen || !omen.cards) return '';
+    const got = omen.cards[omen.picked] || {};
+    return `<div class="kw-box kwdg-omen is-drawn" role="status"><div class="kw-box-title">✦ The omen: ${got.kind === 'curse' ? 'a curse' : 'a blessing'}</div>`
+      + `<div class="kwdg-omen-row">` + omen.cards.map((c, i) => `<div class="kwdg-omen-c is-shown is-${esc(c.kind)} ${i === omen.picked ? 'is-drawn' : 'is-left'}"${i === omen.picked ? '' : ' aria-hidden="true"'}><span class="kwdg-omen-in">${cardBack}`
+        + `<span class="kwdg-omen-front"><span class="kwdg-omen-ico" aria-hidden="true">${esc(c.icon)}</span><b>${esc(c.name)}</b><i>${c.kind === 'curse' ? 'Curse' : 'Blessing'}</i><small>${esc(c.says)}</small></span></span></div>`).join('') + `</div>`
+      + `<p><b>${esc(got.icon || '')} ${esc(got.name || '')}.</b> ${esc(got.says || '')} The other two are what the party did not draw.</p></div>`;
+  }
+
+  // ── The talk by the fire (the server's lib/dungeon_bonds.js; the town's own Talk to…) ──
+  // At a rest: rest in full, or rest a little while two of the party talk about a topic the player picks. The
+  // chooser: tap two of the party (the first speaks), then a topic. What is known of what each likes is marked.
+  function talkPickHtml(tk, st) {
+    if (!tk) return '';
+    const sel = (st && st.who) || [], topic = st && st.topic, a = tk.members.find(m => m.id === sel[0]), b = tk.members.find(m => m.id === sel[1]);
+    const marks = key => [a, b].filter(Boolean).map(m => ((m.known.likes || []).includes(key) ? `<span title="${esc(first(m.name))} is known to like this">💛</span>` : m.known.dull === key ? `<span title="${esc(first(m.name))} is known to find this dull">💤</span>` : '')).join('');
+    return `<div class="kwdg-talk-pick"><p><b>Who talks?</b> Choose two: the first speaks.</p>`
+      + `<div class="kwdg-talk-who" role="group" aria-label="Who talks">` + tk.members.map(m => { const at = sel.indexOf(m.id); return `<button type="button" class="kwdg-talker${at >= 0 ? ' is-on' : ''}" data-action="talk-who" data-id="${esc(m.id)}" aria-pressed="${at >= 0}">${faceHtml()}<span>${esc(first(m.name))}${at === 0 ? ' <i>speaks</i>' : at === 1 ? ' <i>listens</i>' : ''}</span></button>`; }).join('') + `</div>`
+      + `<p><b>About what?</b> ${a && b ? 'A topic one of them likes goes better; one they find dull, worse.' : 'Choose who talks first.'}</p>`
+      + `<div class="kwdg-topics" role="group" aria-label="What they talk about">` + tk.topics.map(t => `<button type="button" class="kwdg-topic${topic === t.key ? ' is-on' : ''}" data-action="talk-topic" data-topic="${esc(t.key)}" aria-pressed="${topic === t.key}">${esc(t.icon)} ${esc(t.label)} ${marks(t.key)}</button>`).join('') + `</div>`
+      + `<p class="kw-note">💛 known to like it · 💤 known to find it dull. What is not marked has not come up between them yet. If they get along their bond grows by ${tk.gain}; if not it slips by ${Math.abs(tk.loss)}.</p>`
+      + `<div class="kwdg-btns"><button type="button" class="kw-btn primary" data-action="talk-go"${a && b && topic ? '' : ' disabled'}>🔥 Let them talk</button><button type="button" class="kw-btn" data-action="talk-close">Back</button></div></div>`;
+  }
+  // The scene: the two of them either side of the fire, what was said, and what came of it.
+  const BOND_WORDS = { strangers: 'strangers', acquaintances: 'acquaintances', friends: 'friends', close: 'close friends', bonded: 'bonded', partners: 'partners' };
+  function talkedHtml(t) {
+    if (!t) return '';
+    const grew = t.was_state && t.bond_state && t.was_state !== t.bond_state;
+    return `<div class="kw-box kwdg-talked ${t.got_along ? 'is-good' : 'is-flat'}" role="status"><div class="kw-box-title">🔥 By the fire: ${esc(first(t.a.name))} and ${esc(first(t.b.name))} talk about ${esc(String(t.topic_label || '').toLowerCase())}</div>`
+      + `<div class="kwdg-scene"><div class="kwdg-scene-who">${faceHtml(true)}<b>${esc(first(t.a.name))}</b></div>`
+      + `<div class="kwdg-scene-says"><span class="kwdg-scene-topic" aria-hidden="true">${esc(t.icon || '💬')}</span>` + (t.lines || []).map((l, i) => `<p class="kwdg-say ${l.who === t.a.id ? 'is-a' : 'is-b'}" style="--kwdg-i:${i}">${esc(l.text)}</p>`).join('') + `</div>`
+      + `<div class="kwdg-scene-who">${faceHtml(true)}<b>${esc(first(t.b.name))}</b></div></div>`
+      + `<p class="kwdg-talk-end"><b>${t.got_along ? 'They got along.' : 'It fell flat.'}</b> Their bond ${t.delta >= 0 ? 'grows by ' + t.delta : 'slips by ' + Math.abs(t.delta)}${grew ? `: they are ${esc(BOND_WORDS[t.bond_state] || t.bond_state)} now` : ''}. `
+      + `${t.got_along ? `The two of them rested in full (${t.rested_full}%); everyone else ${t.rested}%.` : `Everyone rested a while (${t.rested}%).`}</p></div>`;
+  }
   function partyHtml(party) {
     return `<div class="kwdg-party" role="list" aria-label="The party">${(party || []).map(m => {
       const w = m.max ? Math.max(0, Math.min(100, Math.round(m.hp / m.max * 100))) : 0;
       const state = m.down ? 'Down' : `${m.hp} of ${m.max} health`;
-      return `<div class="kwdg-member${m.down ? ' is-down' : ''}" role="listitem" aria-label="${esc(m.name)}: ${esc(state)}${m.was_down && !m.down ? ', went down earlier' : ''}">`
+      // Who of the party they are bound to (the server's lib/dungeon_bonds.js): a little more health for it, and a tenth less from every hit when side by side.
+      const bonds = m.bonds || [], bondWords = bonds.length ? `Bound to ${list(bonds.map(b => `${b.name} (${b.label})`))}: ${m.bond_health}% more health in this party, and side by side in a fight each takes a tenth less from every hit.` : '';
+      return `<div class="kwdg-member${m.down ? ' is-down' : ''}" role="listitem" aria-label="${esc(m.name)}: ${esc(state)}${m.was_down && !m.down ? ', went down earlier' : ''}${bondWords ? '. ' + esc(bondWords) : ''}">`
+        + faceHtml()
         + `<div class="kwdg-member-name">${esc(m.name)}${m.was_down ? ' <span class="kwdg-mark" title="Went down on this run: rolls for injury when it ends">✚</span>' : ''}</div>`
         + `<div class="kwdg-hp" aria-hidden="true"><span style="width:${w}%"></span></div>`
         + `<div class="kwdg-member-hp">${m.down ? 'Down' : `${m.hp} / ${m.max}`}</div>`
+        + (bonds.length ? `<div class="kwdg-bonds" title="${esc(bondWords)}">${bonds.map(b => `<span class="kwdg-bond is-${esc(b.kind)}">${esc(b.icon)} ${esc(b.name.split(' ')[0])}</span>`).join('')}<span class="kwdg-bond-plus">+${m.bond_health}% health</span></div>` : '')
         + `</div>`;
     }).join('')}</div>`;
   }
@@ -155,6 +209,7 @@
     const p = run.pending;
     if (!p) return '';
     if (p.kind === 'event') return eventHtml(p);
+    if (p.kind === 'omen') return omenHtml(p);
     if (p.kind === 'battle') {
       const here = (run.rooms || []).find(r => r.current) || {};
       // An event's fight is against whoever the option woke (the server names them), not the room's own list.
@@ -166,20 +221,25 @@
         + `<p class="kw-note">Fleeing ends the run and the party drops half of what it carries.</p></div>`;
     }
     const title = p.kind === 'landing' ? '🪜 A landing between floors' : '🔥 A place to rest';
+    // "Let two of them talk" opens the chooser in place of the options.
+    if (p.talk && S.talk && S.talk.open) return `<div class="kw-box kwdg-pending"><div class="kw-box-title">🔥 A talk by the fire</div>${talkPickHtml(p.talk, S.talk)}</div>`;
     return `<div class="kw-box kwdg-pending"><div class="kw-box-title">${title}</div>`
-      + (p.options || []).map(o => `<div class="kwdg-option"><button type="button" class="kw-btn primary" data-action="choose" data-option="${esc(o.key)}">${esc(o.label)}</button><span>${esc(o.text)}</span></div>`).join('')
+      + (p.options || []).map(o => `<div class="kwdg-option"><button type="button" class="kw-btn primary" ${o.key === 'talk' ? 'data-action="talk-open"' : `data-action="choose" data-option="${esc(o.key)}"`}>${esc(o.label)}</button><span>${esc(o.text)}</span></div>`).join('')
       + `</div>`;
   }
   function runHtml(run) {
-    const d = run.dungeon, moves = (run.moves || []).length;
+    const d = run.dungeon, moves = (run.moves || []).length, atDoor = !run.room;
     const hint = run.pending ? '' : moves ? `<p class="kwdg-hint">Choose the next room${moves > 1 ? ': there are ' + moves + ' ways on' : ''}.</p>` : '';
     return `<div class="kwdg">`
       + `<p class="kwdg-intro">${esc(d.intro)}${d.boss ? ` At the end: ${esc(d.boss)}.` : ''}${d.suggested_party ? ` <span class="kwdg-scale">Written for a party of ${esc(d.suggested_party)}.</span>` : ''}</p>`
       + partyHtml(run.party)
+      // At the door the omen comes first, above the path: the cards to draw, or the three turned over.
+      + (atDoor && run.pending && run.pending.kind === 'omen' ? pendingHtml(run) : atDoor && run.omen && run.status === 'active' ? omenShownHtml(run.omen) : '')
       + mapHtml(run)
       + hint
       + (run.pending && run.pending.kind === 'event' ? '' : happenedHtml(run.happened))
-      + pendingHtml(run)
+      + talkedHtml(run.talked)
+      + (atDoor && run.pending && run.pending.kind === 'omen' ? '' : pendingHtml(run))
       + carriedHtml(run.carried)
       + packHtml(run)
       + `<div class="kwdg-foot"><div class="kwdg-loot" aria-live="polite"><b>Carried:</b> ${esc(lootLine(run.loot))}</div>`
@@ -318,6 +378,13 @@
     const run = S.run || S.last;
     try { if (run) S.win.setTitle(run.dungeon.name, subtitle(run)); S.win.refresh(); } catch (e) { /* closed */ }
   }
+  // The party's faces: the battle screen draws them (js/tactics.js faces), from the villager sheet of the town's folk.
+  function faces(root) {
+    try {
+      const el = root || (doc.querySelector && doc.querySelector('.kwdg'));
+      if (el && global.KWTactics && global.KWTactics.faces) global.KWTactics.faces(el, (global.gameData && (global.gameData.species || (global.gameData.settlement || {}).species)) || undefined);
+    } catch (e) { /* no faces: the emoji stands in */ }
+  }
   async function confirmed(o) {
     if (global.KWDialog && global.KWDialog.confirm) return global.KWDialog.confirm(o);
     return true;
@@ -337,6 +404,22 @@
       global.KWTactics.openById(p.battle_id).catch(e => { toast('⚠️ ' + e.message); open(); });
     },
     async choose(el) { await post('run/choose', { option: el.getAttribute('data-option') }); },
+    // The talk by the fire: open the chooser, pick two (the first speaks) and a topic, and let them talk.
+    'talk-open'() { S.talk = { open: true, who: [], topic: null }; paint(); },
+    'talk-close'() { S.talk = null; paint(); },
+    'talk-who'(el) {
+      if (!S.talk) return;
+      const id = Number(el.getAttribute('data-id')), at = S.talk.who.indexOf(id);
+      if (at >= 0) S.talk.who.splice(at, 1); else { if (S.talk.who.length >= 2) S.talk.who.shift(); S.talk.who.push(id); }
+      paint();
+    },
+    'talk-topic'(el) { if (S.talk) { S.talk.topic = el.getAttribute('data-topic'); paint(); } },
+    async 'talk-go'() {
+      const t = S.talk;
+      if (!t || t.who.length !== 2 || !t.topic) return;
+      const d = await post('run/talk', { a: t.who[0], b: t.who[1], topic: t.topic });
+      if (d) { S.talk = null; paint(); }
+    },
     // A supply from the pack, between rooms.
     async use(el) {
       const item = el.getAttribute('data-item'), sel = doc.querySelector(`[data-supply-who="${item}"]`);
@@ -380,9 +463,9 @@
     if (!global.KWWindow) return null;
     S.win = global.KWWindow.open({
       id: 'dungeon', title: run ? run.dungeon.name : 'Dungeon', subtitle: subtitle(run), icon: '💀', size: 'L',
-      render(body) { body.innerHTML = bodyHtml(); },
+      render(body) { body.innerHTML = bodyHtml(); faces(body); },      // every draw of the window fills the faces in
       actions: ACTIONS,
-      onClose() { S.win = null; },
+      onClose() { S.win = null; S.talk = null; },
     });
     if (!_clock && typeof setInterval === 'function') _clock = setInterval(tickClock, 1000);
     return S.win;
@@ -704,7 +787,7 @@
     open, load, flee, devOpen, listOpen, tileHtml, wireTile, enter, onEvent,
     current: () => S.run,
     _lootLine: lootLine, _subtitle: subtitle, _roomWords: roomWords, _partyHtml: partyHtml, _mapHtml: mapHtml,
-    _pendingHtml: pendingHtml, _eventHtml: eventHtml, _happenedHtml: happenedHtml, _carriedHtml: carriedHtml, _packHtml: packHtml, _packingHtml: packingHtml, _oddsHtml: oddsHtml, _runHtml: runHtml, _endHtml: endHtml, _devHtml: devHtml, _take: take, _state: S, ENDINGS,
+    _pendingHtml: pendingHtml, _eventHtml: eventHtml, _happenedHtml: happenedHtml, _carriedHtml: carriedHtml, _packHtml: packHtml, _packingHtml: packingHtml, _omenHtml: omenHtml, _omenShownHtml: omenShownHtml, _talkPickHtml: talkPickHtml, _talkedHtml: talkedHtml, _oddsHtml: oddsHtml, _runHtml: runHtml, _endHtml: endHtml, _devHtml: devHtml, _take: take, _state: S, ENDINGS,
     _leftWords: leftWords, _factsLine: factsLine, _standing: standing, _listHtml: listHtml, _hallHtml: hallHtml, _map: MAP, _clock: clock, _walkWords: walkWords, _travelHtml: travelHtml,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
