@@ -115,7 +115,7 @@
       + `<div class="kwdg-scene"><div class="kwdg-scene-who">${faceHtml(true)}<b>${esc(first(t.a.name))}</b></div>`
       + `<div class="kwdg-scene-says"><span class="kwdg-scene-topic" aria-hidden="true">${esc(t.icon || '💬')}</span>` + (t.lines || []).map((l, i) => `<p class="kwdg-say ${l.who === t.a.id ? 'is-a' : 'is-b'}" style="--kwdg-i:${i}">${esc(l.text)}</p>`).join('') + `</div>`
       + `<div class="kwdg-scene-who">${faceHtml(true)}<b>${esc(first(t.b.name))}</b></div></div>`
-      + `<p class="kwdg-talk-end"><b>${t.got_along ? 'They got along.' : 'It fell flat.'}</b> Their bond ${t.delta >= 0 ? 'grows by ' + t.delta : 'slips by ' + Math.abs(t.delta)}${grew ? `: they are ${esc(BOND_WORDS[t.bond_state] || t.bond_state)} now` : ''}. `
+      + `<p class="kwdg-talk-end"><b>${t.got_along ? 'They got along.' : 'It fell flat.'}</b> Their bond ${t.delta > 0 ? 'grows by ' + t.delta : t.delta < 0 ? 'slips by ' + Math.abs(t.delta) : 'is as it was'}${grew ? `: they are ${esc(BOND_WORDS[t.bond_state] || t.bond_state)} now` : ''}. `
       + `${t.got_along ? `The two of them rested in full (${t.rested_full}%); everyone else ${t.rested}%.` : `Everyone rested a while (${t.rested}%).`}</p></div>`;
   }
   function partyHtml(party) {
