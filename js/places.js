@@ -89,6 +89,8 @@
       title: 'The Road', icon: 'road', sub: 'Quests, battles and trade beyond your walls.',
       items: [
         { key: 'quests',  label: 'Quests',  glyph: '📜', desc: 'The notice board: work for your citizens', run: () => call('openQuestsModal'), dot: 'nav-quests' },
+        // Dungeons from the tavern's board (js/dungeons.js questsOpen): contracts, the story, a rumour.
+        { key: 'dungeons', label: 'Dungeons', glyph: '💀', desc: 'Contracts, The Lantern Road and tavern rumours', run: () => global.KWDungeon && global.KWDungeon.questsOpen(), unlock: () => !!(global.KWDungeon && global.KWDungeon.questsOpen && global.KWDungeon.on()) },
         { key: 'battles', label: 'Battles', glyph: '⚔️', desc: 'Fights waiting for you', run: () => call('openBattlesModal'), dot: 'nav-battles' },
         { key: 'market',  label: 'Market',  glyph: '⚖️', desc: 'Buy and sell with other towns', run: () => call('showCommunityTab', 'market'), dot: 'nav-market' },
       ],

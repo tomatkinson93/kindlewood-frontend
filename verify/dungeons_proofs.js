@@ -376,5 +376,61 @@ console.log('16. Bonds in the party, the talk by the fire, the omen at the door'
   check('16m. the stylesheet still uses tokens only, and keeps still for those who ask', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|!important/.test(bare) && /@media \(prefers-reduced-motion: reduce\) \{\s+\.kwdg-omen-c\.is-shown \.kwdg-omen-in \{ animation: none; transform: rotateY\(180deg\); \}/.test(CSS));
 }
 
+console.log('17. Dungeons from the tavern\'s board: contracts, The Lantern Road, a rumour');
+{
+  const card = (o) => ({ key: 'contract:2026-11-30:easy', kind: 'contract', dungeon_id: 9, title: 'The Root Cellar', name: 'The Root Cellar', tier: 'green', tier_name: 'Easy', skull: '🟢', terrain: 'forest', floors: 1, intro: 'Roots and damp earth.',
+    boss: 'Greyfeather', suggested_party: 'villagers', band: 'The Night Pack', who: 'A tinker will pay to have it quiet again.', tiles: 5, walk_secs: 150, reward: { wealth: 40, items: [] }, state: 'open', ending: null, ...(o || {}) });
+  const chapter = card({ key: 'story:lantern_1:2026-11-30', kind: 'story', title: 'The Lantern Road: The Dark Mile', name: 'The Hollow by the Dark Mile', band: null, who: null, tiles: 4, walk_secs: 120,
+    reward: { wealth: 50, items: [{ item_key: 'brass_lantern', name: 'Brass Hearth-lantern', icon: '🏮', qty: 1 }] } });
+  const story = { key: 'lantern_road', title: 'The Lantern Road', icon: '🏮', giver: 'Maren Tallowick, the lamplighter', about: 'There used to be a lit lamp at every mile.', honour: 'the Lantern-keepers', done: false,
+    chapters: [{ n: 1, key: 'lantern_1', title: 'The Dark Mile', pitch: 'The lamps on the east road have gone out.', state: 'open', card: chapter }, { n: 2, key: 'lantern_2', title: 'The Drowned Lamps', pitch: null, state: 'locked' }, { n: 3, key: 'lantern_3', title: 'The First Flame', pitch: null, state: 'locked' }] };
+  const data = { ok: true, day: '2026-11-30', rotates_at: new Date(Date.now() + 5 * 3600e3 + 12 * 60e3).toISOString(), in_dungeon: null, contracts: [card(), card({ key: 'contract:2026-11-30:hard', tier: 'red', tier_name: 'Deadly', skull: '🔴', name: 'Mosswell', reward: { wealth: 260, items: [] } })],
+    story, rumour: { cost: 25, reach: 8, far: 16, on_map: true, heard: null }, rules: { party: 4, walk_secs: 30 } };
+  const html = K._questsHtml(data, null, [], [], '', '');
+  check('17a. the board: the story, two contracts and a rumour, and when the contracts turn over', (html.match(/class="kwdg-q kwdg-skull-/g) || []).length === 3 && /kwdg-story/.test(html) && /kwdg-contracts/.test(html) && /kwdg-rumour/.test(html) && /New contracts in 5 h 1[12] min\./.test(html) && /Looking over the board/.test(K._questsHtml(null)));
+  const c = K._questCardHtml(card(), false);
+  check('17b. a contract: its skull, how far and how long the walk is, who is paying, and what a clear pays', /kwdg-skull-green is-open/.test(c) && /🟢 Easy/.test(c) && /5 tiles off · about 3 minutes each way/.test(c) && /A tinker will pay/.test(c) && /The Night Pack/.test(c) && /written for villagers/.test(c)
+    && /A clear pays<\/span><span class="kwdg-pay-chip">🪙 40 wealth<\/span><span class="kwdg-q-pay-note">on top of what they find/.test(c) && /data-action="q-pick" data-key="contract:2026-11-30:easy">Choose a party/.test(c));
+  check('17c. a card says where it stands: under way, cleared, or spent; and a town with a party out cannot send another', /data-action="q-inside"/.test(K._questCardHtml(card({ state: 'underway' }), false)) && /✔ Cleared\. The contract is paid\./.test(K._questCardHtml(card({ state: 'done' }), false))
+    && /Your town has been: turned back\. One go at each contract\./.test(K._questCardHtml(card({ state: 'spent', ending: 'left' }), false)) && !/q-pick/.test(K._questCardHtml(card({ state: 'spent', ending: 'left' }), false))
+    && /data-action="q-pick" data-key="[^"]+" disabled>/.test(K._questCardHtml(card(), true)) && /already has a party in a dungeon/.test(K._questCardHtml(card(), true)));
+  const st = K._storyHtml(story, false);
+  check('17d. The Lantern Road: a lamp for each chapter, the one on the board with its pitch and what it pays', (st.match(/class="kwdg-lamp is-/g) || []).length === 3 && /kwdg-lamp is-open/.test(st) && (st.match(/kwdg-lamp is-locked/g) || []).length === 2 && /0 of 3/.test(st)
+    && /class="kwdg-pitch">The lamps on the east road/.test(st) && /is-story/.test(st) && /kwdg-pay-chip is-item">🏮 Brass Hearth-lantern/.test(st) && /Maren Tallowick/.test(st));
+  const stDone = K._storyHtml({ ...story, done: true, chapters: story.chapters.map(x => ({ ...x, state: 'done', card: undefined })) }, false);
+  const stLate = K._storyHtml({ ...story, chapters: [{ ...story.chapters[0], state: 'tomorrow', card: { ...chapter, state: 'spent', ending: 'defeat' } }, story.chapters[1], story.chapters[2]] }, false);
+  check('17e. a chapter that went badly is up again tomorrow; a road that is done says so, with the party\'s name', /kwdg-lamp is-tomorrow/.test(stLate) && /Again tomorrow/.test(stLate) && /Maren will ask again when the board turns over/.test(stLate) && !/q-pick/.test(stLate)
+    && (stDone.match(/kwdg-lamp is-done/g) || []).length === 3 && /3 of 3/.test(stDone) && /Every lamp on the road burns/.test(stDone) && /<b>the Lantern-keepers<\/b>/.test(stDone) && !/kwdg-q /.test(stDone));
+  const ru = K._rumourHtml(data.rumour), heard = K._rumourHtml({ ...data.rumour, heard: { dungeon_id: 4, name: 'The Old Sett', skull: '🟡', tier_name: 'Moderate', q: 3, r: 9, distance: 12, gone: false } });
+  check('17f. a rumour: its price and what it is; once bought, what was heard and a way to see it on the map', /data-action="q-rumour">🍺 Buy a round \(25 wealth\)/.test(ru) && /up to 16 tiles, where a party normally walks 8/.test(ru) && /The Old Sett<\/b> \(🟡 Moderate\), 12 tiles off/.test(heard)
+    && /data-action="q-show" data-q="3" data-r="9"/.test(heard) && !/q-rumour/.test(heard) && /not on the map yet/.test(K._rumourHtml({ ...data.rumour, on_map: false })) && !/q-rumour/.test(K._rumourHtml({ ...data.rumour, on_map: false })));
+  const people = [{ id: 1, name: 'Hazel', role: 'soldier' }, { id: 2, name: 'Bram', role: 'farmer' }, { id: 3, name: 'Cob', role: 'archer' }, { id: 4, name: 'Dee', role: 'idle' }, { id: 5, name: 'Elm', role: 'idle' }];
+  const supplies = [{ key: 'bandage', name: 'Bandage', icon: '🩹', says: 'Heals.', have: 3 }];
+  const send = K._questsHtml(data, { key: 'contract:2026-11-30:easy', who: [1, 3], pack: { bandage: 2 } }, people, supplies, '', '');
+  const full = K._sendHtml(card(), { key: 'x', who: [1, 2, 3, 4], pack: {} }, people, supplies, 4, 'Choose who goes.');
+  check('17g. choosing a party: each free adult is a button pressed in or out, with how many are going; what was packed is kept', /kwdg-send/.test(send) && (send.match(/data-action="q-who"/g) || []).length === 5 && (send.match(/kwdg-goer is-on/g) || []).length === 2 && /2 of 4/.test(send)
+    && /<b>Hazel<\/b><i>Guard<\/i>/.test(send) && /value="2" data-pack-item="bandage"/.test(send) && /data-action="q-send">💀 Send them: about 3 minutes on foot/.test(send) && /data-action="q-back"/.test(send) && !/kwdg-contracts/.test(send));
+  check('17h. a full party closes the rest; nobody chosen cannot be sent; what went wrong is said', /data-id="5" aria-pressed="false" disabled/.test(full) && /role="alert">Choose who goes\./.test(full) && /data-action="q-send" disabled/.test(K._sendHtml(card(), { key: 'x', who: [], pack: {} }, people, supplies, 4, ''))
+    && /No adult is free to go/.test(K._sendHtml(card(), { key: 'x', who: [], pack: {} }, [], supplies, 4, '')));
+  check('17i. the party is sent with the card\'s key, who goes and the pack; a rumour is bought from the server', /apiFetch\('\/api\/dungeons\/quests\/accept', \{ method: 'POST'[^\n]+body: JSON\.stringify\(\{ key: QB\.pick\.key, citizen_ids: ids, pack: QB\.pick\.pack \|\| \{\} \}\)/.test(J)
+    && /apiFetch\('\/api\/dungeons\/quests\/rumour', \{ method: 'POST' \}\)/.test(J) && /apiFetch\('\/api\/dungeons\/quests'\)/.test(J) && /SUPPLY\.slots \* ids\.length/.test(J));
+  const q = { kind: 'contract', title: 'The Root Cellar', chapter: null, of: null, tiles: 5, reward: { wealth: 40, items: [] } };
+  const sq = { kind: 'story', title: 'The Lantern Road: The Dark Mile', chapter: 1, of: 3, tiles: 4, reward: chapter.reward };
+  const going = K._runHtml(run({ dungeon: { ...run().dungeon, source: 'quest', quest: q } }));
+  check('17j. on the path a quest\'s dungeon says what it is and what a clear pays, and the title says so too', /class="kwdg-quest-line">📜 <b>A contract from the tavern<\/b>: a clear pays 🪙 40 wealth on top of what they find\./.test(going)
+    && / · Contract$/.test(K._subtitle(run({ dungeon: { ...run().dungeon, quest: q } }))) && / · The Lantern Road 1 of 3$/.test(K._subtitle(run({ dungeon: { ...run().dungeon, quest: sq } }))) && K._questLineHtml(null) === '' && K._questTag(null) === '');
+  const paid = K._questEndHtml({ kind: 'story', title: 'The Lantern Road: The First Flame', chapter: 3, of: 3, paid: { wealth: 220, items: [{ name: 'Everburning Lantern', icon: '🔥', qty: 1 }] }, outro: 'carried the first flame home.', honour: 'the Lantern-keepers' });
+  check('17k. at the end: a chapter is told in the story\'s words with what it paid and the name it gave; a contract that was not cleared says it is spent', /is-paid/.test(paid) && /chapter 3 of 3/.test(paid) && /class="kwdg-pitch">They carried the first flame home\./.test(paid)
+    && /<b>Paid:<\/b> 🪙 220 wealth · 🔥 Everburning Lantern ×1\./.test(paid) && /calls them <b>the Lantern-keepers<\/b>/.test(paid) && /A contract pays only for a clear\. This one is spent\./.test(K._questEndHtml({ kind: 'contract', title: 'x', paid: null }))
+    && /on the board again when the board next turns over/.test(K._questEndHtml({ kind: 'story', title: 'x', paid: null })) && K._questEndHtml(null) === '' && /\+ questEndHtml\(r\.quest\)/.test(J));
+  const QS = read('js/quests.js'), PL = read('js/places.js'), HP = read('js/help.js');
+  check('17l. the notice board and The Road both lead to it, where dungeons are on; Dev Tools can put the board up again', /qb-mode-btn-dungeon" onclick="closeNoticeboard\(\);KWDungeon\.questsOpen\(\)"/.test(QS) && /KWDungeon\.questsOpen && KWDungeon\.on\(\)/.test(QS)
+    && /key: 'dungeons', label: 'Dungeons', glyph: '💀', desc: 'Contracts, The Lantern Road and tavern rumours'/.test(PL) && /link\('KWDungeon\.questsOpen'\)/.test(HP) && /The tavern's board<\/b> has dungeons of its own/.test(HP)
+    && /data-kwdg="quests-new"/.test(J) && /data-kwdg="quests-story"/.test(J) && /devCall\('POST', 'quests\/reset', \{ story: a === 'quests-story' \}\)/.test(J));
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  check('17m. the board\'s styles: two contracts side by side (one column on a phone), lamps that light, tokens only', /\.kwdg-contracts \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/.test(CSS) && /\.kwdg-contracts \{ grid-template-columns: minmax\(0, 1fr\); \}/.test(CSS)
+    && /\.kwdg-lamp\.is-done \.kwdg-lamp-glass/.test(CSS) && /\.kwdg-goer\.is-on/.test(CSS) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|!important/.test(bare) && !/z-index:\s*\d/.test(bare) && /prefers-reduced-motion: reduce\) \{ \.kwdg-lamp \.kwdg-lamp-glass \{ animation: none; \} \}/.test(CSS));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

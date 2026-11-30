@@ -207,7 +207,79 @@ button.kwdg-omen-c:focus-visible .kwdg-omen-back { outline: 2px solid var(--kw-f
 .op-dungeon { border-left: 3px solid var(--kwdg-skull, var(--kw-gold-dim)); padding-left: 8px; }
 .op-dungeon .op-level { color: var(--kwdg-skull, inherit); }
 
+/* ── The tavern's board (The Road → Dungeons): The Lantern Road, the contracts, a rumour ── */
+.kwdg-board { gap: var(--kw-s-3); }
+.kwdg-board-title { margin: var(--kw-s-2) 0 0; font-family: var(--kw-font-title); font-size: var(--kw-fs-3); color: var(--kw-gold); }
+.kwdg-said { margin: 0; padding: var(--kw-s-2) var(--kw-s-3); border-left: 3px solid var(--kw-gold); background: var(--kw-panel-2); border-radius: var(--kw-radius); color: var(--kw-cream); }
+.kwdg-contracts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--kw-s-3); align-items: stretch; }
+/* A notice pinned to the board: its skull's colour along the top. */
+.kwdg-q {
+  display: flex; flex-direction: column; gap: var(--kw-s-2);
+  background: var(--kw-panel-2); border: 1px solid var(--kw-line); border-top: 4px solid var(--kwdg-skull, var(--kw-gold-dim));
+  border-radius: var(--kw-radius); padding: var(--kw-s-3); box-shadow: var(--kw-shadow);
+}
+.kwdg-q p { margin: 0; }
+.kwdg-q.is-spent, .kwdg-q.is-done { opacity: .7; }
+.kwdg-q.is-underway { border-color: var(--kw-gold); }
+.kwdg-q-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--kw-s-2); font-size: var(--kw-fs-2); }
+.kwdg-q-skull { color: var(--kwdg-skull, var(--kw-muted)); white-space: nowrap; font-weight: bold; }
+.kwdg-q-far { color: var(--kw-muted); }
+.kwdg-q-name { margin: 0; font-family: var(--kw-font-title); font-size: var(--kw-fs-3); color: var(--kw-gold); }
+.kwdg-q-who { color: var(--kw-cream); font-size: var(--kw-fs-2); font-style: italic; }
+.kwdg-q-pay { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kw-s-2); margin-top: auto; padding-top: var(--kw-s-2); border-top: 1px dashed var(--kw-line); font-size: var(--kw-fs-2); }
+.kwdg-q-pay-label { color: var(--kw-muted); }
+.kwdg-q-pay-note { color: var(--kw-muted); font-size: var(--kw-fs-1); }
+.kwdg-pay-chip { padding: 0 var(--kw-s-2); border: 1px solid var(--kw-gold-dim); border-radius: var(--kw-radius); color: var(--kw-gold); background: var(--kw-ink); white-space: nowrap; }
+.kwdg-pay-chip.is-item { border-color: var(--kw-gold); color: var(--kw-cream); }
+.kwdg-q .kwdg-btns { align-items: center; }
+.kwdg-q-brief { box-shadow: none; }
+.kwdg-quest-line { margin: 0; color: var(--kw-cream); font-size: var(--kw-fs-2); }
+.kwdg-quest-end.is-paid { border-color: var(--kw-gold-deep); }
+/* The story: a lamp for each chapter along a road, lit once it is done. */
+.kwdg-story { border-color: var(--kw-gold-dim); display: flex; flex-direction: column; gap: var(--kw-s-2); }
+.kwdg-story p { margin: 0; }
+.kwdg-story-about { color: var(--kw-cream); font-size: var(--kw-fs-2); }
+.kwdg-story-about i { color: var(--kw-muted); white-space: nowrap; }
+.kwdg-story-about i::before { content: '— '; }
+.kwdg-lamps { list-style: none; margin: var(--kw-s-2) 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: relative; }
+.kwdg-lamps::before { content: ''; position: absolute; left: 16%; right: 16%; top: 22px; border-top: 2px dashed var(--kw-line-2); }
+.kwdg-lamp { display: flex; flex-direction: column; align-items: center; gap: var(--kw-s-1); text-align: center; position: relative; font-size: var(--kw-fs-2); }
+.kwdg-lamp-glass {
+  width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-size: var(--kw-fs-5);
+  background: var(--kw-ink); border: 2px solid var(--kw-line-2); filter: grayscale(1); opacity: .55;
+}
+.kwdg-lamp b { color: var(--kw-muted); font-weight: normal; }
+.kwdg-lamp i { font-style: normal; color: var(--kw-muted); font-size: var(--kw-fs-1); }
+.kwdg-lamp.is-done .kwdg-lamp-glass { filter: none; opacity: 1; border-color: var(--kw-gold); box-shadow: 0 0 14px var(--kw-gold-dim); }
+.kwdg-lamp.is-done b { color: var(--kw-gold); }
+.kwdg-lamp.is-done i { color: var(--kw-good); }
+.kwdg-lamp.is-open .kwdg-lamp-glass, .kwdg-lamp.is-underway .kwdg-lamp-glass, .kwdg-lamp.is-tomorrow .kwdg-lamp-glass { filter: grayscale(.5); opacity: .9; border-color: var(--kw-gold-dim); animation: kwdg-lamp 2.4s ease-in-out infinite; }
+.kwdg-lamp.is-open b, .kwdg-lamp.is-underway b, .kwdg-lamp.is-tomorrow b { color: var(--kw-cream); font-weight: bold; }
+.kwdg-lamp.is-tomorrow i { color: var(--kw-warn); }
+@keyframes kwdg-lamp { 0%, 100% { box-shadow: 0 0 0 var(--kw-gold-dim); } 50% { box-shadow: 0 0 12px var(--kw-gold-dim); } }
+.kwdg-pitch { color: var(--kw-cream); font-style: italic; padding-left: var(--kw-s-3); border-left: 3px solid var(--kw-gold-dim); }
+.kwdg-honour { color: var(--kw-gold); }
+.kwdg-rumour p { margin: 0 0 var(--kw-s-2); }
+/* Who goes: each free adult is a button to press in or out. */
+.kwdg-send { gap: var(--kw-s-3); }
+.kwdg-goers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--kw-s-2); }
+.kwdg-goer {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: var(--kw-touch); padding: var(--kw-s-1) var(--kw-s-2);
+  background: var(--kw-ink); border: 1px solid var(--kw-line); border-radius: var(--kw-radius); color: var(--kw-cream); font-family: var(--kw-font-body); font-size: var(--kw-fs-2); text-align: left; cursor: pointer;
+}
+.kwdg-goer b { font-weight: normal; }
+.kwdg-goer i { font-style: normal; color: var(--kw-muted); font-size: var(--kw-fs-1); }
+.kwdg-goer:hover:not(:disabled) { border-color: var(--kw-gold-dim); }
+.kwdg-goer:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+.kwdg-goer.is-on { border-color: var(--kw-gold); background: var(--kw-wood-2); }
+.kwdg-goer.is-on b { color: var(--kw-gold); }
+.kwdg-goer.is-on b::before { content: '✔ '; }
+.kwdg-goer:disabled { opacity: .45; cursor: default; }
+.kwdg-send-error { margin: 0; color: var(--kw-warn); }
+@media (prefers-reduced-motion: reduce) { .kwdg-lamp .kwdg-lamp-glass { animation: none; } }
+
 @media (max-width: 640px) {
+  .kwdg-contracts { grid-template-columns: minmax(0, 1fr); }
   .kwdg-party { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kwdg-map { height: 230px; min-width: calc(var(--kwdg-steps, 5) * 64px); }
   .kwdg-room { width: 54px; height: 54px; }
