@@ -278,6 +278,74 @@ button.kwdg-omen-c:focus-visible .kwdg-omen-back { outline: 2px solid var(--kw-f
 .kwdg-send-error { margin: 0; color: var(--kw-warn); }
 @media (prefers-reduced-motion: reduce) { .kwdg-lamp .kwdg-lamp-glass { animation: none; } }
 
+/* ── Chests and the loot table: a piece's colour is how rare it is ── */
+.kwdg-rar-common    { --kwdg-rar: var(--kw-rarity-common); }
+.kwdg-rar-uncommon  { --kwdg-rar: var(--kw-rarity-uncommon); }
+.kwdg-rar-rare      { --kwdg-rar: var(--kw-rarity-rare); }
+.kwdg-rar-epic      { --kwdg-rar: var(--kw-rarity-epic); }
+.kwdg-rar-legendary { --kwdg-rar: var(--kw-rarity-legendary); }
+.kwdg-chest-row { display: flex; flex-wrap: wrap; gap: var(--kw-s-2); }
+.kwdg-chest-chip {
+  padding: var(--kw-s-1) var(--kw-s-2); border-radius: var(--kw-radius); border: 1px solid var(--kwdg-rar, var(--kw-line)); background: var(--kw-ink);
+  color: var(--kwdg-rar, var(--kw-cream)); font-size: var(--kw-fs-2); white-space: nowrap;
+}
+.kwdg-chest-chip i { font-style: normal; font-size: var(--kw-fs-1); color: var(--kw-muted); margin-left: var(--kw-s-1); }
+.kwdg-chest-chip.is-shut { color: var(--kw-muted); border-style: dashed; }
+.kwdg-link { background: none; border: 0; padding: 0; color: var(--kw-gold); font: inherit; text-decoration: underline; cursor: pointer; }
+.kwdg-link:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+.kwdg-lt-table { width: 100%; border-collapse: collapse; font-size: var(--kw-fs-2); font-variant-numeric: tabular-nums; }
+.kwdg-lt-table th, .kwdg-lt-table td { padding: var(--kw-s-1) var(--kw-s-2); text-align: right; border-bottom: 1px solid var(--kw-line); }
+.kwdg-lt-table th[scope="row"], .kwdg-lt-table thead th:first-child { text-align: left; color: var(--kw-cream); font-weight: normal; white-space: nowrap; }
+.kwdg-lt-table thead th { color: var(--kwdg-rar, var(--kw-muted)); font-weight: bold; }
+.kwdg-lt-table td { color: var(--kwdg-rar, var(--kw-cream)); }
+.kwdg-lt-none { color: var(--kw-gold-dim); }
+
+/* ── The run, full screen (docs/DUNGEONS.md §21) ─────────────────────────
+   The dungeon's window is the whole screen. On a wide one: the party down
+   the left, the path in the middle, the room on the right, what they carry
+   under the party. Narrower, the four stack in that order (as a phone
+   always has). */
+.kww-backdrop:has(> .kww[data-kww="dungeon"]) { padding: 0; }
+.kww[data-kww="dungeon"] { border-radius: 0; border-width: 0; }
+.kwdg-run, .kww[data-kww="dungeon"] .kwdg-end, .kww[data-kww="dungeon"] .kwdg-road { width: 100%; margin: 0 auto; }
+.kwdg-run { max-width: 1560px; min-height: 100%; }
+.kww[data-kww="dungeon"] .kwdg-end, .kww[data-kww="dungeon"] .kwdg-road { max-width: 880px; }
+.kwdg-run-head { display: flex; flex-direction: column; gap: var(--kw-s-1); }
+.kwdg-run-head p { margin: 0; }
+.kwdg-cols { display: flex; flex-direction: column; gap: var(--kw-s-3); }
+.kwdg-col { display: flex; flex-direction: column; gap: var(--kw-s-3); min-width: 0; }
+.kwdg-col:empty { display: none; }
+.kwdg-ways { display: flex; flex-direction: column; gap: var(--kw-s-2); }
+.kwdg-ways p { margin: 0; }
+.kwdg-way {
+  display: flex; align-items: center; gap: var(--kw-s-3); min-height: var(--kw-touch); padding: var(--kw-s-2) var(--kw-s-3); text-align: left; cursor: pointer;
+  background: var(--kw-ink); border: 1px solid var(--kw-gold-dim); border-radius: var(--kw-radius); color: var(--kw-cream); font-family: var(--kw-font-body); font-size: var(--kw-fs-3);
+}
+.kwdg-way:hover { border-color: var(--kw-gold); background: var(--kw-wood-2); }
+.kwdg-way:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+.kwdg-way-icon { font-size: var(--kw-fs-5); width: 32px; text-align: center; }
+.kwdg-way b { display: block; color: var(--kw-gold); font-weight: normal; }
+.kwdg-way i { display: block; font-style: normal; color: var(--kw-muted); font-size: var(--kw-fs-2); }
+.kwdg-way-boss { border-color: var(--kw-bad); }
+@media (min-width: 1000px) {
+  .kwdg-cols {
+    display: grid; grid-template-columns: minmax(230px, 290px) minmax(0, 1fr) minmax(300px, 400px); grid-template-rows: auto 1fr;
+    grid-template-areas: "party map room" "kit map room"; align-items: start; flex: 1;
+  }
+  .kwdg-col-party { grid-area: party; }
+  .kwdg-col-map { grid-area: map; }
+  .kwdg-col-room { grid-area: room; }
+  .kwdg-col-kit { grid-area: kit; }
+  .kwdg-col-party .kwdg-party { grid-template-columns: minmax(0, 1fr); }
+  .kwdg-run .kwdg-map { height: clamp(320px, 56vh, 560px); }
+  /* At the door the omen's cards sit above the path, so the path is shorter there and both are in view. */
+  .kwdg-run .kwdg-col-map:has(.kwdg-omen) .kwdg-map { height: clamp(200px, 28vh, 300px); }
+  .kwdg-run .kwdg-room { width: 76px; height: 76px; }
+  .kwdg-run .kwdg-room.kwdg-boss { width: 86px; height: 86px; }
+  .kwdg-run .kwdg-omen-row { justify-content: center; }
+  .kwdg-run .kwdg-foot { position: sticky; bottom: 0; background: var(--kw-panel); padding-bottom: var(--kw-s-2); margin-top: auto; }
+}
+
 @media (max-width: 640px) {
   .kwdg-contracts { grid-template-columns: minmax(0, 1fr); }
   .kwdg-party { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -240,27 +240,109 @@
       + (p.options || []).map(o => `<div class="kwdg-option"><button type="button" class="kw-btn primary" ${o.key === 'talk' ? 'data-action="talk-open"' : `data-action="choose" data-option="${esc(o.key)}"`}>${esc(o.label)}</button><span>${esc(o.text)}</span></div>`).join('')
       + `</div>`;
   }
+  // The ways on from where the party stands, as buttons that say what each room is (the map's rooms do the same).
+  function waysHtml(run) {
+    const open = (run.rooms || []).filter(r => r.can_enter);
+    if (!open.length || run.pending) return '';
+    return `<div class="kw-box kwdg-ways"><div class="kw-box-title">The way on</div><p class="kwdg-intro">${open.length > 1 ? `There are ${open.length} ways on. Choose one here, or on the path.` : 'One way on.'}</p>`
+      + open.map(r => `<button type="button" class="kwdg-way kwdg-way-${esc(r.type)}" data-action="enter" data-room="${esc(r.id)}"><span class="kwdg-way-icon" aria-hidden="true">${esc(r.icon)}</span><span><b>${esc(r.label)}</b>${(r.enemies || []).length ? `<i>${esc(list(r.enemies.map(e => e.name)))}</i>` : ''}</span></button>`).join('')
+      + `</div>`;
+  }
+  // The run, full screen (docs/DUNGEONS.md §21): the party down one side, the path in the middle, the room on the
+  // other side, what they carry under the party. On a narrow screen the four stack in that order.
   function runHtml(run) {
     const d = run.dungeon, moves = (run.moves || []).length, atDoor = !run.room;
     const hint = run.pending ? '' : moves ? `<p class="kwdg-hint">Choose the next room${moves > 1 ? ': there are ' + moves + ' ways on' : ''}.</p>` : '';
-    return `<div class="kwdg">`
-      + `<p class="kwdg-intro">${esc(d.intro)}${d.boss ? ` At the end: ${esc(d.boss)}.` : ''}${d.suggested_party ? ` <span class="kwdg-scale">Written for a party of ${esc(d.suggested_party)}.</span>` : ''}</p>`
-      + questLineHtml(d.quest)
-      + partyHtml(run.party)
+    const opened = (run.chests || []).filter(c => c.seen);
+    return `<div class="kwdg kwdg-run">`
+      + `<header class="kwdg-run-head"><p class="kwdg-intro">${esc(d.intro)}${d.boss ? ` At the end: ${esc(d.boss)}.` : ''}${d.suggested_party ? ` <span class="kwdg-scale">Written for a party of ${esc(d.suggested_party)}.</span>` : ''}</p>`
+      + questLineHtml(d.quest) + `</header>`
+      + `<div class="kwdg-cols">`
+      + `<section class="kwdg-col kwdg-col-party" aria-label="The party">` + partyHtml(run.party) + `</section>`
+      + `<section class="kwdg-col kwdg-col-map" aria-label="The path">`
       // At the door the omen comes first, above the path: the cards to draw, or the three turned over.
       + (atDoor && run.pending && run.pending.kind === 'omen' ? pendingHtml(run) : atDoor && run.omen && run.status === 'active' ? omenShownHtml(run.omen) : '')
       + mapHtml(run)
       + hint
+      + `</section>`
+      + `<section class="kwdg-col kwdg-col-room" aria-label="This room">`
       + (run.pending && run.pending.kind === 'event' ? '' : happenedHtml(run.happened))
       + talkedHtml(run.talked)
       + (atDoor && run.pending && run.pending.kind === 'omen' ? '' : pendingHtml(run))
+      + waysHtml(run)
+      + `</section>`
+      + `<section class="kwdg-col kwdg-col-kit" aria-label="What they carry">`
       + carriedHtml(run.carried)
       + packHtml(run)
-      + `<div class="kwdg-foot"><div class="kwdg-loot" aria-live="polite"><b>Carried:</b> ${esc(lootLine(run.loot))}</div>`
+      + chestsHtml(opened)
+      + `</section>`
+      + `</div>`
+      + `<div class="kwdg-foot"><div class="kwdg-loot" aria-live="polite"><b>Carried:</b> ${esc(lootLine(lootShown(run.loot, run.chests)))}</div>`
       + `<div class="kwdg-btns">`
       + (run.can_leave ? `<button type="button" class="kw-btn" data-action="leave">↩ Turn back and keep it</button>` : '')
       + `</div></div></div>`;
   }
+  // ── Chests (the server's lib/dungeon_loot.js; js/chest.js opens them) ────
+  const RARITY = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
+  // What the run carries, without the pieces of chests not opened on screen yet (so the list does not give them away).
+  function lootShown(loot, chests) {
+    const shut = (chests || []).filter(c => !c.seen);
+    if (!loot || !shut.length) return loot;
+    const items = (loot.items || []).map(i => ({ ...i }));
+    for (const c of shut) { const it = items.find(i => (i.item_key || i.item) === c.item && i.qty > 0); if (it) it.qty -= 1; }
+    return { ...loot, items: items.filter(i => i.qty > 0) };
+  }
+  // The chests a run has found: each a chip in its piece's colour, or "still shut" for one not opened on screen yet.
+  function chestsHtml(chests) {
+    const list = chests || [];
+    if (!list.length) return '';
+    return `<div class="kw-box kwdg-chests"><div class="kw-box-title">🎁 Chests <span class="kwdg-hall-count">${list.length}</span></div><div class="kwdg-chest-row">`
+      + list.map(c => c.seen
+        ? `<span class="kwdg-chest-chip kwdg-rar-${esc(c.rarity)}" title="${esc((c.chest && c.chest.name) || 'A chest')}: ${esc(RARITY[c.rarity] || c.rarity)}">${esc(c.icon || '📦')} ${esc(c.name)} <i>${esc(RARITY[c.rarity] || c.rarity)}</i></span>`
+        : `<span class="kwdg-chest-chip is-shut">${esc((c.chest && c.chest.icon) || '📦')} ${esc((c.chest && c.chest.name) || 'A chest')} <i>still shut</i></span>`).join('')
+      + `</div></div>`;
+  }
+  // A chest the screen has not opened yet is opened now, one at a time, over the path screen (never over a battle:
+  // the window is put away for those). What it holds was settled when it was found; this only shows it, then says so.
+  const CH = { playing: false, shown: {} };
+  async function chestCheck() {
+    const run = S.run || S.last;
+    if (!run || !S.win || CH.playing || !global.KWChest) return;
+    const next = (run.chests || []).find(c => !c.seen && !CH.shown[run.id + ':' + c.id]);
+    if (!next) return;
+    CH.playing = true; CH.shown[run.id + ':' + next.id] = true;
+    try {
+      await global.KWChest.open(next, { where: `${run.dungeon.skull} ${run.dungeon.tier_name} · ${run.dungeon.name}` });
+      const res = await global.apiFetch('/api/dungeons/run/chest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ run_id: run.id, id: next.id }) });
+      const d = await res.json().catch(() => ({}));
+      CH.playing = false;
+      if (res.ok && d && d.ok) take(d); else chestCheck();
+    } catch (e) { CH.playing = false; }
+  }
+  // The loot table, as the server has it: for each kind of chest, the chance of each rarity at each skull.
+  const LT = { data: null, win: null };
+  function lootHtml(d) {
+    if (!d) return '<p class="kw-empty">Reading the table…</p>';
+    if (d.error) return `<p class="kw-empty">${esc(d.error)}</p>`;
+    const pctOf = x => (x <= 0 ? '<span class="kwdg-lt-none">–</span>' : `${x < 1 ? x : Math.round(x)}%`);
+    return `<div class="kwdg kwdg-lt"><p class="kwdg-intro">A chest holds one piece of gear. How rare it is depends on the dungeon's skull and the kind of chest: a <b>wooden</b> one is in a treasure room now and then, every <b>elite</b> guards an iron-bound one, and every <b>boss</b> a gilded one. What a chest holds is settled when it is found, so opening it again changes nothing.${d.luck && d.luck !== 1 ? ` <b>Luck ×${esc(d.luck)}</b> is in these numbers.` : ''}</p>`
+      + (d.table || []).map(t => `<div class="kw-box"><div class="kw-box-title">${esc(t.icon)} ${esc(t.name)} <span class="kwdg-hall-count">${esc(t.says || '')}</span></div>`
+        + `<table class="kwdg-lt-table"><thead><tr><th scope="col">Skull</th>${(d.rarities || []).map(r => `<th scope="col" class="kwdg-rar-${esc(r)}">${esc(RARITY[r] || r)}</th>`).join('')}</tr></thead><tbody>`
+        + (t.tiers || []).map(row => { const tr = (d.tiers || []).find(x => x.key === row.tier) || { skull: '', name: row.tier }; return `<tr><th scope="row">${esc(tr.skull)} ${esc(tr.name)}</th>${row.odds.map((x, i) => `<td class="kwdg-rar-${esc((d.rarities || [])[i])}">${pctOf(x)}</td>`).join('')}</tr>`; }).join('')
+        + `</tbody></table></div>`).join('')
+      + `</div>`;
+  }
+  function lootOpen() {
+    if (!global.KWWindow) return null;
+    LT.win = global.KWWindow.open({ id: 'dungeon-loot', title: 'What chests hold', subtitle: 'The loot table', icon: '🎁', size: 'M', render(body) { body.innerHTML = lootHtml(LT.data); }, onClose() { LT.win = null; } });
+    (async () => {
+      try { const res = await global.apiFetch('/api/dungeons/loot'); const d = await res.json().catch(() => ({})); LT.data = res.ok && d.ok ? d : { error: (d && d.error) || 'The table could not be read.' }; }
+      catch (e) { LT.data = { error: 'Connection hiccup. Try again.' }; }
+      if (LT.win) { try { LT.win.refresh(); } catch (e) { /* closed */ } }
+    })();
+    return LT.win;
+  }
+
   // A quest's dungeon, at the end: what it paid (it is in what came home), or that it pays only for a clear.
   function questEndHtml(q) {
     if (!q) return '';
@@ -290,8 +372,9 @@
       // The first town to clear a map dungeon takes a trophy from its boss (the server's lib/dungeon_trophies.js).
       + (r.trophy ? `<div class="kw-box kwdg-trophy"><div class="kw-box-title">🏆 First of any town to clear it</div><p><b>${esc(r.trophy.icon)} ${esc(r.trophy.title)}</b> now hangs in your trophy hall${r.trophy.wealth ? `, and the town is ${esc(r.trophy.wealth)} wealth richer` : ''}.</p><p class="kwdg-intro">${esc(r.trophy.words || '')}</p></div>` : '')
       + questEndHtml(r.quest)
+      + chestsHtml(run.chests)
       + walk
-      + `<div class="kw-box"><div class="kw-box-title">${run.walking_home ? 'Carrying home' : 'Came home'}</div><p>${esc(lootLine(r.kept, 'Nothing'))}</p></div>`
+      + `<div class="kw-box"><div class="kw-box-title">${run.walking_home ? 'Carrying home' : 'Came home'}</div><p>${esc(lootLine(lootShown(r.kept, run.chests), 'Nothing'))}</p></div>`
       + (lost ? `<div class="kw-box"><div class="kw-box-title">Lost</div><p>${esc(lootLine(r.lost))}</p></div>` : '')
       + `<div class="kw-box"><div class="kw-box-title">Injuries</div>`
       + (rolled.length
@@ -404,6 +487,7 @@
     if (!S.win) return;
     const run = S.run || S.last;
     try { if (run) S.win.setTitle(run.dungeon.name, subtitle(run)); S.win.refresh(); } catch (e) { /* closed */ }
+    chestCheck();
   }
   // The party's faces: the battle screen draws them (js/tactics.js faces), from the villager sheet of the town's folk.
   function faces(root) {
@@ -489,12 +573,13 @@
     const run = S.run || S.last;
     if (!global.KWWindow) return null;
     S.win = global.KWWindow.open({
-      id: 'dungeon', title: run ? run.dungeon.name : 'Dungeon', subtitle: subtitle(run), icon: '💀', size: 'L',
+      id: 'dungeon', title: run ? run.dungeon.name : 'Dungeon', subtitle: subtitle(run), icon: '💀', size: 'full',      // the whole screen (docs/DUNGEONS.md §21)
       render(body) { body.innerHTML = bodyHtml(); faces(body); },      // every draw of the window fills the faces in
       actions: ACTIONS,
       onClose() { S.win = null; S.talk = null; },
     });
     if (!_clock && typeof setInterval === 'function') _clock = setInterval(tickClock, 1000);
+    chestCheck();      // a chest found in the fight just left, or one not opened before the window was closed
     return S.win;
   }
 
@@ -548,7 +633,7 @@
     else if (!free.length) act = `<div class="op-worker-hint op-worker-none">No adult is free to go.</div>`;
     // One to four go. The dungeon is written for four and does not shrink: fewer is harder.
     else act = `<div class="op-worker-hint">Send up to ${MAP.party}. ${d.walk_secs ? `It is ${walkWords(d.walk_secs)} on foot each way. ` : ''}They fight on the board, room by room, and bring home what they find. Your town goes in once.${free.length < MAP.party ? ` Only ${free.length} ${free.length === 1 ? 'adult is' : 'adults are'} free: a dungeon is written for ${MAP.party}, so fewer is harder.` : ''}</div>`
-      + `<div class="op-worker-pick op-camp-pick">${[0, 1, 2, 3].slice(0, Math.min(MAP.party, free.length)).map(i => `<select class="op-worker-select" data-dungeon-pick="${i}" aria-label="Party member ${i + 1}"><option value="">${i ? '— and —' : '— Who goes? —'}</option>${opts}</select>`).join('')}</div>`
+      + `<div class="op-worker-hint"><b>Who goes?</b> <span data-dungeon-count>0 of ${MAP.party}</span></div><div data-dungeon-crew></div>`
       + `<div class="kwdg-packing" data-dungeon-pack aria-live="polite"></div>`
       + `<button type="button" class="action-btn op-worker-btn" data-dungeon-enter="${esc(d.id)}">💀 Send them in</button>`;
     return `<div class="op-section op-dungeon kwdg-skull-${esc(d.tier)}">`
@@ -570,23 +655,23 @@
     if (openBtn) openBtn.addEventListener('click', () => open());
     const btn = box.querySelector('[data-dungeon-enter]');
     if (!btn) return;
+    // Who goes: the party picker (js/citizen-picker.js KWCrew), which keeps who is chosen in crew.who.
+    const crewBox = box.querySelector('[data-dungeon-crew]'), crew = { who: [], view: {} };
     // Supplies from the stores: two for each of the party (the server's lib/dungeon_supplies.js).
     const packBox = box.querySelector('[data-dungeon-pack]');
     const packed = () => { const out = {}; if (packBox) packBox.querySelectorAll('[data-pack-item]').forEach(i => { const n = Math.max(0, Math.floor(Number(i.value) || 0)); if (n) out[i.getAttribute('data-pack-item')] = n; }); return out; };
     const packCount = () => Object.values(packed()).reduce((a, b) => a + b, 0);
-    const packNote = () => { const n = packBox && packBox.querySelector('[data-pack-count]'); if (n) { const room = SUPPLY.slots * new Set(picks.map(s => s.value).filter(Boolean)).size; n.textContent = `${packCount()} of ${room} packed`; n.classList.toggle('is-over', packCount() > room); } };
+    const packNote = () => { const n = packBox && packBox.querySelector('[data-pack-count]'); if (n) { const room = SUPPLY.slots * crew.who.length; n.textContent = `${packCount()} of ${room} packed`; n.classList.toggle('is-over', packCount() > room); } };
     if (packBox) loadSupplies().then(list => {
       if (!box.isConnected) return;
       packBox.innerHTML = packingHtml(list);
       packBox.querySelectorAll('[data-pack-item]').forEach(i => i.addEventListener('input', packNote));
       packNote();
     });
-    // Someone picked in one box is not offered in the others.
-    const picks = Array.from(box.querySelectorAll('[data-dungeon-pick]'));
-    const sync = () => { const taken = picks.map(s => s.value).filter(Boolean); picks.forEach(s => Array.from(s.options).forEach(o => { o.disabled = !!o.value && o.value !== s.value && taken.includes(o.value); })); };
-    picks.forEach(s => s.addEventListener('change', () => { sync(); packNote(); const r = box.querySelector('[data-op-reason]'); if (r) r.style.display = 'none'; }));
+    if (crewBox && global.KWCrew) global.KWCrew.mount(crewBox, { people: freePeople, who: crew.who, view: crew.view, max: MAP.party,
+      onChange() { packNote(); const n = box.querySelector('[data-dungeon-count]'); if (n) n.textContent = `${crew.who.length} of ${MAP.party}`; const r = box.querySelector('[data-op-reason]'); if (r) r.style.display = 'none'; btn.removeAttribute('data-short'); } });
     btn.addEventListener('click', async () => {
-      const ids = [...new Set(picks.map(s => Number(s.value)).filter(Boolean))];
+      const ids = crew.who.slice();
       if (!ids.length) return say('Choose who goes.');
       // Fewer than a full party is allowed, and said once before they go.
       if (ids.length < MAP.party && btn.getAttribute('data-short') !== String(ids.length)) {
@@ -773,16 +858,15 @@
   }
   // Who goes and what they pack, for the card picked.
   function sendHtml(c, pick, people, supplies, party, error) {
-    const who = pick.who || [], full = who.length >= party;
+    const who = pick.who || [];
     return `<div class="kwdg kwdg-send">`
       + `<div class="kwdg-btns kwdg-send-back"><button type="button" class="kw-btn" data-action="q-back">← The board</button></div>`
       + `<div class="kwdg-q kwdg-q-brief kwdg-skull-${esc(c.tier)}"><header class="kwdg-q-head"><span class="kwdg-q-skull">${esc(c.skull)} ${esc(c.tier_name)}</span><span class="kwdg-q-far">🚶 ${esc(farWords(c))}</span></header>`
       + `<h4 class="kwdg-q-name">💀 ${esc(c.name)}</h4><div class="kwdg-q-pay"><span class="kwdg-q-pay-label">A clear pays</span>${payHtml(c.reward)}</div></div>`
       + `<div class="kw-box"><div class="kw-box-title">Who goes? <span class="kwdg-hall-count">${who.length} of ${party}</span></div>`
-      + (people.length
-        ? `<div class="kwdg-goers">` + people.map(p => { const on = who.includes(p.id); return `<button type="button" class="kwdg-goer${on ? ' is-on' : ''}" data-action="q-who" data-id="${esc(p.id)}" aria-pressed="${on}"${!on && full ? ' disabled' : ''}><b>${esc(p.name)}</b>${roleWords(p) ? `<i>${esc(roleWords(p))}</i>` : ''}</button>`; }).join('') + `</div>`
-          + `<p class="kw-note">One to ${party} go. The dungeon is written for ${party} and does not shrink, so fewer is harder. They fight on the board, room by room.</p>`
-        : `<p class="kw-empty">No adult is free to go.</p>`)
+      // Who goes: search, one class or all, by level or name, and a gold star (js/citizen-picker.js KWCrew; mounted after the draw).
+      + `<div data-crew-mount>${global.KWCrew ? global.KWCrew.html(people, who, pick.view || {}, party) : ''}</div>`
+      + (people.length ? `<p class="kw-note">One to ${party} go. The dungeon is written for ${party} and does not shrink, so fewer is harder. They fight on the board, room by room.</p>` : '')
       + `</div>`
       + `<div class="kwdg-packing">${packingHtml(supplies, pick.pack)}</div>`
       + (error ? `<p class="kwdg-send-error" role="alert">${esc(error)}</p>` : '')
@@ -798,7 +882,7 @@
     if (card) return sendHtml(card, pick, people || [], supplies || [], party, error);
     const busy = !!d.in_dungeon;
     return `<div class="kwdg kwdg-board">`
-      + `<p class="kwdg-intro">Dungeons the tavern knows of. Each is off the map: the party walks there, plays it room by room and walks home. New contracts ${esc(turnWords(d.rotates_at))}. <button type="button" class="kw-help-q" aria-label="How dungeons work" title="How dungeons work" data-action="help">?</button></p>`
+      + `<p class="kwdg-intro">Dungeons the tavern knows of. Each is off the map: the party walks there, plays it room by room and walks home. New contracts ${esc(turnWords(d.rotates_at))}. <button type="button" class="kw-help-q" aria-label="How dungeons work" title="How dungeons work" data-action="help">?</button> <button type="button" class="kwdg-link" data-action="loot">🎁 What chests hold</button></p>`
       + (said ? `<p class="kwdg-said" role="status">${esc(said)}</p>` : '')
       + storyHtml(d.story, busy)
       + `<h3 class="kwdg-board-title">📜 Contracts</h3><div class="kwdg-contracts">${(d.contracts || []).map(c => questCardHtml(c, busy && c.state !== 'underway')).join('')}</div>`
@@ -824,10 +908,11 @@
   const questsDraw = () => { if (QB.win) { try { QB.win.refresh(); } catch (e) { /* closed */ } } };
   const QACTIONS = {
     help() { if (global.KWHelp) global.KWHelp.open('dungeons'); },
+    loot() { lootOpen(); },
     'q-inside'(el, ev, w) { if (w) w.close(); open(); },
     'q-show'(el, ev, w) { if (w) w.close(); showOnMap(el.getAttribute('data-q'), el.getAttribute('data-r')); },
     async 'q-pick'(el) {
-      QB.pick = { key: el.getAttribute('data-key'), who: [], pack: {} }; QB.error = ''; QB.said = '';
+      QB.pick = { key: el.getAttribute('data-key'), who: [], pack: {}, view: {} }; QB.error = ''; QB.said = '';
       questsDraw();
       QB.supplies = await loadSupplies();
       try { if (typeof global.loadCitizens === 'function') await global.loadCitizens(); } catch (e) { /* as it was */ }
@@ -882,7 +967,16 @@
     QB.pick = null; QB.error = ''; QB.said = '';
     QB.win = global.KWWindow.open({
       id: 'dungeon-quests', title: 'Dungeons at the tavern', subtitle: 'Contracts, The Lantern Road and a rumour', icon: '💀', size: 'L',
-      render(body) { body.innerHTML = questsHtml(QB.data, QB.pick, freePeople(), QB.supplies, QB.error, QB.said); },
+      render(body) {
+        body.innerHTML = questsHtml(QB.data, QB.pick, freePeople(), QB.supplies, QB.error, QB.said);
+        // The picker wires itself; it tells us only when who is chosen changes (then the count and the button follow).
+        const m = body.querySelector('[data-crew-mount]');
+        if (m && QB.pick && global.KWCrew) {
+          QB.pick.view = QB.pick.view || {};
+          global.KWCrew.mount(m, { people: freePeople, who: QB.pick.who, view: QB.pick.view, max: ((QB.data || {}).rules || {}).party || 4,
+            onChange() { QB.error = ''; questsKeepPack(); const n = body.querySelector('.kwdg-send .kwdg-hall-count'), b = body.querySelector('[data-action="q-send"]'); if (n) n.textContent = `${QB.pick.who.length} of ${((QB.data || {}).rules || {}).party || 4}`; if (b) b.disabled = !QB.pick.who.length; const e = body.querySelector('.kwdg-send-error'); if (e) e.remove(); } });
+        }
+      },
       actions: QACTIONS,
       onClose() { QB.win = null; QB.pick = null; },
     });
@@ -918,6 +1012,9 @@
       + `<div class="cheat-desc">Two contracts a day, The Lantern Road and a rumour (The Road → Dungeons). These put today's contracts and rumour up again, or start the story from its first chapter.</div>`
       + `<button type="button" class="cheat-all-btn" data-kwdg="quests-new">New contracts and rumour</button>`
       + `<button type="button" class="cheat-all-btn" data-kwdg="quests-story">Start The Lantern Road again</button>`
+      + `<div class="cheat-section-label" style="margin-top:10px">Chests</div>`
+      + `<div class="cheat-desc">See a chest opened at each rarity (a showing only: nothing is given). The odds are The Road → Dungeons → What chests hold; 👪 Life → Dungeons has the luck number.</div>`
+      + ['common', 'uncommon', 'rare', 'epic', 'legendary'].map(r => `<button type="button" class="cheat-all-btn" data-kwdg="chest-show" data-rarity="${r}">Open a ${r} chest</button>`).join('')
       + `<div class="cheat-section-label" style="margin-top:10px">The run</div>`
       + (run
         ? `<div class="cheat-desc">A party is in <b>${esc(run.dungeon.name)}</b>${run.dungeon.generated ? ` (${esc(run.dungeon.skull)} ${esc(run.dungeon.terrain || '')}, seed ${esc(run.dungeon.seed)})` : ''}${run.pending ? ' (' + esc(run.pending.kind === 'battle' ? 'a fight is open' : 'a choice is waiting') + ')' : ''}.</div>`
@@ -962,6 +1059,12 @@
     let made = null;
     try {
       if (a === 'open') { if (typeof global.closeCheatMenu === 'function') global.closeCheatMenu(); return void open(); }
+      if (a === 'chest-show') {
+        const r = t.getAttribute('data-rarity'), SHOW = { common: ['wooden', 'Iron Sword', '🗡️'], uncommon: ['wooden', 'Longbow', '🏹'], rare: ['iron', 'Plate Armour', '🛡️'], epic: ['iron', 'Mithril Blade', '⚔️'], legendary: ['gilded', 'Heart of the Mountain', '💎'] }[r];
+        const reel = ['🗡️', '🛡️', '🏹', '💍', '🪓', '🔨', '🏮', '🧥', '🌙', '👑', '🪄', '⛏️', '🎣', '🧭'].map(icon => ({ icon, rarity: 'common' })).concat([{ icon: SHOW[2], rarity: r }]);
+        if (typeof global.closeCheatMenu === 'function') global.closeCheatMenu();
+        return void (global.KWChest && global.KWChest.open({ kind: SHOW[0], name: SHOW[1], icon: SHOW[2], rarity: r, reel }, { where: 'A showing from Dev Tools' }));
+      }
       if (a === 'switch') await devCall('POST', 'switch', { on: t.getAttribute('data-on') === '1' });
       else if (a === 'start') {
         const d = await devCall('POST', 'test', { story: t.getAttribute('data-story') });
@@ -990,12 +1093,12 @@
   }
 
   global.KWDungeon = {
-    open, load, flee, devOpen, listOpen, questsOpen, tileHtml, wireTile, enter, onEvent,
+    open, load, flee, devOpen, listOpen, questsOpen, lootOpen, tileHtml, wireTile, enter, onEvent,
     on: () => !!S.on,
     current: () => S.run,
     _lootLine: lootLine, _subtitle: subtitle, _roomWords: roomWords, _partyHtml: partyHtml, _mapHtml: mapHtml,
     _pendingHtml: pendingHtml, _eventHtml: eventHtml, _happenedHtml: happenedHtml, _carriedHtml: carriedHtml, _packHtml: packHtml, _packingHtml: packingHtml, _omenHtml: omenHtml, _omenShownHtml: omenShownHtml, _talkPickHtml: talkPickHtml, _talkedHtml: talkedHtml, _oddsHtml: oddsHtml, _runHtml: runHtml, _endHtml: endHtml, _devHtml: devHtml, _take: take, _state: S, ENDINGS,
     _leftWords: leftWords, _factsLine: factsLine, _standing: standing, _listHtml: listHtml, _hallHtml: hallHtml, _map: MAP, _clock: clock, _walkWords: walkWords, _travelHtml: travelHtml,
-    _questsHtml: questsHtml, _questCardHtml: questCardHtml, _storyHtml: storyHtml, _rumourHtml: rumourHtml, _sendHtml: sendHtml, _questEndHtml: questEndHtml, _questLineHtml: questLineHtml, _questTag: questTag, _turnWords: turnWords, _endHtml: endHtml, _runHtml: runHtml, _qb: QB,
+    _questsHtml: questsHtml, _questCardHtml: questCardHtml, _storyHtml: storyHtml, _rumourHtml: rumourHtml, _sendHtml: sendHtml, _questEndHtml: questEndHtml, _questLineHtml: questLineHtml, _questTag: questTag, _turnWords: turnWords, _endHtml: endHtml, _runHtml: runHtml, _qb: QB, _chestsHtml: chestsHtml, _waysHtml: waysHtml, _lootShown: lootShown, _lootHtml: lootHtml, _chestCheck: chestCheck,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

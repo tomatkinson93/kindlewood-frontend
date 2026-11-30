@@ -1323,7 +1323,7 @@
     const found = S.el.querySelector('.kwtc-found'), dn = b.dungeon;
     if (found && dn) {
       const f = dn.found, bits = f ? [f.wealth ? `${f.wealth} wealth` : ''].concat((f.items || []).map(i => `${i.qty} × ${i.name || i.item}`)).filter(Boolean) : [];
-      found.textContent = (bits.length ? `Found: ${bits.join(', ')}. ` : '') + ((f && f.gained) || []).map(g => `Gained: ${g} `).join('') + (dn.ended ? (dn.run && dn.run.status === 'cleared' ? 'The dungeon is cleared!' : '') : 'The way on is open.');
+      found.textContent = (bits.length ? `Found: ${bits.join(', ')}. ` : '') + (f && f.chest ? `${f.chest.icon} ${f.chest.name}, still shut. ` : '') + ((f && f.gained) || []).map(g => `Gained: ${g} `).join('') + (dn.ended ? (dn.run && dn.run.status === 'cleared' ? 'The dungeon is cleared!' : '') : 'The way on is open.');
     }
     // A quest's fight: what it paid and what the foes carried, and that the quest goes on.
     const qd = b.quest;

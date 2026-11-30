@@ -36,3 +36,51 @@ select.kwp-hidden { display: none !important; }
 /* Tavern solo modal: the quest description had no colour of its own and
    inherited the page's dark ink. */
 .pa-desc { color: rgba(242,230,201,.82); font-family: 'Crimson Pro', Georgia, serif; font-size: 15px; line-height: 1.45; margin: 6px 0 10px; }
+
+/* ═════════════════════════════════════════════════════════════════════
+   KWCrew (js/citizen-picker.js): choosing a party. Search, one class or
+   all, an order, and a gold star on each citizen. Tokens only.
+   ═════════════════════════════════════════════════════════════════════ */
+.kwcrew { display: flex; flex-direction: column; gap: var(--kw-s-2); }
+.kwcrew-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kw-s-2) var(--kw-s-3); }
+.kwcrew-search {
+  flex: 1 1 180px; display: flex; align-items: center; gap: var(--kw-s-2); min-height: var(--kw-touch); padding: 0 var(--kw-s-3);
+  background: var(--kw-ink); border: 1px solid var(--kw-line-2); border-radius: var(--kw-radius);
+}
+.kwcrew-search:focus-within { border-color: var(--kw-focus); }
+.kwcrew-search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--kw-cream); font-family: var(--kw-font-body); font-size: var(--kw-fs-3); }
+.kwcrew-search input::placeholder { color: var(--kw-muted); }
+.kwcrew-sort { display: flex; align-items: center; gap: var(--kw-s-1); color: var(--kw-muted); font-size: var(--kw-fs-2); }
+.kwcrew-sort span { margin-right: var(--kw-s-1); }
+.kwcrew-classes { display: flex; flex-wrap: wrap; gap: var(--kw-s-1); }
+.kwcrew-chip {
+  padding: var(--kw-s-1) var(--kw-s-2); min-height: 30px; background: var(--kw-ink); border: 1px solid var(--kw-line); border-radius: var(--kw-radius);
+  color: var(--kw-muted); font-family: var(--kw-font-body); font-size: var(--kw-fs-2); white-space: nowrap; cursor: pointer;
+}
+.kwcrew-chip i { font-style: normal; font-size: var(--kw-fs-1); opacity: .8; }
+.kwcrew-chip:hover { border-color: var(--kw-gold-dim); color: var(--kw-cream); }
+.kwcrew-chip.is-on { border-color: var(--kw-gold); color: var(--kw-gold); background: var(--kw-wood-2); }
+.kwcrew-chip:focus-visible, .kwcrew-pick:focus-visible, .kwcrew-star:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+.kwcrew-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--kw-s-1) var(--kw-s-2); max-height: 300px; overflow-y: auto; padding: 2px; }
+.kwcrew-row { display: flex; align-items: stretch; background: var(--kw-ink); border: 1px solid var(--kw-line); border-radius: var(--kw-radius); overflow: hidden; }
+.kwcrew-row.is-starred { border-color: var(--kw-gold-dim); }
+.kwcrew-row.is-on { border-color: var(--kw-gold); background: var(--kw-wood-2); }
+.kwcrew-pick {
+  flex: 1; min-width: 0; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: var(--kw-s-2); align-items: center;
+  min-height: 46px; padding: var(--kw-s-1) var(--kw-s-2); background: none; border: 0; color: var(--kw-cream); font-family: var(--kw-font-body); text-align: left; cursor: pointer;
+}
+.kwcrew-pick:disabled { opacity: .45; cursor: default; }
+.kwcrew-check { grid-row: 1 / 3; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--kw-line-2); display: grid; place-items: center; font-size: var(--kw-fs-1); color: var(--kw-on-gold); }
+.kwcrew-row.is-on .kwcrew-check { background: var(--kw-gold); border-color: var(--kw-gold); }
+.kwcrew-name { grid-column: 2; font-weight: normal; font-size: var(--kw-fs-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kwcrew-row.is-on .kwcrew-name { color: var(--kw-gold); }
+.kwcrew-class { grid-column: 2; grid-row: 2; color: var(--kw-muted); font-size: var(--kw-fs-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kwcrew-level { grid-column: 3; grid-row: 1 / 3; padding: 1px var(--kw-s-2); border: 1px solid var(--kw-gold-dim); border-radius: var(--kw-radius); color: var(--kw-gold); font-size: var(--kw-fs-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kwcrew-star { flex: 0 0 var(--kw-touch); background: none; border: 0; border-left: 1px solid var(--kw-line); color: var(--kw-muted); font-size: var(--kw-fs-4); line-height: 1; cursor: pointer; }
+.kwcrew-star:hover { color: var(--kw-gold); }
+.kwcrew-star[aria-pressed="true"] { color: var(--kw-gold); text-shadow: 0 0 8px var(--kw-gold-dim); }
+.kwcrew-empty, .kwcrew-note { margin: 0; color: var(--kw-muted); font-size: var(--kw-fs-2); }
+.kwp-star { color: var(--kw-gold); }
+/* In the map's side panel there is room for one column. */
+.op-dungeon .kwcrew-list { grid-template-columns: minmax(0, 1fr); max-height: 240px; }
+@media (max-width: 640px) { .kwcrew-list { grid-template-columns: minmax(0, 1fr); max-height: 46vh; } }

@@ -30,6 +30,17 @@
   --kw-skull-orange: #e08a3c;
   --kw-skull-red:    #d8452e;
   --kw-skull-purple: #a26ad8;
+  /* How rare a piece of gear is (js/chest.js, the dungeon's chests; the same five words the stores use). */
+  --kw-rarity-common:    #b8b0a0;
+  --kw-rarity-uncommon:  #7fc96a;
+  --kw-rarity-rare:      #5fa8f0;
+  --kw-rarity-epic:      #b77ff0;
+  --kw-rarity-legendary: #f4a83a;
+  /* A chest's wood and iron (css/chest.css), and the dark it is opened against. */
+  --kw-chest-wood:      #8d5b2d;
+  --kw-chest-wood-dark: #5a3719;
+  --kw-chest-iron:      #a3acb5;
+  --kw-veil:            rgba(8, 5, 2, .95);
   --kw-panel:     #2a2016;   /* window background */
   --kw-panel-2:   #34281b;   /* cards inside windows */
   --kw-line:      rgba(232, 200, 140, .22);   /* hairlines */
