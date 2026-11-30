@@ -8178,6 +8178,12 @@ body.login-mode .hero-text-welcome {
 .qb-mode-picker-row .qb-mode-btn-party {
   border-color: rgba(210,160,40,.3) !important;
 }
+/* Three ways in (solo, party, dungeons): stacked on a phone, where three side by side do not fit. */
+@media (max-width: 640px) {
+  .qb-mode-picker-row { flex-direction: column; padding: 14px 12px; gap: 10px; }
+  .qb-mode-picker-row .qb-mode-btn { min-height: 0; padding: 14px 12px 12px; gap: 6px; }
+  .qb-mode-picker-row .qb-mode-emoji { font-size: 30px; }
+}
 .qb-mode-picker-row .qb-mode-btn:hover {
   transform: translateY(-2px);
   border-color: rgba(192,221,151,.5) !important;

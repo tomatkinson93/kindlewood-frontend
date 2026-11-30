@@ -530,7 +530,8 @@
     if (st.status === 'placing' && !S.busy) {
       for (const z of e.zone(st)) add(z.x, z.y, TINT.move);
       const sel = S.sel && e.unit(st, S.sel);
-      if (sel) add(sel.x, sel.y, TINT.path);
+      if (S.dragAt) add(S.dragAt.x, S.dragAt.y, TINT.path);      // where the one being dragged would stand
+      else if (sel) add(sel.x, sel.y, TINT.path);
       return out;
     }
     if (!u || u.side !== 'player' || S.busy || S.mode === 'face') return out;
@@ -575,6 +576,15 @@
       }
       for (const q of row) { const tile = m.tiles[q.y * m.w + q.x]; if (E().COVER[tile.t]) drawProp(c, q.x, q.y, tile); }
       for (const v of units) if (Math.ceil(depth(v.x, v.y) - 0.01) === d) drawUnit(c, v, t);
+    }
+    // Two who are bound and stand side by side: a soft tether between them, so it can be seen at a glance.
+    for (const v of units) {
+      const u = E().unit(st, v.id), o = u && u.side === 'player' && !v.lying ? E().besideBond(st, u) : null;
+      if (!o || o.id < u.id) continue;      // once for each pair
+      const p1 = standXY(v.x, v.y), ov = S.view[o.id], p2 = ov ? standXY(ov.x, ov.y) : null;
+      if (!p2) continue;
+      c.save(); c.strokeStyle = 'rgba(240, 207, 122, 0.75)'; c.lineWidth = 2.5 * Math.max(0.8, k); c.setLineDash([2 * k, 5 * k]); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(p1.x, p1.y - 2 * k); c.lineTo(p2.x, p2.y - 2 * k); c.stroke(); c.restore();
     }
     drawFx(c, t);
     if (S.mode === 'face' && !S.busy) drawFaceArrows(c);
@@ -920,6 +930,7 @@
         if (ev.blocked) float(v, 'blocked ' + ev.blocked, '#9fd0ff');
         if (ev.braced) float(v, 'Braced', '#9fd0ff');       // a passive: the first hit of the round does a third less
         if (ev.cover) float(v, 'In cover', '#bfe3a8');        // a tree or a rock on the side the shot came from
+        if (ev.beside) float(v, '🤝 Side by side', '#bfe3a8');      // beside someone they are bound to: a tenth less
         if (ev.above > 15) float(v, 'From above', '#ffd27a');
         if (ev.aloft) float(v, 'Too high: half', '#9fd0ff');    // a boss's trick: a shot from below her
         if (ev.shell) float(v, 'Shell: half', '#9fd0ff');       // a boss's trick: a blow to his front
@@ -933,6 +944,8 @@
         fx({ bold: 'cheer', vulnerable: 'reticle', weak: 'droop', slow: 'ice', poison: 'bubbles', stun: 'stars' }[ev.name] || 'droop', v, 700);
         float(v, (STATUS[ev.name] || [ev.name])[0] + ' ' + ev.amount, '#fff3d6'); await wait(180);
       }
+      else if (ev.type === 'edge') { fx('cheer', v, 700); float(v, '🧪 Tonic', '#ffd27a', true); say(`${name(ev.id)} drinks a tonic.`); await wait(260); }
+      else if (ev.type === 'light') { fx('cheer', v, 900); float(v, '🕯️ Lit!', '#ffd27a', true); say('A torch is lit: the lair is dark no longer.'); await wait(320); }
       else if (ev.type === 'rise') { v.hp = ev.hp; v.st = {}; v.block = 0; fx('cheer', v, 900); S.shake = now() + 260; float(v, 'Rises again!', '#e0b0ff', true); say(`${name(ev.id)} rises again.`); sfx('down_friend'); await wait(520); }
       else if (ev.type === 'rubble') { fx('dust', { x: ev.x, y: ev.y }, 520); say('The boulder stays where it fell.'); await wait(160); }
       else if (ev.type === 'hide') { v.hidden = true; float(v, 'Hidden', '#e0a83a', true); say(`${name(ev.id)} is hidden in the leaves.`); await wait(260); }
@@ -965,11 +978,11 @@
       + `<div class="kwtc-order" aria-label="Who acts next"></div>`
       + `<button type="button" class="kw-btn quiet kwtc-x" data-kwt="close" aria-label="Leave the battle">✕</button></header>`
       + `<div class="kwtc-board"><canvas class="kwtc-canvas" tabindex="0" aria-label="The battlefield. Arrow keys move the cursor, Enter chooses, Escape cancels."></canvas>`
-      + `<div class="kwtc-banner" aria-hidden="true"></div><div class="kwtc-ask"></div>`
+      + `<div class="kwtc-banner" aria-hidden="true"></div><div class="kwtc-who" aria-live="polite"></div><div class="kwtc-ask"></div>`
       + `<div class="kwtc-turnview"><button type="button" class="kw-btn" data-kwt="zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button><button type="button" class="kw-btn" data-kwt="zoom-in" aria-label="Zoom in" title="Zoom in (+)">＋</button>`
       + `<button type="button" class="kw-btn" data-kwt="rot-l" aria-label="Turn the view left" title="Turn the view (Q)">⟲</button><button type="button" class="kw-btn" data-kwt="rot-r" aria-label="Turn the view right" title="Turn the view (R)">⟳</button></div>`
       + `<div class="kwtc-end" hidden></div></div>`
-      + `<footer class="kwtc-panel"><div class="kwtc-who"></div><div class="kwtc-acts"></div><div class="kwtc-hint"></div><div class="kwtc-log kw-sr" role="status" aria-live="polite"></div></footer>`;
+      + `<footer class="kwtc-panel"><div class="kwtc-acts"></div><div class="kwtc-hint"></div><div class="kwtc-log kw-sr" role="status" aria-live="polite"></div></footer>`;
   }
   function paintTop() {
     const e = E(), st = S.state, box = S.el && S.el.querySelector('.kwtc-order');
@@ -981,15 +994,17 @@
       return `<span class="kwtc-chip is-${u.side}${i === 0 ? ' is-now' : ''}${face ? ' has-face' : ''}" title="${esc(u.name)}">${face ? `<img src="${esc(face)}" alt="" draggable="false">` : esc(u.icon || '•')}</span>`;
     }).join('');
   }
-  const reachText = a => (a.shape === 'around' ? `all within ${a.radius}` : a.target === 'self' || !a.max ? 'self' : a.min === a.max ? `reach ${a.max}` : `reach ${Math.max(1, a.min)}–${a.max}`);
+  const reachText = a => (a.shape === 'around' ? (a.radius >= 20 ? 'the whole party' : `all within ${a.radius}`) : !a.min && a.max === 1 && a.target !== 'enemy' ? 'self or beside' : a.target === 'self' || !a.max ? 'self' : a.min === a.max ? `reach ${a.max}` : `reach ${Math.max(1, a.min)}–${a.max}`);
   function effectText(a) {
     const bits = [];
     if (a.dmg) bits.push(a.dmg + ' damage');
     if (a.block) bits.push(a.block + ' block');
     if (a.heal) bits.push('heal ' + a.heal);
+    if (a.healPct) bits.push(`heals ${a.healPct > 0.3 ? 'a third' : a.healPct >= 0.2 ? 'a fifth' : 'a tenth'} of their health${a.shape === 'around' ? ', everyone' : ''}`);
     for (const k of Object.keys(a.fx || {})) {
       if (k === 'push') bits.push('pushes back'); else if (k === 'step') bits.push('steps back'); else if (k === 'bold') bits.push('next attack +' + a.fx[k]);
       else if (k === 'pull') bits.push('drags them to it'); else if (k === 'rubble') bits.push('leaves a rock');
+      else if (k === 'edge') bits.push('blows a fifth stronger this fight'); else if (k === 'light') bits.push('lights the lair');
       else bits.push((STATUS[k] || [k])[0].toLowerCase() + ' ' + a.fx[k]);
     }
     if (a.shape === 'line') bits.push('down the line'); if (a.shape === 'burst') bits.push(a.radius > 1 ? `and all within ${a.radius} of them` : 'and those beside');
@@ -1005,28 +1020,50 @@
     return bits.join(' · ');
   }
   // The line under a citizen's facts: what they hold, and the passive they carry (the server's lib/tactics_study.js).
+  // What a citizen's bonds are worth, in a sentence (the server's lib/dungeon_bonds.js; the engine's "Bonds").
+  const bondSays = u => `Bound to ${u.bond_info.map(b => `${b.name} (${b.label})`).join(', ')}. Standing beside one of them, every hit on this citizen does a tenth less. Being in the party together already gave them a little more health.`;
   function gearLine(u) {
     const p = u && u.passive_info, tr = u && u.trick;
     const parts = [gearBits(u), p ? `<span class="kwtc-passive" title="${esc(p.says || '')}">${esc(p.icon || '')} ${esc(p.name)}</span>` : '', tr ? `<span class="kwtc-passive" title="${esc(tr.says || '')}">${esc(tr.icon || '')} ${esc(tr.name)}</span>` : '',
-      u && u.light ? '<span class="kwtc-passive" title="Lights the way in a dark place, for them and whoever stands beside them">🏮 Light</span>' : ''].filter(Boolean);
+      u && u.light ? '<span class="kwtc-passive" title="Lights the way in a dark place, for them and whoever stands beside them">🏮 Light</span>' : '',
+      u && u.bond_info && u.bond_info.length ? `<span class="kwtc-passive kwtc-bond${E().besideBond(S.state, u) ? ' is-on' : ''}" title="${esc(bondSays(u))}">🤝 ${esc(u.bond_info.map(b => b.name.split(' ')[0]).join(', '))}</span>` : ''].filter(Boolean);
     return parts.length ? `<div class="kwtc-card-gear">${parts.join(' · ')}</div>` : '';
   }
+  // A face for a card: a citizen's head from the villager sheet (drawFaces fills the canvas; their class's emoji until
+  // then), a foe's picture where there is one, else its emoji. Ringed in the class's colour.
+  function faceHtml(u) {
+    const art = u.side === 'enemy' ? faceOf(u) : null;
+    return `<span class="kwtc-hero-face kwtc-mug${art ? ' has-img' : ''}${u.side === 'enemy' ? ' is-foe' : ''}" style="--kwtc-class:${CLASS_COLOUR[u.cls] || CLASS_COLOUR.creature}" aria-hidden="true">`
+      + (art ? `<img src="${esc(art)}" alt="" draggable="false">` : `<i>${esc(u.icon || '•')}</i>${u.side === 'player' ? '<canvas width="88" height="88"></canvas>' : ''}`) + `</span>`;
+  }
+  const RANKS = { minion: 'Minion', regular: 'Creature', heavy: 'Heavy', elite: 'Elite', boss: 'Boss' };
+  // Who a unit is, in a few words: "Guard · Lv 4", or a foe's rank.
+  const whoLine = u => (u.side === 'player' ? `${u.label || 'Villager'}${u.class_level ? ' · Lv ' + u.class_level : ''}` : (RANKS[u.rank] || 'Creature'));
   function unitCard(u, v) {
+    const e = E(), now = e.current(S.state) === u && u.side === 'player', left = now ? e.movesLeft(S.state) : 0;
     const ails = Object.keys(STATUS).filter(s => (u.st[s] || 0) > 0).map(s => `<span class="kwtc-ail">${ASSETS.status[s] ? `<img class="kwtc-ic" src="/assets/tactics/status/${esc(ASSETS.status[s])}" alt="" draggable="false"> ` : ''}${esc(STATUS[s][0])} ${u.st[s]}</span>`).join('');
-    return `<div class="kwtc-card is-${u.side}"><div class="kwtc-card-name"><span class="kwtc-dot" style="--kwtc-class:${CLASS_COLOUR[u.cls] || CLASS_COLOUR.creature}"></span><b>${esc(u.name)}</b> <span>${esc(u.label || (u.side === 'enemy' ? 'Creature' : ''))}</span></div>`
-      + `<div class="kwtc-bar" role="img" aria-label="Health ${u.hp} of ${u.maxHp}"><i style="width:${Math.round(100 * u.hp / u.maxHp)}%"></i><em>${u.hp} / ${u.maxHp}</em></div>`
-      + `<div class="kwtc-card-facts">Move ${E().moveOf(u)} · Jump ${u.jump || 1}${u.armour ? ' · Armour ' + u.armour : ''}${u.block ? ` · <b>🛡 ${u.block}</b>` : ''} ${ails}${u.hidden ? `<span class="kwtc-ail" title="${esc(KIND.leaves[2])}">🍂 Hidden</span>` : ''}</div>${gearLine(u)}</div>`;
+    return `<div class="kwtc-card is-${u.side}">${faceHtml(u)}<div class="kwtc-card-body"><div class="kwtc-card-name"><b>${esc(u.name)}</b> <span>${esc(whoLine(u))}</span></div>`
+      + `<div class="kwtc-hp"><span class="kwtc-hp-l" aria-hidden="true">HP</span><div class="kwtc-bar" role="img" aria-label="Health ${u.hp} of ${u.maxHp}"><i style="width:${Math.round(100 * u.hp / u.maxHp)}%"></i><em>${u.hp} / ${u.maxHp}</em></div></div>`
+      + `<div class="kwtc-card-facts">${now ? `👣 ${left} of ${e.moveOf(u)} step${e.moveOf(u) === 1 ? '' : 's'} left` : `Move ${e.moveOf(u)}`} · Jump ${u.jump || 1}${u.armour ? ' · Armour ' + u.armour : ''}${u.block ? ` · <b>🛡 ${u.block}</b>` : ''} ${ails}${u.hidden ? `<span class="kwtc-ail" title="${esc(KIND.leaves[2])}">🍂 Hidden</span>` : ''}</div>${gearLine(u)}</div></div>`;
   }
   function forecastHtml(u, a, tile) {
     const lines = E().forecast(S.state, u, a, tile.x, tile.y);
     if (!lines.length) return '';
     return `<div class="kwtc-fore">` + lines.map(l => {
       const bits = [];
-      if (a.dmg) bits.push(`<b>${l.dmg} damage</b>${l.side === 'back' ? ` from behind (+${Math.round(((a.back || 1.5) - 1) * 100)}%)` : l.side === 'side' ? ' on the flank (+25%)' : ''}${l.high ? `, from above (+${l.above || 15}%)` : ''}${l.cover ? ', in cover (−25%)' : ''}${l.aloft ? ', from below her (half)' : ''}${l.shell ? ', on the shell (half)' : ''}${l.blocked ? `, ${l.blocked} blocked` : ''}${l.kill ? ' — <b>down</b>' : l.rises ? ' — <b>falls, and rises again</b>' : ''}`);
+      if (a.dmg) bits.push(`<b>${l.dmg} damage</b>${l.side === 'back' ? ` from behind (+${Math.round(((a.back || 1.5) - 1) * 100)}%)` : l.side === 'side' ? ' on the flank (+25%)' : ''}${l.high ? `, from above (+${l.above || 15}%)` : ''}${l.cover ? ', in cover (−25%)' : ''}${l.beside ? ', side by side with someone they are bound to (−10%)' : ''}${l.aloft ? ', from below her (half)' : ''}${l.shell ? ', on the shell (half)' : ''}${l.blocked ? `, ${l.blocked} blocked` : ''}${l.kill ? ' — <b>down</b>' : l.rises ? ' — <b>falls, and rises again</b>' : ''}`);
       if (l.block) bits.push(`<b>${l.block} block</b>`);
       if (l.heal != null) bits.push(l.raise ? `<b>stands back up with ${l.heal}</b>` : `<b>heals ${l.heal}</b>`);
-      for (const k of Object.keys(l.fx)) bits.push(k === 'push' ? 'pushed back' : k === 'pull' ? 'dragged to it' : k === 'bold' ? `next attack +${l.fx[k]}` : `${(STATUS[k] || [k])[0].toLowerCase()} ${l.fx[k]}`);
-      return `<div>${esc(l.name)}: ${bits.join(', ')}</div>`;
+      for (const k of Object.keys(l.fx)) bits.push(k === 'push' ? 'pushed back' : k === 'pull' ? 'dragged to it' : k === 'edge' ? 'blows a fifth stronger for the rest of this fight' : k === 'light' ? 'the lair is lit: everyone can see to aim' : k === 'bold' ? `next attack +${l.fx[k]}` : `${(STATUS[k] || [k])[0].toLowerCase()} ${l.fx[k]}`);
+      // Their health now and after: the bar shows what would be lost (or gained) as a lighter stretch.
+      const t = E().unit(S.state, l.id), max = t.maxHp || 1, pct = v => Math.max(0, Math.min(100, Math.round(100 * v / max)));
+      const after = a.dmg ? Math.max(0, t.hp - (l.dmg || 0)) : l.heal != null ? Math.min(max, t.hp + l.heal) : t.hp;
+      const num = a.dmg ? `<span class="kwtc-fore-num is-dmg">−${l.dmg}</span>` : l.heal != null ? `<span class="kwtc-fore-num is-heal">+${l.heal}</span>` : l.block ? `<span class="kwtc-fore-num is-block">🛡 +${l.block}</span>` : '';
+      const lo = Math.min(t.hp, after), hi = Math.max(t.hp, after);
+      return `<div class="kwtc-fore-row is-${t.side}${after < t.hp ? ' is-hurt' : after > t.hp ? ' is-mend' : ''}">${faceHtml(t)}<div class="kwtc-fore-body">`
+        + `<div class="kwtc-fore-top"><b>${esc(l.name)}</b>${num}</div>`
+        + `<div class="kwtc-hp"><span class="kwtc-hp-l" aria-hidden="true">HP</span><div class="kwtc-bar" role="img" aria-label="Health ${t.hp} of ${max}, ${after} after"><i style="width:${pct(lo)}%"></i><s style="left:${pct(lo)}%;width:${pct(hi) - pct(lo)}%"></s><em>${t.hp}${after !== t.hp ? ` → ${after}` : ''} / ${max}</em></div></div>`
+        + `<div class="kwtc-fore-why">${bits.join(', ')}</div></div></div>`;
     }).join('') + `</div>`;
   }
   // ── Schools (docs/TACTICS.md §6) ────────────────────────────────────────
@@ -1037,10 +1074,12 @@
   // The tabs of a unit: its own school (Basics and a trade's trick with it), then its second. One tab when it has no second.
   function tabsOf(u) {
     // The Attack has a button of its own (attackOf): it is in no tab.
-    const list = ((u && u.abilities) || []).filter(a => !a.attack), own = list.filter(a => !a.off), off = list.filter(a => a.off);
+    // What the party carries (the server's lib/dungeon_supplies.js) has a tab of its own, the Pack: it is nobody's school.
+    const all = ((u && u.abilities) || []).filter(a => !a.attack), pack = all.filter(a => a.item), list = all.filter(a => !a.item), own = list.filter(a => !a.off), off = list.filter(a => a.off);
     const main = (u && u.school) || (own.find(a => a.school && a.school !== 'basics') || own[0] || {}).school || 'basics';
     const tabs = [{ key: 'own', school: main, name: (SCHOOLS[main] || SCHOOLS.basics)[0], icon: (SCHOOLS[main] || SCHOOLS.basics)[1], list: own }];
     if (off.length) { const sec = (u.second && u.second.school) || off[0].school || 'basics'; tabs.push({ key: 'second', school: sec, name: (SCHOOLS[sec] || SCHOOLS.basics)[0], icon: (SCHOOLS[sec] || SCHOOLS.basics)[1], list: off, off: true }); }
+    if (pack.length) tabs.push({ key: 'pack', school: 'supplies', name: 'Pack', icon: '🎒', list: pack, pack: true });
     return tabs;
   }
   // A citizen's Attack: their class's own (a Guard's Strike, an Archer's shot, a caster's feeble knock). Foes have none marked.
@@ -1054,6 +1093,9 @@
     if (!u && !placing) { who.innerHTML = ''; acts.innerHTML = ''; hint.textContent = ''; return; }
     const look = S.info && !S.info.down ? S.info : (u || (S.sel && e.unit(st, S.sel)) || null);
     const sea = placeOf();
+    // A new unit's card slides in (its turn has come, or it has been tapped), as the turn changes hands.
+    const shown = look ? look.id : 'place';
+    if (S.shown !== shown) { S.shown = shown; who.classList.remove('is-in'); void who.offsetWidth; who.classList.add('is-in'); }
     who.innerHTML = look ? unitCard(look, S.view[look.id])
       : `<div class="kwtc-card is-player"><div class="kwtc-card-name"><b>Place your party</b> <span>${sea[1]} ${esc(sea[0])}</span></div><div class="kwtc-card-facts">${esc(sea[2])}</div></div>`;
     if (S.info && S.info !== u) {
@@ -1064,6 +1106,7 @@
         + (look.next ? `<span class="kwtc-kit-a is-locked">🔒 <b>${esc(look.next.name)}</b> <i>at level ${look.next.at}</i></span>` : '')
         + (look.gear ? [look.gear.weapon, look.gear.shield].filter(x => x && x.says).map(x => `<span class="kwtc-kit-a is-gear">${esc(x.icon || '')} <b>${esc(x.name)}</b> <i>${esc(x.says)}</i></span>`).join('') : '')
         + (look.passive_info ? `<span class="kwtc-kit-a is-gear">${esc(look.passive_info.icon || '')} <b>${esc(look.passive_info.name)}</b> <i>Passive: ${esc(look.passive_info.says || '')}</i></span>` : '')
+        + (look.bond_info && look.bond_info.length ? `<span class="kwtc-kit-a is-gear">🤝 <b>Bonds</b> <i>${esc(bondSays(look))}</i></span>` : '')
         + (look.trick ? `<span class="kwtc-kit-a is-gear is-trick">${esc(look.trick.icon || '')} <b>${esc(look.trick.name)}</b> <i>Its trick: ${esc(look.trick.says || '')}</i></span>` : '') + `</div>`
         + `<button type="button" class="kw-btn quiet" data-kwt="back">Back</button>`;
       hint.textContent = look.side === 'enemy' ? 'The red tiles are where it can walk this turn.' : '';
@@ -1076,11 +1119,12 @@
       const cover = Object.keys(e.COVER).filter(has), coverLine = cover.length ? `<span class="kwtc-ground-k">${cover.map(k => `${KIND[k][1]} <b>${esc(KIND[k][0])}</b>`).join(', ')} ${esc(COVER_SAYS)}</span>` : '';
       acts.innerHTML = `<div class="kwtc-place" role="group" aria-label="Your party">` + st.units.filter(o => o.side === 'player').map(o =>
           `<button type="button" class="kwtc-place-who${sel === o ? ' is-on' : ''}" data-kwt="place-pick" data-id="${esc(o.id)}" aria-pressed="${sel === o}"><span class="kwtc-dot" style="--kwtc-class:${CLASS_COLOUR[o.cls] || CLASS_COLOUR.villager}"></span>${esc(o.name)}${o.down ? ' <i>(down)</i>' : ''}</button>`).join('') + `</div>`
-        + `<div class="kwtc-ground">` + ((S.setup.carried || []).length ? `<span class="kwtc-ground-k is-trick">🎒 <b>Carried into this fight</b> ${S.setup.carried.map(c => `<span title="${esc(c.says)}">${esc(c.icon)} ${esc(c.name)}</span>`).join(', ')}</span>` : '') + (bossOf() ? `<span class="kwtc-ground-k is-trick">${esc(bossOf().trick.icon || '')} <b>${esc(bossOf().name)}: ${esc(bossOf().trick.name)}</b> ${esc(bossOf().trick.says)}</span>` : '') + coverLine + kinds.map(k => `<span class="kwtc-ground-k">${KIND[k][1]} <b>${esc(KIND[k][0])}</b> ${esc(KIND[k][2])}</span>`).join('')
+        + `<div class="kwtc-ground">` + (() => { const seen = new Set(), pairs = []; for (const o of st.units) for (const b of o.bond_info || []) { const key = [o.citizen_id, b.id].sort().join(':'); if (!seen.has(key)) { seen.add(key); pairs.push(`${esc(o.name.split(' ')[0])} and ${esc(b.name.split(' ')[0])} (${esc(b.kind_name.toLowerCase())})`); } }
+          return pairs.length ? `<span class="kwtc-ground-k is-trick">🤝 <b>Bonds</b> ${pairs.join(', ')}: side by side, each takes a tenth less from every hit</span>` : ''; })() + ((S.setup.carried || []).length ? `<span class="kwtc-ground-k is-trick">🎒 <b>Carried into this fight</b> ${S.setup.carried.map(c => `<span title="${esc(c.says)}">${esc(c.icon)} ${esc(c.name)}</span>`).join(', ')}</span>` : '') + (bossOf() ? `<span class="kwtc-ground-k is-trick">${esc(bossOf().trick.icon || '')} <b>${esc(bossOf().name)}: ${esc(bossOf().trick.name)}</b> ${esc(bossOf().trick.says)}</span>` : '') + coverLine + kinds.map(k => `<span class="kwtc-ground-k">${KIND[k][1]} <b>${esc(KIND[k][0])}</b> ${esc(KIND[k][2])}</span>`).join('')
         + `<span class="kwtc-ground-k">⛰ <b>High ground</b> a blow from above does 15% more; a shot 15% more for each level, and it reaches further</span></div>`
         + `<div class="kwtc-turn"><button type="button" class="kw-btn quiet" data-kwt="place-reset"${S.busy ? ' disabled' : ''}>↶ As suggested</button><button type="button" class="kw-btn primary" data-kwt="place-go"${S.busy ? ' disabled' : ''}>⚔ Start the battle</button></div>`;
       hint.innerHTML = sel ? `<div><b>${esc(sel.name)}</b>: tap a blue tile to stand there, or another of your party to change places with them.</div>`
-        : `<div><b>Place your party.</b> Tap one of yours, then a blue tile. The foes stand where they will start: tap one to see what it can do.</div>`;
+        : `<div><b>Place your party.</b> Drag one of yours to a blue tile, or tap them and then the tile. The foes stand where they will start: tap one to see what it can do.</div>`;
       return;
     }
     if (u.side !== 'player' || S.busy) { acts.innerHTML = ''; hint.textContent = u.side === 'player' ? '' : `${u.name} is taking a turn…`; return; }
@@ -1102,14 +1146,14 @@
         + `<span class="kwtc-act-t">${esc(`${atk.name}: ${why || effectText(atk)}`)} <i>${esc(reachText(atk))}</i></span><kbd aria-hidden="true">A</kbd></button></div>`;
     })();
     acts.innerHTML = attackBtn + (tabs.length > 1 ? `<div class="kwtc-schools" role="tablist" aria-label="Schools of abilities">` + tabs.map(t =>
-        `<button type="button" role="tab" class="kwtc-school${t.key === tab.key ? ' is-on' : ''}" data-kwt="school" data-school="${t.key}" aria-selected="${t.key === tab.key}" title="${t.off ? 'From an old career: these work at three-quarters strength' : 'What this class has taught'}">`
+        `<button type="button" role="tab" class="kwtc-school${t.key === tab.key ? ' is-on' : ''}" data-kwt="school" data-school="${t.key}" aria-selected="${t.key === tab.key}" title="${t.pack ? 'What the party carries: using one takes this citizen\'s action, and the pack is shared' : t.off ? 'From an old career: these work at three-quarters strength' : 'What this class has taught'}">`
         + `<span aria-hidden="true">${t.icon}</span> ${esc(t.name)} <i>${t.list.length}</i>${t.off ? ' <em>¾</em>' : ''}</button>`).join('') + `<kbd aria-hidden="true">0</kbd></div>` : '')
       + tab.list.map((x, i) => {
       const can = e.canUse(st, u, x), none = can.ok && !e.targetTiles(st, u, x).length;
       const why = !can.ok ? (can.why === 'cooldown' ? `ready in ${can.turns}` : can.why === 'spent' ? 'used up' : 'done') : none ? 'no one in reach' : '';
       return `<button type="button" class="kwtc-act${a === x ? ' is-on' : ''}${x.quick ? ' is-quick' : ''}${x.off ? ' is-off' : ''}" data-kwt="ability" data-key="${esc(x.key)}"${can.ok ? '' : ' disabled'} aria-pressed="${a === x}" title="${esc(x.desc || '')}">`
-        + `<span class="kwtc-act-i" aria-hidden="true">${ico(x)}</span><span class="kwtc-act-n">${esc(x.name)}${x.signature ? ` <b class="kwtc-sig" title="Their family's signature${x.taught_by ? ': taught by ' + esc(x.taught_by) : ''}">⚜</b>` : ''}${x.lore ? ` <b class="kwtc-sig" title="Village lore${x.taught_by ? ': taught at ' + esc(x.taught_by) : ''}">🏡</b>` : ''}${x.star ? ' <b class="kwtc-star" title="Mastered: a fifth stronger">✦</b>' : ''}</span>`
-        + `<span class="kwtc-act-t">${esc(why || effectText(x))}</span><span class="kwtc-act-r">${esc(reachText(x))}${x.quick ? ' · quick' : ''}${x.uses != null ? ` · ${x.uses - (u.used[x.key] || 0)} left` : ''}</span><kbd aria-hidden="true">${i + 1}</kbd></button>`;
+        + `<span class="kwtc-act-i" aria-hidden="true">${ico(x)}</span><span class="kwtc-act-n">${esc(x.name)}${x.pool ? ` <i class="kwtc-left">×${(st.pool || {})[x.pool] || 0}</i>` : ''}${x.signature ? ` <b class="kwtc-sig" title="Their family's signature${x.taught_by ? ': taught by ' + esc(x.taught_by) : ''}">⚜</b>` : ''}${x.lore ? ` <b class="kwtc-sig" title="Village lore${x.taught_by ? ': taught at ' + esc(x.taught_by) : ''}">🏡</b>` : ''}${x.star ? ' <b class="kwtc-star" title="Mastered: a fifth stronger">✦</b>' : ''}</span>`
+        + `<span class="kwtc-act-t">${esc(why || effectText(x))}</span><span class="kwtc-act-r">${esc(reachText(x))}${x.quick ? ' · quick' : ''}${x.pool ? ` · ${(st.pool || {})[x.pool] || 0} left` : ''}${x.uses != null ? ` · ${x.uses - (u.used[x.key] || 0)} left` : ''}</span><kbd aria-hidden="true">${i + 1}</kbd></button>`;
     }).join('')
       // The next ability this citizen's class will teach, at the end of their own row: greyed, with the level that brings it.
       + (u.next && !tab.off ? [u.next] : []).map(x => `<div class="kwtc-act is-locked" aria-label="${esc(x.name)}: learned at ${esc(u.label || 'class')} level ${x.at}">`
@@ -1153,8 +1197,9 @@
     if (box._html === html) return;
     box._html = html;
     box.innerHTML = html ? `<div class="kwtc-ask-box">${html}</div>` : '';
+    drawFaces();
   }
-  function paint() { paintTop(); paintPanel(); paintAsk(); }
+  function paint() { paintTop(); paintPanel(); paintAsk(); drawFaces(); }
 
   // A citizen walks as far as their steps allow, in as many goes as they like: before acting, after, or both.
   const canWalk = st => { const e = E(), u = e.current(st); return !!u && e.movesLeft(st) > 0 && [...e.reach(st, u).values()].some(n => n.stop && n.cost); };
@@ -1278,7 +1323,7 @@
     const found = S.el.querySelector('.kwtc-found'), dn = b.dungeon;
     if (found && dn) {
       const f = dn.found, bits = f ? [f.wealth ? `${f.wealth} wealth` : ''].concat((f.items || []).map(i => `${i.qty} × ${i.name || i.item}`)).filter(Boolean) : [];
-      found.textContent = (bits.length ? `Found: ${bits.join(', ')}. ` : '') + ((f && f.gained) || []).map(g => `Gained: ${g} `).join('') + (dn.ended ? (dn.run && dn.run.status === 'cleared' ? 'The dungeon is cleared!' : '') : 'The way on is open.');
+      found.textContent = (bits.length ? `Found: ${bits.join(', ')}. ` : '') + (f && f.chest ? `${f.chest.icon} ${f.chest.name}, still shut. ` : '') + ((f && f.gained) || []).map(g => `Gained: ${g} `).join('') + (dn.ended ? (dn.run && dn.run.status === 'cleared' ? 'The dungeon is cleared!' : '') : 'The way on is open.');
     }
     // A quest's fight: what it paid and what the foes carried, and that the quest goes on.
     const qd = b.quest;
@@ -1384,18 +1429,28 @@
   const SEVERITY = { none: ['Unhurt', 'good'], scratch: ['A scratch', 'warn'], wound: ['A wound', 'warn'], scar: ['A scar', 'bad'], crippling: ['Crippled', 'bad'], fatal: ['Died of their wounds', 'bad'] };
   const lvlOf = xp => { const KM = global.KWCareerMath; return KM && KM.levelProgress ? KM.levelProgress(xp) : null; };
   // A head and shoulders from the villager sheet, looking at the viewer; the class's emoji until it has loaded.
-  function drawFaces() {
-    const KV = global.KWVillagers, root = S.el;
-    if (!root || !KV || !KV.meta || !KV.spriteFor) return;
-    const s = KV.spriteFor(KV.meta, (S.setup && S.setup.species) || 'Mice', 'idle', 'sw');
+  function drawFaces(elsewhere, species) {
+    const KV = global.KWVillagers, root = elsewhere || S.el;
+    if (!root || !KV || !KV.meta || !KV.spriteFor) return false;
+    const s = KV.spriteFor(KV.meta, species || (S.setup && S.setup.species) || 'Mice', 'idle', 'sw');
     const img = s && sheet(s.url);
-    if (!img) { if (s && S.open && !S.facesTried) { S.facesTried = true; global.setTimeout(drawFaces, 400); } return; }
+    if (!img) { if (s && !elsewhere && S.open && !S.facesTried) { S.facesTried = true; global.setTimeout(drawFaces, 400); } return false; }
     for (const cv of root.querySelectorAll('.kwtc-hero-face canvas')) {
+      if (cv._drawn === img) continue;      // already this face (cards are repainted often)
+      cv._drawn = img;
       const c = cv.getContext('2d'), side = 44;
       c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height);
       c.drawImage(img, s.foot.x - side / 2, s.row * s.h + s.foot.y - 62, side, side, 0, 0, cv.width, cv.height);
       cv.parentNode.classList.add('has-art');
     }
+    return true;
+  }
+  // Faces for another screen (the dungeon's path): the same heads, drawn into any `.kwtc-hero-face canvas` under an element.
+  // The villager sheet may still be loading, so it tries a few times.
+  function facesIn(el, species, tries) {
+    if (!el) return;
+    if (global.KWVillagers && global.KWVillagers.load && !global.KWVillagers.meta) { try { global.KWVillagers.load(); } catch (e) { /* not there */ } }
+    if (!drawFaces(el, species) && (tries || 0) < 6) global.setTimeout(() => { if (el.isConnected !== false) facesIn(el, species, (tries || 0) + 1); }, 350);
   }
   function heroRows(st, won) {
     return st.units.filter(u => u.side === 'player').map(u => `<li class="kwtc-hero${u.down ? ' is-down' : ''}" data-cid="${esc(u.citizen_id || '')}">`
@@ -1571,6 +1626,30 @@
     if (sel) say('Only the blue tiles: your own two rows.');
     paint();
   }
+  // Dragging (the board's pointer handlers call these): the one picked up follows the pointer from tile to tile,
+  // snapping to each tile of the party's rows; a friend on that tile is shown where the two would change places.
+  function placeDragTo(id, tile) {
+    const e = E(), st = S.state, u = e.unit(st, id);
+    if (!u || st.status !== 'placing') return;
+    const ok = tile && e.zone(st).some(z => z.x === tile.x && z.y === tile.y);
+    S.dragAt = ok ? { x: tile.x, y: tile.y } : null;
+    syncView();
+    if (!ok) return;
+    const other = st.units.find(o => o.side === 'player' && o !== u && o.x === tile.x && o.y === tile.y);
+    S.view[id].x = tile.x; S.view[id].y = tile.y;
+    if (other) { S.view[other.id].x = u.x; S.view[other.id].y = u.y; }
+  }
+  function placeDrop(id) {
+    const e = E(), st = S.state, u = e.unit(st, id), at = S.dragAt;
+    S.dragAt = null;
+    if (u && at && st.status === 'placing' && (at.x !== u.x || at.y !== u.y)) {
+      const other = st.units.find(o => o.side === 'player' && o !== u && o.x === at.x && o.y === at.y);
+      if (other) { other.x = u.x; other.y = u.y; say(`${u.name} and ${other.name} change places.`); } else say(`${u.name} stands there.`);
+      u.x = at.x; u.y = at.y; sfx('step');
+    }
+    S.sel = null; S.info = null; S.cursor = u ? { x: u.x, y: u.y } : S.cursor;
+    syncView(); paint();
+  }
   function placePick(id) {
     const u = E().unit(S.state, id);
     if (S.busy || S.state.status !== 'placing' || !u || u.side !== 'player') return;
@@ -1602,7 +1681,7 @@
     S.setup = setup; S.view = {}; S.floats = []; S.fx = []; S.cast = null; S.shake = 0; S.rot = 0; G.zoom = 1; G.px = 0; G.py = 0; S.faceAim = null; S.mode = 'idle'; S.ability = null; S.pick = null; S.info = null; S.hover = null; S.busy = false; S.ended = 0; S.round = 1;
     // A battle picked up again is played back to where it was; a new one starts with the creatures yet to move.
     const done = Array.isArray(setup.actions) ? setup.actions : [];
-    S.state = done.length ? e.replay(setup, done).state : e.createBattle({ seed: setup.seed, land: setup.land, season: setup.season, w: setup.w, h: setup.h, lair: setup.lair, place: setup.place, party: setup.party, enemies: setup.enemies });
+    S.state = done.length ? e.replay(setup, done).state : e.createBattle({ seed: setup.seed, land: setup.land, season: setup.season, w: setup.w, h: setup.h, lair: setup.lair, place: setup.place, pool: setup.pool, party: setup.party, enemies: setup.enemies });
     S.sel = null; S.placeFrom = placesOf(S.state);
     S.battle = { id: setup.battle_id || null, n: done.length, saved: done.length, status: 'active', queue: Promise.resolve() };
     S.epoch = (S.epoch || 0) + 1;
@@ -1656,8 +1735,15 @@
       try { S.canvas.setPointerCapture(ev.pointerId); } catch (e) { /* not capturable */ }
       const q = xy(ev);
       P.down.set(ev.pointerId, q);
-      if (P.down.size === 1) { P.drag = false; P.start = { x: q.x, y: q.y, px: G.px, py: G.py }; }
-      else if (P.down.size === 2) { const [a, b] = [...P.down.values()]; P.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: G.zoom }; P.drag = true; }
+      if (P.down.size === 1) {
+        P.drag = false; P.start = { x: q.x, y: q.y, px: G.px, py: G.py }; P.unit = null;
+        // Placing the party: a press on one of yours picks them up, to be dragged to a tile.
+        if (!S.demo && !S.busy && S.state && S.state.status === 'placing') {
+          const t = tileAtPoint(q.x, q.y), mine = t && S.state.units.find(o => o.side === 'player' && o.x === t.x && o.y === t.y);
+          if (mine) P.unit = { id: mine.id, moved: false };
+        }
+      }
+      else if (P.down.size === 2) { if (P.unit && P.unit.moved) { S.dragAt = null; syncView(); } P.unit = null; const [a, b] = [...P.down.values()]; P.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: G.zoom }; P.drag = true; }
     });
     S.canvas.addEventListener('pointermove', ev => {
       S.pointer = ev.pointerType === 'mouse' ? 'mouse' : 'touch';
@@ -1667,6 +1753,12 @@
         if (P.pinch && P.down.size >= 2) {
           const [a, b] = [...P.down.values()];
           return zoomAt(P.pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y) / P.pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        }
+        if (P.unit && P.start && P.down.size === 1) {
+          // Dragging one of the party: they follow the pointer, tile by tile; the board itself stays put.
+          if (!P.unit.moved && Math.hypot(q.x - P.start.x, q.y - P.start.y) > (S.pointer === 'mouse' ? 6 : 10)) { P.unit.moved = true; S.sel = P.unit.id; S.info = null; paintPanel(); }
+          if (P.unit.moved) { const g = underPoint(q.x, q.y).face, was = S.dragAt; placeDragTo(P.unit.id, g); if ((was && was.x) !== (S.dragAt && S.dragAt.x) || (was && was.y) !== (S.dragAt && S.dragAt.y)) S.hover = S.dragAt; }
+          return;
         }
         if (P.start && P.down.size === 1) {
           const dx = q.x - P.start.x, dy = q.y - P.start.y;
@@ -1688,6 +1780,9 @@
       P.down.delete(ev.pointerId);
       if (P.down.size < 2) P.pinch = null;
       if (P.down.size === 1) { const r = [...P.down.values()][0]; P.start = { x: r.x, y: r.y, px: G.px, py: G.py }; return; }   // one finger stays down after a pinch: it drags, it does not tap
+      // One of the party was being dragged: they are put down where they were held (or back where they stood).
+      if (P.unit && P.unit.moved) { const id = P.unit.id; P.unit = null; P.drag = false; P.start = null; if (ev.type !== 'pointerup') S.dragAt = null; placeDrop(id); return; }
+      P.unit = null;
       const tapped = !P.drag && ev.type === 'pointerup';
       P.drag = false; P.start = null;
       if (!tapped) return;
@@ -1736,7 +1831,7 @@
     // A: the Attack. 1 to 9: the abilities of the open school; 0: the other school.
     if ((ev.key === 'a' || ev.key === 'A') && u && u.side === 'player' && attackOf(u)) { ev.preventDefault(); choose(attackOf(u).key); }
     if (/^[1-9]$/.test(ev.key) && u && u.side === 'player') { const a = tabOf(u).list[Number(ev.key) - 1]; if (a) { ev.preventDefault(); choose(a.key); } }
-    if (ev.key === '0' && u && u.side === 'player' && tabsOf(u).length > 1) { ev.preventDefault(); S.tab[u.id] = tabOf(u).key === 'own' ? 'second' : 'own'; paintPanel(); }
+    if (ev.key === '0' && u && u.side === 'player' && tabsOf(u).length > 1) { ev.preventDefault(); const ts = tabsOf(u); S.tab[u.id] = ts[(ts.findIndex(t => t.key === tabOf(u).key) + 1) % ts.length].key; paintPanel(); }
     if ((ev.key === 'e' || ev.key === 'E') && u && u.side === 'player') { ev.preventDefault(); askFacing(); }
   }
   function close(quiet) {
@@ -2034,8 +2129,8 @@
     // For the proofs and the browser checks.
     _state: S, _geom: G, _tapTile: tapTile, _choose: choose, _confirm: commit, _endTurn: endTurn, _tileXY: tileXY, _standXY: standXY, _tileAtPoint: tileAtPoint, _rotate: rotate, _view: view, _zoomAt: zoomAt, _askFacing: askFacing, _aimFace: aimFace, _faceSpots: faceSpots, _assets: ASSETS, _sfx: sfx, _auto: autoFinish, _send: send, _resync: resync, _lookOf: lookOf, _LOOK: LOOK, _PAINT: PAINT, _fx: fx, _ENTRANCES: ENTRANCES, _way: entrance, _tracksFor: tracksFor, _curtain: curtain,
     // For the Abilities page on a citizen (js/abilities.js): the same pictures and words as the battle's own row.
-    loadAssets, icon: ico, effectText, reachText,
+    loadAssets, icon: ico, effectText, reachText, faces: facesIn,
     _devHtml: devHtml, _effectText: effectText, _reachText: reachText, _layout: layout, _begin: begin, _forecastHtml: forecastHtml, CLASS_COLOUR,
-    _canWalk: canWalk, _stepsText: stepsText, _placeOf: placeOf, _bossOf: bossOf, _placeTap: placeTap, _placePick: placePick, _placeGo: placeGo, _placeReset: placeReset, _groundNote: groundNote, _SEASON: SEASON, _KIND: KIND,
+    _canWalk: canWalk, _stepsText: stepsText, _placeOf: placeOf, _bossOf: bossOf, _placeDragTo: placeDragTo, _placeDrop: placeDrop, _faceHtml: faceHtml, _unitCard: unitCard, _placeTap: placeTap, _placePick: placePick, _placeGo: placeGo, _placeReset: placeReset, _groundNote: groundNote, _SEASON: SEASON, _KIND: KIND,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

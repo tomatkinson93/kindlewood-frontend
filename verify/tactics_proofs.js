@@ -269,7 +269,7 @@ console.log('9. The server keeps the battle');
 console.log('10. A steady screen, and things that fly');
 {
   const J = read('js/tactics.js'), CSS = read('css/tactics.css');
-  check('10a. the panel is one fixed height, so the board above it never moves', /\.kwtc-panel \{ height: 196px; align-content: start; overflow-y: auto; \}/.test(CSS) && /\.kwtc-panel \{ height: 376px; \}/.test(CSS));
+  check('10a. the panel is one fixed height, so the board above it never moves', /\.kwtc-panel \{ height: 196px; align-content: start; overflow-y: auto; \}/.test(CSS) && /\.kwtc-panel \{ height: 316px; \}/.test(CSS));
   check('10b. what an action would do, and its Confirm, float over the board; the hint below is one steady line with no buttons', /function paintAsk\(\)/.test(J) && /\.kwtc-ask \{ position: absolute;/.test(CSS)
     && !/hint\.innerHTML = [^;]*data-kwt="confirm"/.test(J));
   check('10c. moving the pointer redraws only that floating box, and only when it changes', /if \(\(t && t\.x\) !== \(was && was\.x\) \|\| \(t && t\.y\) !== \(was && was\.y\)\) paintAsk\(\);/.test(J) && /if \(box\._html === html\) return;/.test(J));
@@ -380,7 +380,7 @@ console.log('14. After the battle: the word, the party, experience and injuries'
   check('14a. a big word comes first, over the board as it ended: Victory or Defeat, with the party\'s box held back', /class="kwtc-splash is-\$\{won \? 'won' : 'lost'\}" aria-hidden="true"><span>\$\{won \? 'Victory' : 'Defeat'\}<\/span>/.test(J)
     && /box\.classList\.toggle\('is-splash', !quiet\);/.test(J) && /\.kwtc-end\.is-splash \.kwtc-end-box \{ opacity: 0;[^}]*pointer-events: none; \}/.test(CSS) && /@keyframes kwtc-splash \{/.test(CSS) && /const SPLASH_MS = 1900;/.test(J));
   check('14b. then the party, one to a row: a face from the villager sheet, the name, the class', /function heroRows\(st, won\)/.test(J) && /<ul class="kwtc-roster">\$\{heroRows\(st, won\)\}<\/ul>/.test(J) && /class="kwtc-hero-face"/.test(J)
-    && /KV\.spriteFor\(KV\.meta, \(S\.setup && S\.setup\.species\) \|\| 'Mice', 'idle', 'sw'\)/.test(J) && /\.kwtc-hero-face\.has-art canvas \{ display: block; \}/.test(CSS));
+    && /KV\.spriteFor\(KV\.meta, species \|\| \(S\.setup && S\.setup\.species\) \|\| 'Mice', 'idle', 'sw'\)/.test(J) && /\.kwtc-hero-face\.has-art canvas \{ display: block; \}/.test(CSS));
   check('14c. won: each bar grows from where the citizen was to where they are while the number beside it counts down', /function growXp\(li, r, delay\)/.test(J) && /show\(from \+ \(to - from\) \* e\); gain\.textContent = '\+' \+ Math\.max\(0, Math\.round\(total \* \(1 - e\)\)\);/.test(J)
     && /fill\.style\.width = pct\.toFixed\(1\) \+ '%';/.test(J) && /const ms = Math\.max\(900, Math\.min\(2400, 700 \+ total \* 4\)\);/.test(J));
   check('14d. the bar follows the careers\' own levels, and a level gained is said once for each', /const lvlOf = xp => \{ const KM = global\.KWCareerMath; return KM && KM\.levelProgress \? KM\.levelProgress\(xp\) : null; \};/.test(J)
@@ -394,7 +394,7 @@ console.log('14. After the battle: the word, the party, experience and injuries'
     && /\.kwtc-roll\.is-good \.kwtc-roll-word \{ color: var\(--kw-good\); \}/.test(CSS) && /\.kwtc-roll\.is-bad \.kwtc-roll-word \{ color: var\(--kw-bad\); \}/.test(CSS));
   check('14i. with reduced motion there is no splash, the bars are simply full, and the rolls are simply shown', /const quiet = still\(\), epoch = S\.epoch;/.test(J) && /if \(still\(\) \|\| total <= 0\) return settle\(\);/.test(J) && /if \(!still\(\)\) \{\s*for \(let i = 0, spins/.test(J)
     && /\.kwtc-splash span, \.kwtc-up, \.kwtc-learned, \.kwtc-hero\.is-up \{ animation: none; \}/.test(CSS));
-  check('14j. once the battle is over the panel of abilities goes, so the box has the whole height (a phone)', /S\.el\.classList\.add\('is-over'\);/.test(J) && /\.kwtc\.is-over \.kwtc-panel, \.kwtc\.is-over \.kwtc-turnview, \.kwtc\.is-over \.kwtc-ask \{ display: none; \}/.test(CSS));
+  check('14j. once the battle is over the panel of abilities goes, so the box has the whole height (a phone)', /S\.el\.classList\.add\('is-over'\);/.test(J) && /\.kwtc\.is-over \.kwtc-panel, \.kwtc\.is-over \.kwtc-turnview, \.kwtc\.is-over \.kwtc-ask, \.kwtc\.is-over \.kwtc-who \{ display: none; \}/.test(CSS));
   check('14k. a memorial waits for the battle to close: it must not cover the end, or tell of a death before its roll is shown', /function whenClosed\(fn\) \{ if \(S\.open \|\| S\.el\) LATER\.push\(fn\); else fn\(\); \}/.test(J)
     && /if \(!quiet\) for \(const fn of LATER\.splice\(0\)\)/.test(J) && /T\.whenClosed\(\(\) => openMemorial\(ids\[0\]\)\)/.test(L));
   const man = JSON.parse(read('assets/tactics/manifest.json'));
@@ -597,7 +597,7 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
     const gearLine = new Function('esc', src + '; return gearLine;')(x => String(x).replace(/</g, '&lt;'));
     check('18A. in battle a citizen\'s card names what they hold; the words for what it does are in its title and in the tapped list', /🪄 Oak Staff/.test(gearLine({ gear: { weapon: { name: 'Oak Staff', icon: '🪄', says: 'Wild and Hearth magic is a fifth stronger.' }, shield: { name: 'Buckler', icon: '🛡️', says: 'Arms blocks are 3 stronger.' } } }))
       && /title="Wild and Hearth magic is a fifth stronger\."/.test(gearLine({ gear: { weapon: { name: 'Oak Staff', icon: '🪄', says: 'Wild and Hearth magic is a fifth stronger.' } } })) && gearLine({}) === '' && gearLine({ gear: { armour: { name: 'Mail' } } }) === ''
-      && /\$\{gearLine\(u\)\}<\/div>`;/.test(J) && /class="kwtc-kit-a is-gear"/.test(J));
+      && /\$\{gearLine\(u\)\}<\/div><\/div>`;/.test(J) && /class="kwtc-kit-a is-gear"/.test(J));
     check('18B. a dagger\'s blow from behind is forecast at its own worth', /from behind \(\+\$\{Math\.round\(\(\(a\.back \|\| 1\.5\) - 1\) \* 100\)\}%\)/.test(J));
     const EN = read('js/tactics-engine.js');
     check('18C. the rules: an ability may carry its own worth for a blow from behind, else half as much again', /d \*= side === 'back' \? \(a\.back \|\| RULES\.BACK\) : side === 'side' \? RULES\.FLANK : 1;/.test(EN));
@@ -661,7 +661,7 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
       && /Oak Staff<\/span> · <span class="kwtc-passive"/.test(gl({ gear: { weapon: { name: 'Oak Staff', icon: '🪄', says: 'x' } }, passive_info: { name: 'Focus', icon: '🔆', says: 'y' } })) && gl({}) === '' && /Passive: \$\{esc\(look\.passive_info\.says/.test(J));
     const EN2 = read('js/tactics-engine.js');
     check('18T. the rules: Brace takes a third off the first hit of a round; Counter strikes back once a round at half strength and never fells; both are ready again at the unit\'s turn', /BRACE: 2 \/ 3, COUNTER: 0\.5/.test(EN2)
-      && /const braced = t\.passive === 'brace' && !t\.braced;/.test(EN2) && /\(\(t\.passive === 'counter' && !t\.countered\) \|\| t\.riposte\) && foeOf\(u, t\) && Math\.abs\(u\.x - t\.x\) \+ Math\.abs\(u\.y - t\.y\) === 1/.test(EN2)
+      && /const braced = t\.passive === 'brace' && !t\.braced;/.test(EN2) && /\(\(t\.passive === 'counter' && !t\.countered\) \|\| t\.riposte\) && isBlow\(a\) && foeOf\(u, t\) && Math\.abs\(u\.x - t\.x\) \+ Math\.abs\(u\.y - t\.y\) === 1/.test(EN2)
       && /n = Math\.min\(c\.dmg, u\.hp - 1\)/.test(EN2) && /if \(u\.braced\) u\.braced = false;\n\s+if \(u\.countered\) u\.countered = false;/.test(EN2));
     check('18U. a counter and a braced hit are shown on the board', /ev\.type === 'counter'\) \{[^}]*float\(v, 'Counter!'/.test(J) && /if \(ev\.braced\) float\(v, 'Braced'/.test(J));
     check('18V. Dev Tools can finish every lesson being studied', /data-kwt-dev="study">📖 Finish studies now</.test(J) && /apiFetch\('\/api\/tactics\/admin\/study\/finish', \{ method: 'POST' \}\)/.test(J));
@@ -813,7 +813,34 @@ console.log('21. Fields by land, walking in several goes, shots from above, and 
   check('21l. a forecast says how much a shot gains from above, and when a trick halves it or the foe will rise', /from above \(\+\$\{l\.above \|\| 15\}%\)/.test(J) && /from below her \(half\)/.test(J) && /on the shell \(half\)/.test(J) && /falls, and rises again/.test(J));
   check('21m. the tricks are shown as they happen: rising, a boulder that stays, a citizen dragged', /ev\.type === 'rise'/.test(J) && /ev\.type === 'rubble'/.test(J) && /if \(ev\.pull\) \{ float\(v, 'Dragged!'/.test(J) && /else if \(k === 'pull'\) bits\.push\('drags them to it'\); else if \(k === 'rubble'\) bits\.push\('leaves a rock'\);/.test(J));
   check('21n. in the dark the hint says why an ability reaches less, and a lantern\'s bearer is marked as a light', /It is dark: \$\{st\.dark\} tiles at most/.test(J) && /🏮 Light<\/span>/.test(J));
-  check('21o. the field is the size the battle was stored with, and its lair', /w: setup\.w, h: setup\.h, lair: setup\.lair, place: setup\.place/.test(J));
+  check('21o. the field is the size the battle was stored with, and its lair', /w: setup\.w, h: setup\.h, lair: setup\.lair, place: setup\.place, pool: setup\.pool,/.test(J));
+}
+
+console.log('22. Counter answers only a blow; the turn card and the forecast card; dragging the party into place');
+{
+  const J = read('js/tactics.js'), CSS = read('css/tactics.css');
+  // The rules.
+  const counter = (ability, facing) => { const st = battle([man('a', { agility: 90, abilities: [ability] })], [man('x', { agility: 1, riposte: 0.5, maxHp: 500 })]); put(st, 'a', 3, 4); put(st, 'x', 3, 3, facing || 'n'); const ev = E.use(st, ability.key, 3, 3); return { ev, x: E.unit(st, 'x') }; };
+  const blow = counter(strike()), shot = counter(strike({ key: 'shoot', min: 1, max: 4 })), spell = counter(strike({ key: 'spark', school: 'wild' }));
+  check('22a. a blow in melee is answered; a shot loosed from the next tile and a spell are not', blow.ev.some(e => e.type === 'counter') && !shot.ev.some(e => e.type === 'counter') && !spell.ev.some(e => e.type === 'counter') && E.isBlow(strike()) && !E.isBlow(strike({ max: 3 })) && !E.isBlow(strike({ school: 'hearth' })));
+  check('22b. whoever answers turns to face the one who struck them, and stays that way', blow.x.face === 's' && blow.ev.some(e => e.type === 'face' && e.id === 'x' && e.face === 's') && shot.x.face === 'n');
+  // The screen: the card.
+  check('22c. the unit card is over the board (lower left), not in the panel, and slides in when the turn changes hands', /<div class="kwtc-who" aria-live="polite"><\/div><div class="kwtc-ask"><\/div>/.test(J) && !/<footer class="kwtc-panel"><div class="kwtc-who">/.test(J)
+    && /\.kwtc-who \{ position: absolute; left: var\(--kw-s-3\); bottom: var\(--kw-s-3\);/.test(CSS) && /if \(S\.shown !== shown\) \{ S\.shown = shown; who\.classList\.remove\('is-in'\); void who\.offsetWidth; who\.classList\.add\('is-in'\); \}/.test(J) && /@keyframes kwtc-card-in/.test(CSS));
+  check('22d. it has a face, the name, the class and level (a foe: its rank), health, and the steps left this turn', /function faceHtml\(u\)/.test(J) && /\$\{faceHtml\(u\)\}<div class="kwtc-card-body">/.test(J) && /' · Lv ' \+ u\.class_level/.test(J) && /RANKS\[u\.rank\] \|\| 'Creature'/.test(J)
+    && /class="kwtc-hp-l" aria-hidden="true">HP<\/span>/.test(J) && /👣 \$\{left\} of \$\{e\.moveOf\(u\)\} step/.test(J));
+  check('22e. a citizen\'s face is drawn from the villager sheet, a foe\'s is its picture where it has one, else its emoji', /root\.querySelectorAll\('\.kwtc-hero-face canvas'\)/.test(J) && /art \? `<img src="\$\{esc\(art\)\}" alt="" draggable="false">`/.test(J) && /function paint\(\) \{ paintTop\(\); paintPanel\(\); paintAsk\(\); drawFaces\(\); \}/.test(J));
+  // The forecast.
+  check('22f. what an action would do is a card over the lower right: a row for each it would touch, with the number and their health now and after', /\.kwtc-ask \{ position: absolute; right: var\(--kw-s-3\); bottom: var\(--kw-s-3\);/.test(CSS) && /class="kwtc-fore-row is-\$\{t\.side\}/.test(J)
+    && /<span class="kwtc-fore-num is-dmg">−\$\{l\.dmg\}<\/span>/.test(J) && /<span class="kwtc-fore-num is-heal">\+\$\{l\.heal\}<\/span>/.test(J) && /\$\{t\.hp\}\$\{after !== t\.hp \? ` → \$\{after\}` : ''\} \/ \$\{max\}/.test(J));
+  check('22g. the bar shows the stretch that would be lost or gained, and the reasons stay in words beneath', /<s style="left:\$\{pct\(lo\)\}%;width:\$\{pct\(hi\) - pct\(lo\)\}%"><\/s>/.test(J) && /class="kwtc-fore-why">\$\{bits\.join\(', '\)\}<\/div>/.test(J) && /\.kwtc-bar s \{/.test(CSS) && /\.kwtc-fore-row\.is-mend \.kwtc-bar s/.test(CSS));
+  check('22h. the view buttons moved to the top right, out of the forecast\'s way', /\.kwtc-turnview \{ position: absolute; right: var\(--kw-s-3\); top: var\(--kw-s-3\);/.test(CSS));
+  // Dragging.
+  check('22i. placing: a press on one of yours picks them up, and they follow the pointer tile by tile; the board does not slide', /if \(mine\) P\.unit = \{ id: mine\.id, moved: false \};/.test(J) && /placeDragTo\(P\.unit\.id, g\);/.test(J) && /function placeDragTo\(id, tile\)/.test(J) && /const ok = tile && e\.zone\(st\)\.some\(z => z\.x === tile\.x && z\.y === tile\.y\);/.test(J));
+  check('22j. let go on a tile of the party\'s rows they stand there (changing places with a friend already there); anywhere else they go back', /function placeDrop\(id\)/.test(J) && /if \(other\) \{ other\.x = u\.x; other\.y = u\.y;/.test(J) && /if \(ev\.type !== 'pointerup'\) S\.dragAt = null; placeDrop\(id\); return;/.test(J) && /if \(S\.dragAt\) add\(S\.dragAt\.x, S\.dragAt\.y, TINT\.path\);/.test(J));
+  check('22k. tapping still works, and the hint says both ways', /Drag one of yours to a blue tile, or tap them and then the tile\./.test(J) && /function placeTap\(x, y\)/.test(J));
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  check('22l. the stylesheet still uses tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*-?\d|!important/.test(bare));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

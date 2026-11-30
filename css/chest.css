@@ -1,0 +1,183 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Opening a chest (js/chest.js; docs/DUNGEONS.md §20.3). Tokens only.
+
+   The screen moves through five states, set as a class on .kwch:
+     is-waiting    the chest rocks and hops, waiting to be tapped
+     is-opening    it squashes, the lid flies back, light pours out
+     is-spinning   a reel of shadowed pieces runs in the light
+     is-settling   the last shadow holds
+     is-revealed   it takes its colour: rays, sparks, rings, by how rare it is
+   Until is-revealed nothing on the screen says how rare the piece is: the
+   colour (--kwch-c) is plain gold till then.
+   ════════════════════════════════════════════════════════════════════════ */
+.kwch-host { position: fixed; inset: 0; z-index: var(--z-confirm); }
+.kwch {
+  --kwch-c: var(--kw-gold); --kwch-cell: 96px; --kwch-w: 200px; --kwch-band: var(--kw-gold-dim); --kwch-rays: 0;
+  position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden;
+  background: var(--kw-veil); color: var(--kw-cream); font-family: var(--kw-font-body);
+  animation: kwch-in .25s ease-out both;
+}
+.kwch:focus { outline: none; }
+.kwch.is-leaving { opacity: 0; transition: opacity .2s ease; }
+.kwch.is-revealed.kwch-common    { --kwch-c: var(--kw-rarity-common);    --kwch-rays: 0; }
+.kwch.is-revealed.kwch-uncommon  { --kwch-c: var(--kw-rarity-uncommon);  --kwch-rays: .28; }
+.kwch.is-revealed.kwch-rare      { --kwch-c: var(--kw-rarity-rare);      --kwch-rays: .5; }
+.kwch.is-revealed.kwch-epic      { --kwch-c: var(--kw-rarity-epic);      --kwch-rays: .75; }
+.kwch.is-revealed.kwch-legendary { --kwch-c: var(--kw-rarity-legendary); --kwch-rays: 1; }
+.kwch.is-iron   { --kwch-band: var(--kw-chest-iron); }
+.kwch.is-gilded { --kwch-band: var(--kw-gold); }
+
+.kwch-stage { position: relative; width: min(440px, 94vw); display: flex; flex-direction: column; align-items: center; gap: var(--kw-s-2); padding: var(--kw-s-4) 0; }
+.kwch-head { text-align: center; position: relative; }
+.kwch-title { margin: 0; font-family: var(--kw-font-title); font-size: var(--kw-fs-5); color: var(--kw-gold); }
+.kwch-where { margin: 0; color: var(--kw-muted); font-size: var(--kw-fs-2); }
+.kwch-skip {
+  position: absolute; top: var(--kw-s-4); right: var(--kw-s-4); min-height: var(--kw-touch); padding: 0 var(--kw-s-3);
+  background: none; border: 1px solid var(--kw-line); border-radius: var(--kw-radius); color: var(--kw-muted); font-family: var(--kw-font-body); font-size: var(--kw-fs-2); cursor: pointer;
+}
+.kwch-skip:hover { color: var(--kw-cream); border-color: var(--kw-line-2); }
+.kwch-skip:focus-visible, .kwch-chest:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 4px; }
+
+/* ── The reel: a window on a strip of pieces, each a shadow until the last one stops ── */
+.kwch-reel {
+  position: relative; width: 150px; height: 230px; overflow: hidden; opacity: 0; transition: opacity .3s ease;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 32%, black 68%, transparent); mask-image: linear-gradient(to bottom, transparent, black 32%, black 68%, transparent);
+}
+.kwch.is-spinning .kwch-reel, .kwch.is-settling .kwch-reel, .kwch.is-revealed .kwch-reel { opacity: 1; }
+.kwch.is-revealed .kwch-reel { -webkit-mask-image: none; mask-image: none; overflow: visible; }
+.kwch-strip { display: flex; flex-direction: column; padding-top: 67px; will-change: transform; }
+.kwch-piece {
+  flex: 0 0 var(--kwch-cell); height: var(--kwch-cell); display: grid; place-items: center; font-size: 62px; line-height: 1;
+  filter: brightness(0) drop-shadow(0 0 5px var(--kw-gold-dim));
+}
+.kwch.is-spinning .kwch-piece { filter: brightness(0) blur(.6px) drop-shadow(0 0 5px var(--kw-gold-dim)); }
+.kwch.is-settling .kwch-piece.is-won { animation: kwch-hold .35s ease-in-out both; }
+.kwch.is-revealed .kwch-piece { visibility: hidden; }
+.kwch.is-revealed .kwch-piece.is-won {
+  visibility: visible; filter: drop-shadow(0 0 14px var(--kwch-c)) drop-shadow(0 0 30px color-mix(in srgb, var(--kwch-c) 60%, transparent));
+  animation: kwch-pop .55s cubic-bezier(.2, 1.6, .4, 1) both, kwch-float 2.6s .55s ease-in-out infinite;
+}
+
+/* ── What was won: its name in its colour ── */
+.kwch-won { min-height: 58px; position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--kw-s-1); text-align: center; opacity: 0; transform: translateY(8px); }
+.kwch.is-revealed .kwch-won { opacity: 1; transform: none; transition: opacity .35s .15s ease, transform .35s .15s ease; }
+.kwch-won-name { font-family: var(--kw-font-title); font-size: var(--kw-fs-5); color: var(--kwch-c); text-shadow: 0 0 18px color-mix(in srgb, var(--kwch-c) 50%, transparent); }
+.kwch-won-rarity {
+  font-style: normal; font-size: var(--kw-fs-1); letter-spacing: .14em; text-transform: uppercase; color: var(--kwch-c);
+  padding: 1px var(--kw-s-3); border: 1px solid var(--kwch-c); border-radius: var(--kw-radius); background: color-mix(in srgb, var(--kwch-c) 14%, transparent);
+}
+
+/* ── The light out of the chest, the rays behind it, the rings and the sparks ── */
+.kwch-beam {
+  position: absolute; left: 50%; bottom: 150px; width: 300px; height: 380px; transform: translateX(-50%) scaleY(0); transform-origin: 50% 100%; pointer-events: none; opacity: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--kwch-c) 62%, transparent), color-mix(in srgb, var(--kwch-c) 16%, transparent) 60%, transparent);
+  clip-path: polygon(36% 100%, 64% 100%, 100% 0, 0 0); transition: transform .45s cubic-bezier(.2, 1.3, .4, 1), opacity .3s ease;
+}
+.kwch.is-opening .kwch-beam, .kwch.is-spinning .kwch-beam, .kwch.is-settling .kwch-beam, .kwch.is-revealed .kwch-beam { transform: translateX(-50%) scaleY(1); opacity: 1; }
+.kwch.is-spinning .kwch-beam { animation: kwch-flicker .5s ease-in-out infinite alternate; }
+.kwch-rays {
+  position: absolute; left: 50%; top: 42%; width: 900px; height: 900px; margin: -450px 0 0 -450px; pointer-events: none; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--kwch-c) 42%, transparent) 0deg 7deg, transparent 7deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, black 8%, transparent 62%); mask-image: radial-gradient(circle, black 8%, transparent 62%);
+}
+.kwch.is-revealed .kwch-rays { opacity: var(--kwch-rays); transition: opacity .5s ease; animation: kwch-turn 22s linear infinite; }
+.kwch.is-revealed.kwch-legendary .kwch-rays { animation-duration: 12s; }
+.kwch-rings { position: absolute; left: 50%; top: 42%; width: 0; height: 0; pointer-events: none; }
+.kwch-rings i { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--kwch-c); opacity: 0; }
+.kwch.is-revealed.kwch-rare .kwch-rings i:nth-child(1),
+.kwch.is-revealed.kwch-epic .kwch-rings i:nth-child(-n+2),
+.kwch.is-revealed.kwch-legendary .kwch-rings i { animation: kwch-ring 1.1s ease-out both; }
+.kwch-rings i:nth-child(2) { animation-delay: .22s; }
+.kwch-rings i:nth-child(3) { animation-delay: .44s; }
+.kwch.is-revealed.kwch-legendary .kwch-rings i { animation-iteration-count: 2; }
+.kwch-sparks { position: absolute; left: 50%; top: 42%; width: 0; height: 0; pointer-events: none; }
+.kwch-sparks i {
+  position: absolute; left: 0; top: 0; width: var(--sz); height: var(--sz); margin: calc(var(--sz) / -2); border-radius: 50%; background: var(--kwch-c);
+  box-shadow: 0 0 8px var(--kwch-c); opacity: 0; animation: kwch-spark .95s var(--d) cubic-bezier(.1, .7, .3, 1) both;
+}
+.kwch-sparks i:nth-child(3n) { background: var(--kw-cream); }
+.kwch-flash { position: absolute; inset: 0; background: var(--kw-cream); opacity: 0; pointer-events: none; }
+.kwch.is-revealed.kwch-epic .kwch-flash, .kwch.is-revealed.kwch-legendary .kwch-flash { animation: kwch-flash .6s ease-out both; }
+.kwch.is-quake .kwch-stage { animation: kwch-quake .55s linear both; }
+
+/* ── The chest: a lid, a body with two bands, a lock ──
+   While it waits it sits large in the middle of the screen; opened, it settles lower to leave the light room. */
+.kwch-seat { display: flex; flex-direction: column; align-items: center; gap: var(--kw-s-3); transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.3, 1.3, .5, 1); }
+.kwch.is-waiting .kwch-seat { transform: translateY(-130px) scale(1.3); }
+.kwch-chest {
+  position: relative; width: var(--kwch-w); height: calc(var(--kwch-w) * .8); margin-top: var(--kw-s-3); padding: 0; background: none; border: 0; cursor: pointer;
+  transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent;
+}
+.kwch-chest::after {   /* its shadow on the floor */
+  content: ''; position: absolute; left: 6%; right: 6%; bottom: -10px; height: 16px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--kw-ink) 90%, transparent), transparent); z-index: -1;
+}
+.kwch-body {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 56%; border-radius: 6px 6px 14px 14px; border: 4px solid var(--kwch-band);
+  background: linear-gradient(to bottom, var(--kw-chest-wood), var(--kw-chest-wood-dark)); box-shadow: inset 0 -10px 16px color-mix(in srgb, var(--kw-ink) 45%, transparent);
+}
+.kwch-body i, .kwch-lid i { position: absolute; top: -4px; bottom: -4px; width: 9%; background: var(--kwch-band); }
+.kwch-body i:nth-child(1) { left: 14%; }
+.kwch-body i:nth-child(2) { right: 14%; }
+.kwch-lid {
+  position: absolute; left: -2%; right: -2%; top: 4%; height: 46%; border: 4px solid var(--kwch-band); border-radius: 60px 60px 8px 8px / 52px 52px 8px 8px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--kw-chest-wood) 80%, var(--kw-cream)), var(--kw-chest-wood)); transform-origin: 50% 100%;
+  transition: transform .4s cubic-bezier(.3, 1.6, .5, 1);
+}
+.kwch-lid i { left: 14%; box-shadow: calc(var(--kwch-w) * .66) 0 0 var(--kwch-band); border-radius: 30px 30px 0 0; }
+.kwch-lock {
+  position: absolute; left: 50%; top: 42%; width: 13%; height: 20%; margin-left: -6.5%; border-radius: 4px 4px 9px 9px; background: var(--kw-gold); border: 2px solid var(--kw-gold-deep);
+  background-image: radial-gradient(circle at 50% 42%, var(--kw-ink) 0 18%, transparent 19%); transition: transform .5s ease-in, opacity .5s ease-in;
+}
+.kwch.is-gilded .kwch-body, .kwch.is-gilded .kwch-lid { box-shadow: inset 0 0 0 2px var(--kw-gold-deep), 0 0 22px color-mix(in srgb, var(--kw-gold) 35%, transparent); }
+.kwch.is-iron .kwch-lock { background-color: var(--kw-chest-iron); border-color: var(--kw-muted); }
+/* Waiting: it rocks from side to side and hops, as if something inside wants out. */
+.kwch.is-waiting .kwch-chest { animation: kwch-rock 1.9s ease-in-out infinite; }
+.kwch.is-waiting .kwch-chest:hover { animation-duration: 1.1s; }
+/* Opening: a squash, then the lid flies back on its hinge and the lock drops off. */
+.kwch.is-opening .kwch-chest { animation: kwch-squash .5s ease-out both; }
+.kwch.is-opening .kwch-lid, .kwch.is-spinning .kwch-lid, .kwch.is-settling .kwch-lid, .kwch.is-revealed .kwch-lid { transform: perspective(420px) rotateX(-74deg); }
+.kwch.is-opening .kwch-lock, .kwch.is-spinning .kwch-lock, .kwch.is-settling .kwch-lock, .kwch.is-revealed .kwch-lock { transform: translateY(120%) rotate(40deg); opacity: 0; }
+.kwch.is-opening .kwch-body, .kwch.is-spinning .kwch-body, .kwch.is-settling .kwch-body, .kwch.is-revealed .kwch-body {
+  box-shadow: inset 0 14px 22px color-mix(in srgb, var(--kwch-c) 75%, transparent), 0 -8px 30px color-mix(in srgb, var(--kwch-c) 45%, transparent);
+}
+.kwch.is-spinning .kwch-chest { animation: kwch-hum .18s linear infinite; }
+
+.kwch-hint { margin: 0; color: var(--kw-muted); font-size: var(--kw-fs-3); animation: kwch-breathe 1.6s ease-in-out infinite; }
+.kwch:not(.is-waiting) .kwch-hint { visibility: hidden; animation: none; }
+.kwch-foot { min-height: 48px; display: grid; place-items: center; }
+.kwch-take { visibility: hidden; opacity: 0; min-width: 160px; }
+.kwch.is-revealed .kwch-take { visibility: visible; opacity: 1; transition: opacity .3s .5s ease; }
+
+@keyframes kwch-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kwch-rock {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  8% { transform: rotate(-6deg); } 16% { transform: rotate(6deg); } 24% { transform: rotate(-5deg); } 32% { transform: rotate(5deg); } 40% { transform: rotate(0); }
+  52% { transform: translateY(-22px) scale(.97, 1.04); } 62% { transform: translateY(0) scale(1.06, .93); } 70% { transform: translateY(-8px); } 78% { transform: translateY(0); }
+}
+@keyframes kwch-squash { 0% { transform: scale(1); } 30% { transform: scale(1.14, .8); } 60% { transform: scale(.94, 1.1); } 100% { transform: scale(1); } }
+@keyframes kwch-hum { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1.5px); } 75% { transform: translateX(1.5px); } }
+@keyframes kwch-flicker { from { opacity: .75; } to { opacity: 1; } }
+@keyframes kwch-hold { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes kwch-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.5); } 100% { transform: scale(1.25); } }
+@keyframes kwch-float { 0%, 100% { transform: scale(1.25) translateY(0); } 50% { transform: scale(1.25) translateY(-6px); } }
+@keyframes kwch-turn { to { transform: rotate(360deg); } }
+@keyframes kwch-ring { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(5.5); opacity: 0; } }
+@keyframes kwch-spark { 0% { transform: rotate(var(--a)) translateX(10px) scale(1); opacity: 1; } 100% { transform: rotate(var(--a)) translateX(var(--far)) scale(.2); opacity: 0; } }
+@keyframes kwch-flash { 0% { opacity: 0; } 12% { opacity: .75; } 100% { opacity: 0; } }
+@keyframes kwch-quake { 0%, 100% { transform: translate(0); } 15% { transform: translate(-7px, 3px); } 30% { transform: translate(6px, -4px); } 45% { transform: translate(-5px, -2px); } 60% { transform: translate(4px, 3px); } 80% { transform: translate(-2px, 1px); } }
+@keyframes kwch-breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+@media (max-width: 640px), (max-height: 720px) {
+  .kwch { --kwch-w: 160px; }
+  .kwch-reel { height: 200px; }
+  .kwch-strip { padding-top: 52px; }
+  .kwch-beam { bottom: 130px; height: 320px; width: 250px; }
+  .kwch.is-waiting .kwch-seat { transform: translateY(-110px) scale(1.25); }
+}
+/* For those who ask for stillness: no rocking, no reel, no sparks. The chest is open and says what it held. */
+@media (prefers-reduced-motion: reduce) {
+  .kwch, .kwch *, .kwch *::after { animation: none; transition: none; }
+  .kwch.is-revealed .kwch-piece.is-won { transform: scale(1.25); }
+  .kwch.is-waiting .kwch-seat { transform: none; }
+}

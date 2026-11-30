@@ -694,6 +694,14 @@ function renderQuestBoard(loadingHtml) {
       + (partyBusy ? '<span class="qb-mode-tag qb-mode-tag-active">' + partyBusy + ' active</span>' : '')
       + (partyReady ? '<span class="qb-mode-tag qb-mode-tag-ready">⚡ ' + partyReady + ' ready</span>' : '')
       + '</div></button>'
+      // Dungeons from the tavern's board: contracts, The Lantern Road and a rumour (js/dungeons.js questsOpen).
+      + (window.KWDungeon && KWDungeon.questsOpen && KWDungeon.on()
+        ? '<button class="qb-mode-btn qb-mode-btn-party qb-mode-btn-dungeon" onclick="closeNoticeboard();KWDungeon.questsOpen()">'
+          + '<div class="qb-mode-emoji">💀</div>'
+          + '<div class="qb-mode-title">Dungeons</div>'
+          + '<div class="qb-mode-desc">Contracts, The Lantern Road and tavern rumours.</div>'
+          + '<div class="qb-mode-tags"><span class="qb-mode-tag">Played by hand</span><span class="qb-mode-tag">Up to 4 Citizens</span><span class="qb-mode-tag qb-mode-tag-reward">Paid on a clear</span></div></button>'
+        : '')
       + '</div>';
     return;
   }
