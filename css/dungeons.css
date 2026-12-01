@@ -385,7 +385,15 @@ button.kwdg-omen-c:focus-visible .kwdg-omen-back { outline: 2px solid var(--kw-f
 .kwdg-walk-line { font-size: var(--kw-fs-4); }
 .kwdg-walk .kwdg-clock { font-size: var(--kw-fs-5); }
 .kwdg-road .kwdg-party { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (prefers-reduced-motion: reduce) { .kwdg-road-walker { animation: none; transition: none; } .kwdg-road-done { transition: none; } }
+/* Stopped at a meeting, half way home: the party stands still, and the meeting's icon marks the place. */
+.kwdg-roadway.is-stopped .kwdg-road-walker { animation: none; }
+.kwdg-road-met { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -175%); width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--kw-ink); border: 2px solid var(--kw-warn); font-size: var(--kw-fs-4); animation: kwdg-met 1.4s ease-in-out infinite; }
+@keyframes kwdg-met { 0%, 100% { box-shadow: 0 0 0 var(--kw-warn); } 50% { box-shadow: 0 0 12px var(--kw-warn); } }
+.kwdg-walk.is-stopped { border-color: var(--kw-warn); }
+.kwdg-meet-load { color: var(--kw-cream); font-size: var(--kw-fs-2); }
+.kwdg-meet .kwdg-party { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.kwdg-met { border-color: var(--kw-gold-dim); }
+@media (prefers-reduced-motion: reduce) { .kwdg-road-walker { animation: none; transition: none; } .kwdg-road-done { transition: none; } .kwdg-road-met { animation: none; } }
 
 @media (max-width: 640px) {
   .kwdg-contracts { grid-template-columns: minmax(0, 1fr); }

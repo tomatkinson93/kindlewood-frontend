@@ -1350,7 +1350,7 @@
     const found = S.el.querySelector('.kwtc-found'), dn = b.dungeon;
     if (found && dn) {
       const f = dn.found, bits = f ? [f.wealth ? `${f.wealth} wealth` : ''].concat((f.items || []).map(i => `${i.qty} × ${i.name || i.item}`)).filter(Boolean) : [];
-      found.textContent = (bits.length ? `Found: ${bits.join(', ')}. ` : '') + (f && f.chest ? `${f.chest.icon} ${f.chest.name}, still shut. ` : '') + ((f && f.gained) || []).map(g => `Gained: ${g} `).join('') + (dn.ended ? (dn.run && dn.run.status === 'cleared' ? 'The dungeon is cleared!' : '') : 'The way on is open.');
+      found.textContent = (bits.length ? `Found: ${bits.join(', ')}. ` : '') + (f && f.chest ? `${f.chest.icon} ${f.chest.name}, still shut. ` : '') + ((f && f.gained) || []).map(g => `Gained: ${g} `).join('') + (dn.road ? `On the road home: ${dn.road.text || ''}${(dn.road.lines || []).length ? ` (${dn.road.lines.join(', ')})` : ''} They walk on.` : dn.ended ? (dn.run && dn.run.status === 'cleared' ? 'The dungeon is cleared!' : '') : 'The way on is open.');
     }
     // A quest's fight: what it paid and what the foes carried, and that the quest goes on.
     const qd = b.quest;
@@ -1599,9 +1599,9 @@
       + `<div class="kw-box kwtc-end-box" role="group" aria-label="${won ? 'Victory' : 'Defeat'}"><div class="kw-box-title">${won ? '🏆 Victory' : '💀 Defeat'}</div>`
       + `<p class="kwtc-end-sum">${st.round} round${st.round === 1 ? '' : 's'} · ${st.stats.turns} of your turns · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</p>`
       + `<ul class="kwtc-roster">${heroRows(st, won)}</ul>`
-      + `<p class="kwtc-end-note kw-note" role="status">${won ? '' : inDungeon ? 'The dungeon run is over.' : inQuest ? 'The party is driven off, and the quest has failed.' : 'A practice field: nobody is hurt and nothing is lost.'}</p>`
+      + `<p class="kwtc-end-note kw-note" role="status">${won ? '' : inDungeon && S.setup.road ? 'Beaten on the road: the party walks on with what that leaves it.' : inDungeon ? 'The dungeon run is over.' : inQuest ? 'The party is driven off, and the quest has failed.' : 'A practice field: nobody is hurt and nothing is lost.'}</p>`
       // Who is down comes along: a rest stands them up, and so does a heal in the next fight.
-      + (inDungeon && won && left.length < all ? `<p class="kwtc-fallen">${esc(st.units.filter(u => u.side === 'player' && u.down).map(u => u.name).join(' and '))} ${all - left.length === 1 ? 'is' : 'are'} down, and will be carried on. A rest stands them up; so does healing them in the next fight.</p>` : '')
+      + (inDungeon && !S.setup.road && won && left.length < all ? `<p class="kwtc-fallen">${esc(st.units.filter(u => u.side === 'player' && u.down).map(u => u.name).join(' and '))} ${all - left.length === 1 ? 'is' : 'are'} down, and will be carried on. A rest stands them up; so does healing them in the next fight.</p>` : '')
       + (inDungeon || inQuest ? `<p class="kwtc-found" role="status"></p>` : '')
       + `<p class="kwtc-saved kw-note" role="status"></p>`
       // A dungeon's battle is not fought again from here: the only way on is back to the dungeon.
@@ -1609,7 +1609,7 @@
         // A quest's battle is fought once: the way on is back to the town.
         ? `<button type="button" class="kw-btn primary" data-kwt="close">Back to the town</button>`
         : inDungeon
-        ? `<button type="button" class="kw-btn primary" data-kwt="close">${won ? 'Back to the dungeon' : 'See how it ended'}</button>`
+        ? `<button type="button" class="kw-btn primary" data-kwt="close">${S.setup.road ? 'Back to the road' : won ? 'Back to the dungeon' : 'See how it ended'}</button>`
         : `<button type="button" class="kw-btn primary" data-kwt="again">Same battle again</button><button type="button" class="kw-btn" data-kwt="new">A new field</button><button type="button" class="kw-btn quiet" data-kwt="close">Leave</button>`)
       + `</div></div>`;
     box.hidden = false;

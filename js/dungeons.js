@@ -36,7 +36,9 @@
   const doc = global.document;
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const toast = (m, t) => { if (typeof global.showToastNotification === 'function') global.showToastNotification(m, t || 'default'); };
-  const S = { on: false, run: null, last: null, busy: false, win: null, talk: null };
+  const S = { on: false, run: null, last: null, road: null, busy: false, win: null, talk: null };
+  // Which run the window shows: a party stopped on the road home, waiting for an answer, comes before anything else.
+  const shownRun = () => (S.road && S.road.meeting ? S.road : (S.run || S.last));
   const LANES = 3;
 
   // ── Words (pure) ────────────────────────────────────────────────────────
@@ -61,6 +63,7 @@
     if (!run) return '';
     const d = run.dungeon;
     if (run.status === 'travelling') return `${d.tier_name} · On the road`;
+    if (run.meeting) return `${d.tier_name} · Stopped on the road home`;
     return `${d.tier_name}${d.floors > 1 ? ` · Floor ${run.floor + 1} of ${d.floors}` : ''}${d.test ? ' · Test dungeon' : ''}${questTag(d.quest)}`;
   }
   // A dungeon from the tavern's board: what it is, in a few words, and what a clear pays.
@@ -359,6 +362,35 @@
       + (q.honour ? `<p class="kwdg-honour">From this day the town's chronicle calls them <b>${esc(q.honour)}</b>.</p>` : '')
       + `</div>`;
   }
+  // ── Something met on the road home (the server's lib/dungeon_road.js; docs/DUNGEONS.md §24) ──
+  // The party has stopped half way home and waits to be told what to do: the meeting, its choices with their odds
+  // (as an event room's), and what they are carrying. Or, where the choice was to fight, the way into the battle.
+  function meetHtml(run, now) {
+    const m = run.meeting || {}, fighting = m.state === 'fighting', safe = (m.options || []).find(o => o.safe);
+    return `<div class="kwdg kwdg-end kwdg-meet">`
+      + `<div class="kw-box kwdg-walk is-stopped"><div class="kw-box-title">🚶 On the road home</div>${roadHtml(run, true, now, m.icon || '❓')}`
+      + `<p class="kwdg-walk-line">The party has stopped. <b>They are waiting for you.</b></p></div>`
+      + partyHtml(run.party)
+      + `<div class="kw-box kwdg-pending kwdg-ev kwdg-meeting"><div class="kw-box-title">${esc(m.icon || '❓')} ${esc(m.title || 'Something on the road')}</div><p class="kwdg-pitch">${esc(m.text || '')}</p>`
+      + `<p class="kwdg-meet-load"><b>They are carrying:</b> ${esc(lootLine(m.carrying, 'nothing'))}</p>`
+      + (fighting
+        ? `<p>It has come to a fight, and the fight is not over.</p><div class="kwdg-btns"><button type="button" class="kw-btn primary" data-action="meet-fight" data-battle="${esc(m.battle_id)}">⚔ To the fight</button></div>`
+        : (m.options || []).map(o => `<div class="kwdg-option kwdg-ev-opt${o.disabled ? ' is-off' : ''}"><button type="button" class="kw-btn primary" data-action="meet" data-option="${esc(o.key)}"${o.disabled ? ' disabled' : ''}>${esc(o.label)}</button>`
+            + (o.disabled ? `<span class="kwdg-ev-says">${esc(o.why || 'Not now.')}</span>` : oddsHtml(o)) + `</div>`).join(''))
+      + `<p class="kw-note">Nothing they carry reaches your stores until this is settled. A toll is taken from the wealth they carry, never more than half.${!fighting && safe ? ` Left for ${esc(m.idle_hours || 24)} hours, they will ${esc(safe.label[0].toLowerCase() + safe.label.slice(1))} and walk on.` : ''}</p></div>`
+      + `<div class="kwdg-btns"><button type="button" class="kw-btn" data-action="close">Close</button></div></div>`;
+  }
+  // What came of a meeting, on the run's last screen: the choice, the roll if there was one, the fight if it came to one, and what changed.
+  function metHtml(h, road) {
+    if (!h) return '';
+    const roll = h.kind === 'certain' || h.chance == null ? '' : `<p class="kwdg-roll ${h.won ? 'is-won' : 'is-lost'}">${h.who ? `${esc(h.who.name)} tried it` : 'The party took the chance'}: a ${esc(h.chance)}% chance. <b>${h.won ? 'It came off.' : 'It did not come off.'}</b></p>`;
+    const fight = h.fought ? `<p class="kwdg-roll ${h.won_fight ? 'is-won' : 'is-lost'}"><b>${h.won_fight ? 'They won the fight.' : 'They lost the fight.'}</b></p>` : '';
+    const inj = ((road && road.injuries) || []).map(i => `<li class="kwdg-inj kwdg-inj-${esc(i.severity || '')}">${esc(i.narrative || '')}</li>`).join('');
+    return `<div class="kw-box kwdg-happened kwdg-met" role="status"><div class="kw-box-title">🚶 On the road home: ${esc(h.icon || '')} ${esc(h.title)}</div>`
+      + `<p><b>${esc(h.label)}.</b> ${esc(h.text || '')}${h.after_text ? ' ' + esc(h.after_text) : ''}${h.idle ? ' <i>(Nobody answered, so they took the cautious way.)</i>' : ''}</p>${roll}${fight}`
+      + ((h.lines || []).length ? `<ul class="kwdg-lines">${h.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '')
+      + (inj ? `<ul class="kwdg-injs">${inj}</ul>` : '') + `</div>`;
+  }
   // How a finished run ended: what came home, what was lost, who was hurt.
   function endHtml(run, now) {
     const r = run.result || {}, e = ENDINGS[run.status] || ENDINGS.left;
@@ -377,6 +409,7 @@
       // The first town to clear a map dungeon takes a trophy from its boss (the server's lib/dungeon_trophies.js).
       + (r.trophy ? `<div class="kw-box kwdg-trophy"><div class="kw-box-title">🏆 First of any town to clear it</div><p><b>${esc(r.trophy.icon)} ${esc(r.trophy.title)}</b> now hangs in your trophy hall${r.trophy.wealth ? `, and the town is ${esc(r.trophy.wealth)} wealth richer` : ''}.</p><p class="kwdg-intro">${esc(r.trophy.words || '')}</p></div>` : '')
       + questEndHtml(r.quest)
+      + metHtml(run.met, r.road)
       + chestsHtml(run.chests)
       + walk
       + `<div class="kw-box"><div class="kw-box-title">${run.walking_home ? 'Carrying home' : 'Came home'}</div><p>${esc(lootLine(lootShown(r.kept, run.chests), 'Nothing'))}</p></div>`
@@ -410,8 +443,13 @@
   }
   // The road as a strip: home at one end, the door at the other, and the party walking between them (to the
   // door, or home again). The clock's tick moves them (tickClock).
-  function roadHtml(run, home, now) {
+  // `stopped`: the party stands half way, at a meeting (its icon marks the place), and the clock does not move them.
+  function roadHtml(run, home, now, stopped) {
     const from = home ? run.ended_at : run.started_at, to = home ? run.home_at : run.arrives_at, n = Math.max(1, Math.min(4, (run.party || []).length));
+    if (stopped) return `<div class="kwdg-roadway is-home is-stopped" style="--kwdg-go:50%" aria-hidden="true">`
+      + `<span class="kwdg-road-end"><b>🏠</b><i>Home</i></span>`
+      + `<span class="kwdg-road-line"><span class="kwdg-road-done"></span><span class="kwdg-road-met">${esc(stopped)}</span><span class="kwdg-road-walker">${faceHtml().repeat(n)}</span></span>`
+      + `<span class="kwdg-road-end"><b>💀</b><i>The door</i></span></div>`;
     return `<div class="kwdg-roadway${home ? ' is-home' : ''}" data-kwdg-road data-from="${esc(from)}" data-to="${esc(to)}" style="--kwdg-go:${goPct(from, to, now)}%" aria-hidden="true">`
       + `<span class="kwdg-road-end"><b>🏠</b><i>Home</i></span>`
       + `<span class="kwdg-road-line"><span class="kwdg-road-done"></span><span class="kwdg-road-walker">${faceHtml().repeat(n)}</span></span>`
@@ -430,9 +468,10 @@
       + `<div class="kwdg-btns"><button type="button" class="kw-btn" data-action="recall">↩ Call them back</button><button type="button" class="kw-btn primary" data-action="close">Close</button></div></div>`;
   }
   function bodyHtml() {
-    const run = S.run || S.last;
+    const run = shownRun();
     if (!S.on) return '<p class="kw-empty">Dungeons are not open yet.</p>';
     if (!run) return '<p class="kw-empty">No party of yours is in a dungeon.</p>';
+    if (run.meeting) return meetHtml(run);
     return run.status === 'travelling' ? travelHtml(run) : run.status === 'active' ? runHtml(run) : endHtml(run);
   }
 
@@ -442,6 +481,7 @@
   function take(d) {
     if (!d) return;
     if ('on' in d) S.on = !!d.on;
+    if ('road' in d) S.road = d.road || null;      // a party stopped on the road home, waiting for an answer
     if ('run' in d || 'last' in d) {
       const run = d.run || null, was = S.run, wasWalking = !!(S.last && S.last.walking_home);
       if (run && (run.status === 'active' || run.status === 'travelling')) { S.run = run; S.last = null; }
@@ -505,7 +545,7 @@
   // ── The window ──────────────────────────────────────────────────────────
   function paint() {
     if (!S.win) return;
-    const run = S.run || S.last;
+    const run = shownRun();
     // The party has reached the door, or the run has ended: the window is put up again at the size that suits.
     if (S.size !== sizeFor(run)) { const w = S.win; S.win = null; try { w.close(); } catch (e) { /* gone */ } openWin(); return; }
     try { if (run) S.win.setTitle(run.dungeon.name, subtitle(run)); S.win.refresh(); } catch (e) { /* closed */ }
@@ -537,6 +577,17 @@
       global.KWTactics.openById(p.battle_id).catch(e => { toast('⚠️ ' + e.message); open(); });
     },
     async choose(el) { await post('run/choose', { option: el.getAttribute('data-option') }); },
+    // The answer to what the party met on the road home. A choice to fight opens the battle.
+    async meet(el) {
+      const d = await post('run/meet', { option: el.getAttribute('data-option') });
+      if (d && d.board_battle_id) ACTIONS['meet-fight']({ getAttribute: () => String(d.board_battle_id) });
+      else if (d) afterEnd();
+    },
+    'meet-fight'(el) {
+      if (!global.KWTactics || !global.KWTactics.openById) return toast('⚠️ The battle screen is not loaded.');
+      if (S.win) { const w = S.win; S.win = null; try { w.close(); } catch (e) { /* gone */ } }
+      global.KWTactics.openById(Number(el.getAttribute('data-battle'))).catch(e => { toast('⚠️ ' + e.message); open(); });
+    },
     // The talk by the fire: open the chooser, pick two (the first speaks) and a topic, and let them talk.
     'talk-open'() { S.talk = { open: true, who: [], topic: null }; paint(); },
     'talk-close'() { S.talk = null; paint(); },
@@ -600,7 +651,7 @@
     return openWin();
   }
   function openWin() {
-    const run = S.run || S.last;
+    const run = shownRun();
     S.size = sizeFor(run);
     S.win = global.KWWindow.open({
       id: 'dungeon', title: run ? run.dungeon.name : 'Dungeon', subtitle: subtitle(run), icon: '💀', size: S.size,
@@ -887,6 +938,9 @@
     // The party has reached the door: the path screen takes over from the road.
     else if (ev.type === 'dungeon_arrived') { toast('💀 Your party has reached the dungeon.'); load(); mapAgain(); roads(); }
     // The party is home: the stores, the town's wealth, the citizens and the trophy hall have changed.
+    // A party walking home has met something and stopped (or the meeting is settled): the window shows it.
+    else if (ev.type === 'dungeon_met') { if (ev.message) toast(ev.message); if (!S.busy) load(); roads(); }
+    else if (ev.type === 'dungeon_road') { if (!S.busy) load(); roads(); }
     else if (ev.type === 'dungeon_home') {
       if (ev.message) toast(ev.message);
       load(); afterEnd();
@@ -1125,7 +1179,10 @@
           + `<button type="button" class="cheat-all-btn" data-kwdg="idle">Leave it idle for a day (ends the run)</button>`
         : `<div class="cheat-desc">No party is in a dungeon.${d.last ? ' The last run: ' + esc((ENDINGS[d.last.status] || {}).title || d.last.status) + '.' : ''}</div>`
           + (d.last ? `<button type="button" class="cheat-all-btn" data-kwdg="open">See how the last run ended</button>` : '')
-          + (d.last && d.last.walking_home ? `<div class="cheat-desc">The party is walking home with what it found.</div><button type="button" class="cheat-all-btn" data-kwdg="arrive">Finish the walk now</button>` : ''))
+          + (d.last && d.last.walking_home ? `<div class="cheat-desc">The party is walking home with what it found.</div><button type="button" class="cheat-all-btn" data-kwdg="arrive">Finish the walk now</button>`
+            + `<div class="kwdg-dev-row"><label>On the road <select id="kwdg-dev-meet" class="ce-input"><option value="">any meeting</option><option value="bridge_toll">Brigands at the Bridge</option><option value="lost_traveller">A Lost Traveller</option><option value="storm">A Storm Breaks</option><option value="wolves">Wolves on the Scent</option><option value="cart">An Overturned Cart</option></select></label></div>`
+            + `<button type="button" class="cheat-all-btn" data-kwdg="meet">Meet something on the road now</button>` : '')
+          + (d.road ? `<div class="cheat-desc">⏸ A party has <b>stopped on the road home</b> and waits for an answer.</div><button type="button" class="cheat-all-btn" data-kwdg="open">Open it</button>` : ''))
       + `<div class="cheat-desc" style="margin-top:10px">How tough each skull's foes are (health and power), rest healing, the flee share and idle hours are under 👪 Life → Dungeons.</div>`
       + `<div id="kwt-dev-box"></div>`
       + `<div class="cheat-rel-feedback" id="kwdg-dev-msg" role="status"></div>`;
@@ -1182,6 +1239,7 @@
       else if (a === 'heal') take(await devCall('POST', 'heal'));
       else if (a === 'idle') take(await devCall('POST', 'sweep', { idle_run: true }));
       else if (a === 'arrive') { take(await devCall('POST', 'arrive')); afterEnd(); }
+      else if (a === 'meet') { const sel = doc.getElementById('kwdg-dev-meet'); take(await devCall('POST', 'meet', { key: sel ? sel.value : '' })); if (typeof global.closeCheatMenu === 'function') global.closeCheatMenu(); return void open(); }
       else if (a === 'quests-new' || a === 'quests-story') { await devCall('POST', 'quests/reset', { story: a === 'quests-story' }); if (QB.win) questsLoad(); }
       else if (a === 'map-fill' || a === 'map-new') {
         made = await devCall('POST', 'map', { expire: a === 'map-new' });
@@ -1205,6 +1263,6 @@
     _lootLine: lootLine, _subtitle: subtitle, _roomWords: roomWords, _partyHtml: partyHtml, _mapHtml: mapHtml,
     _pendingHtml: pendingHtml, _eventHtml: eventHtml, _happenedHtml: happenedHtml, _carriedHtml: carriedHtml, _packHtml: packHtml, _packingHtml: packingHtml, _omenHtml: omenHtml, _omenShownHtml: omenShownHtml, _talkPickHtml: talkPickHtml, _talkedHtml: talkedHtml, _oddsHtml: oddsHtml, _runHtml: runHtml, _endHtml: endHtml, _devHtml: devHtml, _take: take, _state: S, ENDINGS,
     _leftWords: leftWords, _factsLine: factsLine, _standing: standing, _listHtml: listHtml, _hallHtml: hallHtml, _map: MAP, _clock: clock, _walkWords: walkWords, _travelHtml: travelHtml,
-    _questsHtml: questsHtml, _questCardHtml: questCardHtml, _storyHtml: storyHtml, _rumourHtml: rumourHtml, _sendHtml: sendHtml, _questEndHtml: questEndHtml, _questLineHtml: questLineHtml, _questTag: questTag, _turnWords: turnWords, _endHtml: endHtml, _runHtml: runHtml, _qb: QB, _chestsHtml: chestsHtml, _refused: refused, _devHtml: devHtml, _tipHtml: tipHtml, _roadHtml: roadHtml, _goPct: goPct, _sizeFor: sizeFor, _aboutHtml: aboutHtml, _dot: dot, _ab: AB, _waysHtml: waysHtml, _lootShown: lootShown, _lootHtml: lootHtml, _chestCheck: chestCheck,
+    _questsHtml: questsHtml, _questCardHtml: questCardHtml, _storyHtml: storyHtml, _rumourHtml: rumourHtml, _sendHtml: sendHtml, _questEndHtml: questEndHtml, _questLineHtml: questLineHtml, _questTag: questTag, _turnWords: turnWords, _endHtml: endHtml, _runHtml: runHtml, _qb: QB, _chestsHtml: chestsHtml, _meetHtml: meetHtml, _metHtml: metHtml, _refused: refused, _devHtml: devHtml, _tipHtml: tipHtml, _roadHtml: roadHtml, _goPct: goPct, _sizeFor: sizeFor, _aboutHtml: aboutHtml, _dot: dot, _ab: AB, _waysHtml: waysHtml, _lootShown: lootShown, _lootHtml: lootHtml, _chestCheck: chestCheck,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

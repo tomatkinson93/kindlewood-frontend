@@ -541,5 +541,40 @@ console.log('20. A start the server refuses is never silent (the owner\'s report
   check('20e. a dungeon\'s window, while the town\'s party is in another, has no Dispatch and leads to where the party is', !/a-dispatch/.test(busy) && /already has a party in another dungeon/.test(busy) && /data-action="a-inside">See where your party is</.test(busy));
 }
 
+console.log('21. Something met on the road home');
+{
+  const T = read('js/tactics.js'), RT = read('js/realtime.js');
+  const opt = (o) => ({ key: 'pay', label: 'Pay the toll', kind: 'certain', safe: false, text: 'lose 15% of the wealth carried', ...o });
+  const meeting = { key: 'bridge_toll', title: 'Brigands at the <Bridge>', icon: '🌉', text: 'A plank bridge.', state: 'waiting', idle_hours: 24, safe: 'pay', battle_id: null, carrying: { wealth: 122, items: [{ name: 'Hide', icon: '🟫', qty: 2 }] },
+    options: [opt({ safe: true }), opt({ key: 'talk', label: 'Talk them down', kind: 'try', chance: 57, who: { id: 2, name: 'Bram', role: 'Merchant', suited: true }, suits: 'a Merchant', stat: 'charisma', win: 'nothing', lose: 'lose 30% of the wealth carried' }),
+      opt({ key: 'fight', label: 'Fight them', text: 'a fight with brigands, won: 30 wealth, lost: lose 50% of the wealth carried' })] };
+  const stopped = run({ status: 'cleared', meeting, walking_home: false, on_road: true, ended_at: new Date().toISOString(), home_at: null, result: { ending: 'cleared', kept: { wealth: 122, items: [] } } });
+  const mh = K._meetHtml(stopped);
+  check('21a. a party stopped on the road: the road with the party standing half way, the meeting, and that they are waiting', /class="kwdg-roadway is-home is-stopped" style="--kwdg-go:50%"/.test(mh) && /class="kwdg-road-met">🌉</.test(mh) && !/data-kwdg-road/.test(mh) && /They are waiting for you\./.test(mh)
+    && /Brigands at the &lt;Bridge&gt;/.test(mh) && !/<Bridge>/.test(mh) && /class="kwdg-pitch">A plank bridge\./.test(mh));
+  check('21b. its choices are buttons with their odds, as an event room\'s; and what they are carrying is said', (mh.match(/data-action="meet" data-option="/g) || []).length === 3 && /data-action="meet" data-option="talk"/.test(mh) && /class="kwdg-odds"[^>]*>57%</.test(mh) && /<b>Bram<\/b> \(Merchant\) tries/.test(mh)
+    && /They are carrying:<\/b> 🪙 122 wealth · 🟫 Hide ×2/.test(mh) && /Lose 15% of the wealth carried\./.test(mh));
+  check('21c. it says nothing reaches the stores until it is settled, and what the party does if nobody answers', /Nothing they carry reaches your stores until this is settled/.test(mh) && /never more than half/.test(mh) && /Left for 24 hours, they will pay the toll and walk on\./.test(mh));
+  const off = K._meetHtml({ ...stopped, meeting: { ...meeting, options: [opt({ safe: true }), opt({ key: 'fight', label: 'Fight them', disabled: true, why: 'Nobody is on their feet to fight.' })] } });
+  check('21d. a choice the party cannot take is closed, and says why', /data-action="meet" data-option="fight" disabled/.test(off) && /Nobody is on their feet to fight\./.test(off));
+  const fighting = K._meetHtml({ ...stopped, meeting: { ...meeting, state: 'fighting', battle_id: 91, options: [] } });
+  check('21e. where it came to a fight that is not over, the only way on is back into it', /data-action="meet-fight" data-battle="91">⚔ To the fight</.test(fighting) && !/data-action="meet" /.test(fighting) && /the fight is not over/.test(fighting));
+  check('21f. the window shows a stopped party before anything else, and its heading says so', /const shownRun = \(\) => \(S\.road && S\.road\.meeting \? S\.road : \(S\.run \|\| S\.last\)\);/.test(J) && /if \(run\.meeting\) return meetHtml\(run\);/.test(J) && /if \('road' in d\) S\.road = d\.road \|\| null;/.test(J)
+    && K._subtitle(stopped) === 'Easy · Stopped on the road home');
+  check('21g. the answer is sent to the server; a choice to fight opens the battle', /const d = await post\('run\/meet', \{ option: el\.getAttribute\('data-option'\) \}\);/.test(J) && /if \(d && d\.board_battle_id\) ACTIONS\['meet-fight'\]/.test(J) && /global\.KWTactics\.openById\(Number\(el\.getAttribute\('data-battle'\)\)\)/.test(J));
+  const told = { key: 'bridge_toll', title: 'Brigands at the Bridge', icon: '🌉', option: 'talk', label: 'Talk them down', kind: 'try', won: false, chance: 57, roll: 80, who: { id: 2, name: 'Bram', role: 'Merchant' }, text: 'They did not like the tone.', lines: ['−37 wealth'] };
+  const met = K._metHtml(told, null), fought = K._metHtml({ ...told, option: 'fight', label: 'Fight them', kind: 'certain', won: null, chance: null, who: null, text: 'The hat goes into the river.', fought: true, won_fight: true, after_text: 'The hat was not empty.', lines: ['+30 wealth'] }, { injuries: [{ severity: 'scratch', narrative: 'Bram took a glancing blow.' }] });
+  check('21h. the run\'s last screen tells what happened on the road: the choice, the roll, what changed', /On the road home: 🌉 Brigands at the Bridge/.test(met) && /<b>Talk them down\.<\/b> They did not like the tone\./.test(met) && /Bram tried it: a 57% chance\. <b>It did not come off\.<\/b>/.test(met) && /<li>−37 wealth<\/li>/.test(met) && K._metHtml(null) === ''
+    && /\+ metHtml\(run\.met, r\.road\)/.test(J));
+  check('21i. and of a fight: that it was won or lost, what came of it, and who was hurt', /<b>They won the fight\.<\/b>/.test(fought) && /The hat goes into the river\. The hat was not empty\./.test(fought) && /<li>\+30 wealth<\/li>/.test(fought) && /Bram took a glancing blow\./.test(fought)
+    && /They lost the fight/.test(K._metHtml({ ...told, fought: true, won_fight: false }, null)) && /Nobody answered, so they took the cautious way/.test(K._metHtml({ ...told, kind: 'certain', idle: true }, null)));
+  check('21j. the battle\'s last screen speaks of the road, not of a dungeon run ending', /dn\.road \? `On the road home: \$\{dn\.road\.text \|\| ''\}/.test(T) && /inDungeon && S\.setup\.road \? 'Beaten on the road: the party walks on with what that leaves it\.'/.test(T) && /S\.setup\.road \? 'Back to the road' :/.test(T));
+  check('21k. a party stopping, and a meeting settled, are live news: the screen reads again and says so', /dungeon_met\(ev\)/.test(RT) && /dungeon_road\(ev\)/.test(RT) && /else if \(ev\.type === 'dungeon_met'\) \{ if \(ev\.message\) toast\(ev\.message\); if \(!S\.busy\) load\(\); roads\(\); \}/.test(J));
+  const dev = K._devHtml({ on: true, party: 4, free_adults: 9, stories: [], tiers: [], lands: [], run: null, last: run({ status: 'cleared', walking_home: true }), road: null }, {});
+  check('21l. Dev Tools can make the party walking home meet something now, and choose which', /data-kwdg="meet">Meet something on the road now</.test(dev) && /<option value="wolves">Wolves on the Scent<\/option>/.test(dev) && /devCall\('POST', 'meet', \{ key: sel \? sel\.value : '' \}\)/.test(J)
+    && /stopped on the road home/.test(K._devHtml({ on: true, party: 4, free_adults: 9, stories: [], tiers: [], lands: [], run: null, last: null, road: stopped }, {})));
+  check('21m. stopped, the party stands still on the strip and the meeting\'s mark pulses above it; still for those who ask', /\.kwdg-roadway\.is-stopped \.kwdg-road-walker \{ animation: none; \}/.test(CSS) && /\.kwdg-road-met \{[^}]*animation: kwdg-met/.test(CSS) && /\.kwdg-road-met \{ animation: none; \}/.test(CSS));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
