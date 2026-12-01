@@ -78,6 +78,7 @@
 .kwch-bubble b { color: var(--kwch-c); font-family: var(--kw-font-title); font-size: var(--kw-fs-3); }
 .kwch-bubble-line { color: var(--kw-good); font-size: var(--kw-fs-2); }
 .kwch-bubble-says { color: var(--kw-cream); font-size: var(--kw-fs-2); font-style: italic; }
+.kwch-bubble-own { color: var(--kwch-c); font-size: var(--kw-fs-2); font-weight: bold; }
 .kwch.is-revealed .kwch-won:hover .kwch-bubble, .kwch.is-revealed .kwch-won:focus .kwch-bubble, .kwch.is-revealed .kwch-won:focus-within .kwch-bubble { opacity: 1; transform: translateX(-50%); }
 @media (hover: none) { .kwch.is-revealed .kwch-bubble { opacity: 1; transform: translateX(-50%); transition-delay: .5s; } }
 

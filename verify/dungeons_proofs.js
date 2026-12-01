@@ -576,5 +576,28 @@ console.log('21. Something met on the road home');
   check('21m. stopped, the party stands still on the strip and the meeting\'s mark pulses above it; still for those who ask', /\.kwdg-roadway\.is-stopped \.kwdg-road-walker \{ animation: none; \}/.test(CSS) && /\.kwdg-road-met \{[^}]*animation: kwdg-met/.test(CSS) && /\.kwdg-road-met \{ animation: none; \}/.test(CSS));
 }
 
+console.log('22. The bosses\' own named pieces');
+{
+  const CJ = read('js/chest.js'), CCSS = read('css/chest.css');
+  const piece = { id: '0:boss', kind: 'gilded', chest: { name: 'Gilded chest', icon: '👑' }, item: 'redtooths_cutlass', name: 'Redtooth\'s <Cutlass>', icon: '⚔️', rarity: 'legendary', seen: true,
+    about: { slot: 'weapon', stats: { combat: 8 }, says: 'One of the pair.' }, named: { boss: 'redtooth', name: 'Redtooth, the Brigand King', first: true }, reel: [{ icon: '⚔️', rarity: 'legendary' }] };
+  check('22a. a named piece says whose it was: in a line, and that it is the town\'s first when it is', w.KWChest.namedLine(piece) === 'Redtooth, the Brigand King\'s own. Only that chest gives it. Your town\'s first.' && w.KWChest.namedLine({ ...piece, named: { ...piece.named, first: false } }) === 'Redtooth, the Brigand King\'s own. Only that chest gives it.' && w.KWChest.namedLine({ name: 'x' }) === '');
+  const shown = w.KWChest.html(piece, {});
+  check('22b. the chest\'s reveal marks it: under the name, and in the bubble over it', /class="kwch-won-rarity">⚜ Legendary · Redtooth(&#39;|')s own<\/i>/.test(shown) && /class="kwch-bubble-own">⚜ Redtooth, the Brigand King(&#39;|')s own\./.test(shown) && /Redtooth&#39;s &lt;Cutlass&gt;|Redtooth's &lt;Cutlass&gt;/.test(shown) && !/<Cutlass>/.test(shown)
+    && /\.kwch-bubble-own \{ color: var\(--kwch-c\);/.test(CCSS) && !/⚜/.test(w.KWChest.html({ ...piece, named: null }, {})));
+  const chips = K._chestsHtml([piece, { ...piece, id: '0:e', named: null, name: 'Mithril Blade', rarity: 'epic' }]);
+  check('22c. among a run\'s chests a named piece is marked, and its tip says whose it was', /kwdg-chest-chip kwdg-rar-legendary is-named" tabindex="0">⚜ ⚔️/.test(chips) && /class="kwdg-tip-own">⚜ Redtooth, the Brigand King(&#39;|')s own\./.test(chips) && (chips.match(/is-named/g) || []).length === 1 && /\.kwdg-chest-chip\.is-named \{/.test(CSS));
+  const named = { odds: [{ tier: 'green', chance: 3 }, { tier: 'purple', chance: 20 }], weapon: 30, won: 1, of: 14, bosses: [
+    { boss: 'redtooth', name: 'Redtooth, the Brigand King', icon: '👑', lands: ['plains'], pieces: [{ item: 'brigand_kings_coat', rarity: 'epic', name: 'The Brigand King\'s Coat', icon: '🧥', about: { slot: 'armour', stats: { combat: 5 }, says: 'Far too fine for him.' }, won: true }, { item: 'redtooths_cutlass', rarity: 'legendary', name: 'Redtooth\'s Cutlass', icon: '⚔️', about: { slot: 'weapon', stats: { combat: 8 }, says: 'One of the pair.' }, won: false }] },
+    { boss: 'greyfeather', name: 'Old <Greyfeather>', icon: '🦉', lands: ['forest'], pieces: [{ item: 'cloak_of_stars', rarity: 'epic', name: 'Cloak of Stars', icon: '✨', about: { slot: 'trinket', stats: { scouting: 4 }, says: '' }, won: false }] }] };
+  const nh = K._namedHtml(named);
+  check('22d. the loot table has the bosses\' own: how many the town has won, the chance by skull, and that the worn piece is the likelier', /⚜ The bosses' own <span class="kwdg-hall-count">1 of 14 won<\/span>/.test(nh) && /<b>3%<\/b>/.test(nh) && /<b>20%<\/b>/.test(nh) && /About 70 in a hundred of them are the worn piece and 30 the weapon/.test(nh) && /They are not for trade\./.test(nh));
+  check('22e. each boss with its two pieces: what each is and does, in its rarity\'s colour, and whether it has been won', (nh.match(/class="kwdg-named-boss"/g) || []).length === 2 && /class="kwdg-named-piece kwdg-rar-epic is-won">/.test(nh) && /class="kwdg-named-piece kwdg-rar-legendary">/.test(nh) && /Armour · Combat \+5/.test(nh) && /Far too fine for him\./.test(nh)
+    && /✓ won/.test(nh) && /not yet/.test(nh) && /<i>plains<\/i>/.test(nh) && /Old &lt;Greyfeather&gt;/.test(nh) && !/<Greyfeather>/.test(nh));
+  check('22f. it is part of the loot table\'s window, and nothing is shown where the server sends none', /\+ namedHtml\(d\.named\)/.test(J) && K._namedHtml(null) === '' && K._namedHtml({ bosses: [] }) === '' && /⚜ The bosses' own/.test(K._lootHtml({ ok: true, luck: 1, rarities: [], tiers: [], table: [], named })));
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, ''), bareC = CCSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  check('22g. the stylesheets still use tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*-?\d|!important/.test(bare) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*\d|!important/.test(bareC));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

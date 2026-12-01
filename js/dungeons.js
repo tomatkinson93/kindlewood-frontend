@@ -298,7 +298,8 @@
   // The bubble over a piece of gear: what it is and does (the chest's own words for it: js/chest.js aboutLine).
   function tipHtml(c) {
     const line = global.KWChest && global.KWChest.aboutLine ? global.KWChest.aboutLine(c.about) : '', says = (c.about && c.about.says) || '';
-    return `<span class="kwdg-tip" role="tooltip"><b>${esc(c.name)}</b><span class="kwdg-tip-from">${esc(RARITY[c.rarity] || c.rarity)} · from ${esc(((c.chest && c.chest.name) || 'a chest').toLowerCase())}</span>${line ? `<span class="kwdg-tip-line">${esc(line)}</span>` : ''}${says ? `<span class="kwdg-tip-says">${esc(says)}</span>` : ''}</span>`;
+    const own = c.named && global.KWChest && global.KWChest.namedLine ? global.KWChest.namedLine(c) : '';
+    return `<span class="kwdg-tip" role="tooltip"><b>${esc(c.name)}</b><span class="kwdg-tip-from">${esc(RARITY[c.rarity] || c.rarity)} · from ${esc(((c.chest && c.chest.name) || 'a chest').toLowerCase())}</span>${own ? `<span class="kwdg-tip-own">⚜ ${esc(own)}</span>` : ''}${line ? `<span class="kwdg-tip-line">${esc(line)}</span>` : ''}${says ? `<span class="kwdg-tip-says">${esc(says)}</span>` : ''}</span>`;
   }
   // The chests a run has found: each a chip in its piece's colour, or "still shut" for one not opened on screen yet.
   function chestsHtml(chests) {
@@ -306,7 +307,7 @@
     if (!list.length) return '';
     return `<div class="kw-box kwdg-chests"><div class="kw-box-title">🎁 Chests <span class="kwdg-hall-count">${list.length}</span></div><div class="kwdg-chest-row">`
       + list.map(c => c.seen
-        ? `<span class="kwdg-chest-chip kwdg-rar-${esc(c.rarity)}" tabindex="0">${esc(c.icon || '📦')} ${esc(c.name)} <i>${esc(RARITY[c.rarity] || c.rarity)}</i>${tipHtml(c)}</span>`
+        ? `<span class="kwdg-chest-chip kwdg-rar-${esc(c.rarity)}${c.named ? ' is-named' : ''}" tabindex="0">${c.named ? '⚜ ' : ''}${esc(c.icon || '📦')} ${esc(c.name)} <i>${esc(RARITY[c.rarity] || c.rarity)}</i>${tipHtml(c)}</span>`
         : `<span class="kwdg-chest-chip is-shut">${esc((c.chest && c.chest.icon) || '📦')} ${esc((c.chest && c.chest.name) || 'A chest')} <i>still shut</i></span>`).join('')
       + `</div></div>`;
   }
@@ -338,7 +339,21 @@
         + `<table class="kwdg-lt-table"><thead><tr><th scope="col">Skull</th>${(d.rarities || []).map(r => `<th scope="col" class="kwdg-rar-${esc(r)}">${esc(RARITY[r] || r)}</th>`).join('')}</tr></thead><tbody>`
         + (t.tiers || []).map(row => { const tr = (d.tiers || []).find(x => x.key === row.tier) || { skull: '', name: row.tier }; return `<tr><th scope="row">${dot(row.tier)}${esc(tr.name)}</th>${row.odds.map((x, i) => `<td class="kwdg-rar-${esc((d.rarities || [])[i])}">${pctOf(x)}</td>`).join('')}</tr>`; }).join('')
         + `</tbody></table></div>`).join('')
+      + namedHtml(d.named)
       + `</div>`;
+  }
+  // The bosses' own named pieces (the server's lib/dungeon_loot.js NAMED): the chance by skull, and each boss's two,
+  // with what each is and does and whether this town has won it.
+  function namedHtml(n) {
+    if (!n || !(n.bosses || []).length) return '';
+    const line = p => (global.KWChest && global.KWChest.aboutLine ? global.KWChest.aboutLine(p.about) : '');
+    return `<div class="kw-box kwdg-named"><div class="kw-box-title">⚜ The bosses' own <span class="kwdg-hall-count">${esc(n.won || 0)} of ${esc(n.of || 0)} won</span></div>`
+      + `<p class="kwdg-intro">Every boss has two pieces that nothing else gives and no workshop makes: something it wore, and its own weapon. Its gilded chest is asked first whether it holds one; if it does, that is the chest's piece. About ${esc(100 - (n.weapon || 30))} in a hundred of them are the worn piece and ${esc(n.weapon || 30)} the weapon, and a piece your town has never won comes before one it has. They are not for trade.</p>`
+      + `<div class="kwdg-named-odds" role="list" aria-label="The chance by skull">${(n.odds || []).map(o => `<span role="listitem">${dot(o.tier)}<b>${esc(o.chance)}%</b></span>`).join('')}</div>`
+      + `<div class="kwdg-named-list">` + n.bosses.map(b => `<div class="kwdg-named-boss"><div class="kwdg-named-who">${esc(b.icon || '👑')} <b>${esc(b.name)}</b>${(b.lands || []).length ? ` <i>${esc(b.lands.join(', '))}</i>` : ''}</div>`
+        + b.pieces.map(p => `<div class="kwdg-named-piece kwdg-rar-${esc(p.rarity)}${p.won ? ' is-won' : ''}"><span class="kwdg-named-ico" aria-hidden="true">${esc(p.icon || '📦')}</span><span class="kwdg-named-what"><b>${esc(p.name)}</b> <i>${esc(RARITY[p.rarity] || p.rarity)}</i>`
+          + `${line(p) ? `<span class="kwdg-tip-line">${esc(line(p))}</span>` : ''}${p.about && p.about.says ? `<span class="kwdg-tip-says">${esc(p.about.says)}</span>` : ''}</span><span class="kwdg-named-won">${p.won ? '✓ won' : 'not yet'}</span></div>`).join('')
+        + `</div>`).join('') + `</div></div>`;
   }
   function lootOpen() {
     if (!global.KWWindow) return null;
@@ -1263,6 +1278,6 @@
     _lootLine: lootLine, _subtitle: subtitle, _roomWords: roomWords, _partyHtml: partyHtml, _mapHtml: mapHtml,
     _pendingHtml: pendingHtml, _eventHtml: eventHtml, _happenedHtml: happenedHtml, _carriedHtml: carriedHtml, _packHtml: packHtml, _packingHtml: packingHtml, _omenHtml: omenHtml, _omenShownHtml: omenShownHtml, _talkPickHtml: talkPickHtml, _talkedHtml: talkedHtml, _oddsHtml: oddsHtml, _runHtml: runHtml, _endHtml: endHtml, _devHtml: devHtml, _take: take, _state: S, ENDINGS,
     _leftWords: leftWords, _factsLine: factsLine, _standing: standing, _listHtml: listHtml, _hallHtml: hallHtml, _map: MAP, _clock: clock, _walkWords: walkWords, _travelHtml: travelHtml,
-    _questsHtml: questsHtml, _questCardHtml: questCardHtml, _storyHtml: storyHtml, _rumourHtml: rumourHtml, _sendHtml: sendHtml, _questEndHtml: questEndHtml, _questLineHtml: questLineHtml, _questTag: questTag, _turnWords: turnWords, _endHtml: endHtml, _runHtml: runHtml, _qb: QB, _chestsHtml: chestsHtml, _meetHtml: meetHtml, _metHtml: metHtml, _refused: refused, _devHtml: devHtml, _tipHtml: tipHtml, _roadHtml: roadHtml, _goPct: goPct, _sizeFor: sizeFor, _aboutHtml: aboutHtml, _dot: dot, _ab: AB, _waysHtml: waysHtml, _lootShown: lootShown, _lootHtml: lootHtml, _chestCheck: chestCheck,
+    _namedHtml: namedHtml, _questsHtml: questsHtml, _questCardHtml: questCardHtml, _storyHtml: storyHtml, _rumourHtml: rumourHtml, _sendHtml: sendHtml, _questEndHtml: questEndHtml, _questLineHtml: questLineHtml, _questTag: questTag, _turnWords: turnWords, _endHtml: endHtml, _runHtml: runHtml, _qb: QB, _chestsHtml: chestsHtml, _meetHtml: meetHtml, _metHtml: metHtml, _refused: refused, _devHtml: devHtml, _tipHtml: tipHtml, _roadHtml: roadHtml, _goPct: goPct, _sizeFor: sizeFor, _aboutHtml: aboutHtml, _dot: dot, _ab: AB, _waysHtml: waysHtml, _lootShown: lootShown, _lootHtml: lootHtml, _chestCheck: chestCheck,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

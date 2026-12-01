@@ -48,11 +48,13 @@
     const a = about || {}, stats = Object.entries(a.stats || {}).filter(([, v]) => Number(v)).map(([k, v]) => `${cap(k)} ${Number(v) > 0 ? '+' : ''}${Number(v)}`);
     return [a.slot ? cap(a.slot) : '', stats.join(', ')].filter(Boolean).join(' · ');
   }
+  // A boss's own named piece (the server's lib/dungeon_loot.js NAMED): whose it was, in a line.
+  const namedLine = c => (c && c.named ? `${c.named.name || 'A boss'}'s own. Only that chest gives it.${c.named.first ? ' Your town\'s first.' : ''}` : '');
   // The bubble shown over a piece: its name and rarity, that line, and its own words.
   function bubbleHtml(c) {
-    const line = aboutLine(c && c.about), says = (c && c.about && c.about.says) || '';
-    if (!line && !says) return '';
-    return `<span class="kwch-bubble" role="tooltip"><b>${esc(c.name || '')}</b>${line ? `<span class="kwch-bubble-line">${esc(line)}</span>` : ''}${says ? `<span class="kwch-bubble-says">${esc(says)}</span>` : ''}</span>`;
+    const line = aboutLine(c && c.about), says = (c && c.about && c.about.says) || '', own = namedLine(c);
+    if (!line && !says && !own) return '';
+    return `<span class="kwch-bubble" role="tooltip"><b>${esc(c.name || '')}</b>${own ? `<span class="kwch-bubble-own">⚜ ${esc(own)}</span>` : ''}${line ? `<span class="kwch-bubble-line">${esc(line)}</span>` : ''}${says ? `<span class="kwch-bubble-says">${esc(says)}</span>` : ''}</span>`;
   }
   const reelOf = c => (Array.isArray(c && c.reel) && c.reel.length ? c.reel : [{ icon: (c && c.icon) || '📦', rarity: (c && c.rarity) || 'common' }]);
   function html(chest, opts) {
@@ -71,7 +73,7 @@
       + reelOf(c).map((x, i, all) => `<span class="kwch-piece kwch-${RARITIES.includes(x.rarity) ? x.rarity : 'common'}${i === all.length - 1 ? ' is-won' : ''}">${esc(x.icon || '📦')}</span>`).join('')
       + `</div></div>`
       // Hovering it (or tabbing to it; always, on a touch screen) shows a bubble that says what the piece does.
-      + `<div class="kwch-won" role="status" aria-live="polite" tabindex="0"><b class="kwch-won-name">${esc(c.name || 'Something')}</b><i class="kwch-won-rarity">${esc(WORDS[rar])}</i>${bubbleHtml(c)}</div>`
+      + `<div class="kwch-won" role="status" aria-live="polite" tabindex="0"><b class="kwch-won-name">${esc(c.name || 'Something')}</b><i class="kwch-won-rarity">${c.named ? '⚜ ' : ''}${esc(WORDS[rar])}${c.named ? ` · ${esc((c.named.name || '').split(',')[0])}'s own` : ''}</i>${bubbleHtml(c)}</div>`
       + `<div class="kwch-beam" aria-hidden="true"></div>`
       // The chest itself: a lid, a body with its bands, a lock. It is the button that opens it.
       + `<div class="kwch-seat"><button type="button" class="kwch-chest" data-kwch="open" aria-label="Open the chest"><span class="kwch-lid"><i></i></span><span class="kwch-body"><i></i><i></i></span><span class="kwch-lock"></span></button>`
@@ -149,5 +151,5 @@
     return _open;
   }
 
-  global.KWChest = { open, html, plan, aboutLine, bubbleHtml, RARITIES, WORDS, _sparksHtml: sparksHtml, _cell: CELL };
+  global.KWChest = { open, html, plan, aboutLine, bubbleHtml, namedLine, RARITIES, WORDS, _sparksHtml: sparksHtml, _cell: CELL };
 })(typeof window !== 'undefined' ? window : globalThis);

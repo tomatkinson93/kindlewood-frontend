@@ -305,6 +305,22 @@ button.kwdg-omen-c:focus-visible .kwdg-omen-back { outline: 2px solid var(--kw-f
 .kwdg-tip-says { color: var(--kw-cream); font-size: var(--kw-fs-2); font-style: italic; }
 .kwdg-link { background: none; border: 0; padding: 0; color: var(--kw-gold); font: inherit; text-decoration: underline; cursor: pointer; }
 .kwdg-link:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+/* The bosses' own named pieces, under the loot table: the chance by skull, then each boss and its two. */
+.kwdg-tip-own { color: var(--kwdg-rar, var(--kw-gold)); font-size: var(--kw-fs-1); font-weight: bold; }
+.kwdg-chest-chip.is-named { border-style: double; border-width: 3px; }
+.kwdg-named-odds { display: flex; flex-wrap: wrap; gap: var(--kw-s-3); margin: var(--kw-s-2) 0 var(--kw-s-3); }
+.kwdg-named-odds span { display: inline-flex; align-items: center; gap: var(--kw-s-1); }
+.kwdg-named-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--kw-s-3); }
+.kwdg-named-boss { border: 1px solid var(--kw-line); border-radius: var(--kw-radius); padding: var(--kw-s-2); background: var(--kw-panel-2); }
+.kwdg-named-who { margin-bottom: var(--kw-s-1); color: var(--kw-cream); }
+.kwdg-named-who i { color: var(--kw-muted); font-size: var(--kw-fs-1); }
+.kwdg-named-piece { display: grid; grid-template-columns: auto 1fr auto; gap: var(--kw-s-2); align-items: start; padding: var(--kw-s-1) 0; border-top: 1px solid var(--kw-line); }
+.kwdg-named-ico { font-size: var(--kw-fs-5); line-height: 1; font-family: var(--kw-font-emoji); }
+.kwdg-named-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kwdg-named-what > b { color: var(--kwdg-rar, var(--kw-cream)); }
+.kwdg-named-what > i { color: var(--kwdg-rar, var(--kw-muted)); font-size: var(--kw-fs-1); font-style: normal; }
+.kwdg-named-won { color: var(--kw-muted); font-size: var(--kw-fs-1); white-space: nowrap; }
+.kwdg-named-piece.is-won .kwdg-named-won { color: var(--kw-good); font-weight: bold; }
 .kwdg-lt-table { width: 100%; border-collapse: collapse; font-size: var(--kw-fs-2); font-variant-numeric: tabular-nums; }
 .kwdg-lt-table th, .kwdg-lt-table td { padding: var(--kw-s-1) var(--kw-s-2); text-align: right; border-bottom: 1px solid var(--kw-line); }
 .kwdg-lt-table th[scope="row"], .kwdg-lt-table thead th:first-child { text-align: left; color: var(--kw-cream); font-weight: normal; white-space: nowrap; }
