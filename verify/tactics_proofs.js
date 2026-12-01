@@ -857,5 +857,36 @@ console.log('22. Counter answers only a blow; the turn card and the forecast car
   check('22l. the stylesheet still uses tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*-?\d|!important/.test(bare));
 }
 
+console.log('23. A boss\'s second form, and bosses hard to hold');
+{
+  const J = read('js/tactics.js'), CSS = read('css/tactics.css');
+  // The rules, on the copy of the engine the browser runs.
+  const form = { name: 'Cornered', icon: '🩸', says: 'He stops playing.', set: { riposte: 0.75 } };
+  const boss = (x = {}) => man('x', { agility: 1, maxHp: 100, steady: 2, form, riposte: 0.5, abilities: [strike({ dmg: 1 }), strike({ key: 'whirl', dmg: 1, form: true })], ...x });
+  const hero = (x = {}) => man('a', { agility: 90, maxHp: 900, abilities: [strike({ dmg: 60 }), strike({ key: 'tap', dmg: 1 }), strike({ key: 'stun', dmg: 1, fx: { stun: 1 } }), strike({ key: 'shove', dmg: 1, fx: { push: 1 } }), strike({ key: 'hex', dmg: 1, fx: { weak: 3 } })], ...x });
+  let st = battle([hero()], [boss()]); put(st, 'a', 3, 4, 'n'); const X = put(st, 'x', 3, 3, 's');
+  check('23a. above half health a boss cannot use what it keeps for its second form', E.canUse(st, X, E.ability(X, 'whirl')).why === 'form' && !X.formed);
+  E.use(st, 'hex', 3, 3); E.endTurn(st); while (E.current(st).side !== 'player') E.aiTurn(st); put(st, 'x', 3, 3, 's'); put(st, 'a', 3, 4, 'n');
+  const weak = X.st.weak, ev = E.use(st, 'strike', 3, 3), f = ev.find(e => e.type === 'form');
+  check('23b. the blow that takes it to half brings the form: it is named, what ailed it is gone, its trick is sharper, the kept-back ability is its own', weak > 0 && !!f && f.name === 'Cornered' && X.formed === true && !X.st.weak && X.riposte === 0.75 && E.canUse(st, X, E.ability(X, 'whirl')).ok && E.RULES.FORM === 0.5);
+  st = battle([hero(), hero({ id: 'b', agility: 89 })], [boss({ maxHp: 5000 })]); put(st, 'a', 3, 4, 'n'); put(st, 'b', 2, 3, 'e'); const Y = put(st, 'x', 3, 3, 's');
+  const e1 = E.use(st, 'stun', 3, 3); E.endTurn(st);
+  const fore = E.forecast(st, E.current(st), E.ability(E.current(st), 'stun'), 3, 3)[0], e2 = E.use(st, 'stun', 3, 3);
+  check('23c. hard to hold: a stun takes once; the next is shrugged off, and the forecast says so beforehand', e1.some(e => e.type === 'status' && e.name === 'stun') && Y.firm.stun === 2 && fore.holds.includes('stun') && e2.some(e => e.type === 'hold' && e.what === 'stun') && Y.st.stun === 1 && E.RULES.STEADY === 2);
+  st = battle([hero(), hero({ id: 'b', agility: 89 })], [boss({ maxHp: 5000 })]); put(st, 'a', 3, 4, 'n'); put(st, 'b', 3, 5, 'n'); const Z = put(st, 'x', 3, 3, 's');
+  const s1 = E.use(st, 'shove', 3, 3); E.endTurn(st); const movedTo = Z.y; put(st, 'x', 3, 3, 's'); put(st, 'a', 2, 4); put(st, 'b', 3, 4, 'n');
+  const s2 = E.use(st, 'shove', 3, 3);
+  check('23d. and a shove: it moves the first time, and stands firm the next', s1.some(e => e.type === 'push') && movedTo === 2 && s2.some(e => e.type === 'hold' && e.what === 'push') && Z.y === 3);
+  // The screen.
+  check('23e. the change is played: the banner names it, the board shakes, the line says what it does', /else if \(ev\.type === 'form'\) \{/.test(J) && /banner\(`\$\{ev\.icon \|\| ''\} \$\{name\(ev\.id\)\.split\(','\)\[0\]\}: \$\{ev\.name\}`\);/.test(J) && /say\(`\$\{name\(ev\.id\)\} changes\. \$\{ev\.says\}`\);/.test(J) && /S\.shake = now\(\) \+ 420;/.test(J));
+  check('23f. a stun or a shove that does not take says so over the boss', /else if \(ev\.type === 'hold'\) \{ float\(v, ev\.what === 'stun' \? 'Shrugs it off' : 'Stands firm'/.test(J));
+  check('23g. the forecast says what a boss would shrug off before the action is spent', /k === 'stun' && holds\.includes\('stun'\) \? '<i>shrugs off the stun<\/i>'/.test(J) && /holds\.includes\('push'\) \? '<i>stands firm: not moved<\/i>'/.test(J));
+  check('23h. looked at, a boss shows its second form and when it comes, what it keeps back for it, and that it is hard to hold', /const formSays = u => \(u\.formed \? `Its second form, now: \$\{u\.form\.says\}` : `Its second form, \$\{formWhen\(u\)\}: \$\{u\.form\.says\}`\);/.test(J)
+    && /a\.form && !look\.formed \? ' · kept for its second form' : ''/.test(J) && /⚓ <b>Hard to hold<\/b> <i>\$\{esc\(HOLD_SAYS\)\}/.test(J) && /u\.form && u\.form\.on === 'rise' \? 'as it rises' : 'at half health'/.test(J));
+  check('23i. its card has a mark at half on the health bar until it has changed, and says when it is standing firm', /u\.form && !u\.formed && u\.form\.on !== 'rise' \? '<u class="kwtc-bar-form" aria-hidden="true"><\/u>' : ''/.test(J) && /\.kwtc-bar-form \{[^}]*left: 50%;/.test(CSS)
+    && /firmNow\(u\) \? 'Standing firm' : 'Hard to hold'/.test(J));
+  check('23j. before the first turn, the placing screen tells of the second form beside the trick', /<b>Second form, \$\{formWhen\(bossOf\(\)\)\}: \$\{esc\(bossOf\(\)\.form\.name\)\}<\/b>/.test(J));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
