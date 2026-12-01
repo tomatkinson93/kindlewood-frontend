@@ -486,14 +486,22 @@ console.log('17. Foes with art');
   check('17i. a boss stands as a boss: Redtooth is nearly twice a citizen\'s height, the Captain a quarter taller', foes.redtooth.scale * foes.redtooth.tall > 59 * 1.8 && Math.abs(foes.stoat_captain.scale * foes.stoat_captain.tall / 59 - 1.25) < 0.02);
   const PF = read('scripts/pack_foes.py');
   const walkers = keys.filter(k => foes[k].walk);
-  check('17k. each foe that came with a walk has it packed: a sheet with a row of eight frames for each way it goes, feet on the same line', walkers.length === 7 && walkers.every(k => { const wk = foes[k].walk, p = png('assets/sprites/creatures/' + wk.file);
+  check('17k. each foe that came with a walk has it packed: a sheet with a row of eight frames for each way it goes, feet on the same line', walkers.length === 11 && walkers.every(k => { const wk = foes[k].walk, p = png('assets/sprites/creatures/' + wk.file);
     return p && wk.frames === 8 && p.w === wk.w * wk.frames && p.h === wk.h * wk.foot.length && ['se', 'sw', 'ne', 'nw'].every(d => wk.rows[d] < wk.foot.length) && wk.foot.every(f => f.y === wk.h - 2 && f.x > wk.w * 0.25 && f.x < wk.w * 0.75) && man.creatures[k].walk && man.creatures[k].walk.frames === 8; }));
   check('17l. the first exports walk only to the sides, so the walk east serves both ways right and the walk west both ways left; diagonal walks are used as soon as they are exported', walkers.every(k => foes[k].walk.diagonal === false && foes[k].walk.rows.se === foes[k].walk.rows.ne && foes[k].walk.rows.sw === foes[k].walk.rows.nw && foes[k].walk.rows.se !== foes[k].walk.rows.sw)
-    && /src = next\(\(c for c in \(long, side\) if frames_of\(folder, anim, c\)\), None\)/.test(PF) && /for anim, name in \(\('walking', 'walk'\), \('idle', 'idle'\)\):/.test(PF));
+    && /src = next\(\(\(c, False\) for c in \(\(long, side\) if sides else \(long,\)\) if frames_of\(folder, anim, c\)\), None\)/.test(PF) && /for anim, name in \(\('walking', 'walk'\), \('idle', 'idle'\)\):/.test(PF));
   check('17m. moving, a foe is drawn in its walk\'s frames; standing, in its idle\'s if it has one', /const m = still\(\) \? null : v\.walking \? a\.walk : a\.idle;/.test(J) && /n = Math\.floor\(\(t \|\| 0\) \/ \(v\.walking \? WALK_MS : IDLE_MS\) \+ \(v\.seed \|\| 0\) \* m\.frames\) % m\.frames;/.test(J)
     && /sx: n \* m\.w, sy: row \* m\.h/.test(J));
   check('17n. with no idle frames it breathes by itself, from the feet up; nothing moves for someone who asked for less motion', /const breath = art\.moving \|\| v\.walking \|\| still\(\) \? 1 : 1 \+ Math\.sin\(t \/ 560 \+ v\.seed \* 6\.3\) \* 0\.014;/.test(J));
   check('17o. the check on the live site covers the walk sheets', walkers.every(k => C3.includes('assets/sprites/creatures/' + foes[k].walk.file)));
+  const PACK = ['wolf_raider', 'wolf_bowhunter', 'pack_chieftain', 'greyfeather'];
+  check('17p. the Night Pack the owner drew is packed: the Raider, the Bowhunter, the Chieftain and Old Greyfeather, a sheet, a face and a walk each', PACK.every(k => foes[k] && foes[k].walk && man.creatures[k] && man.creatures[k].file && man.creatures[k].face && man.creatures[k].walk));
+  check('17q. they stand as the asset list says: a Raider a third taller than a citizen, the Chieftain two thirds, Greyfeather a boss', sizes.wolf_raider === 1.3 && sizes.wolf_bowhunter === 1.25 && sizes.pack_chieftain === 1.65 && sizes.greyfeather === 1.9
+    && foes.greyfeather.scale * foes.greyfeather.tall > 59 * 1.8);
+  check('17r. standing is never side on: an idle drawn only for the side views is kept in art/ and not packed, so which way a foe faces can be read', PACK.every(k => !foes[k].idle && !man.creatures[k].idle && fs.existsSync(path.join(ROOT, 'art/tactics/foes', k, 'idle', 'east')))
+    && /a = animation\(key, folder, anim, f'\{key\}_\{name\}\.png', sides=\(name == 'walk'\)\)/.test(PF));
+  check('17s. a side walk missing from an export is the other side\'s, mirrored (the Raider came without its walk west)', foes.wolf_raider.walk.mirrored === true && PACK.filter(k => k !== 'wolf_raider').every(k => foes[k].walk.mirrored === false)
+    && !fs.existsSync(path.join(ROOT, 'art/tactics/foes/wolf_raider/walking/west')) && /frames = \[f\.transpose\(Image\.FLIP_LEFT_RIGHT\) for f in frames\]/.test(PF));
   check('17j. a face is one piece: the tip of a blade or a tail that pokes into its square is taken out', /def lone\(im\):/.test(PF) && /face = lone\(s\.crop\(/.test(PF));
 }
 
