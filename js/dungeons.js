@@ -695,6 +695,7 @@
       + `<div class="kwdg-btns">`
       + (st.state === 'open' ? `<button type="button" class="kw-btn primary" data-action="a-dispatch">🚶 Dispatch a party</button>` : '')
       + (st.state === 'inside' ? `<button type="button" class="kw-btn primary" data-action="a-inside">Open the dungeon</button>` : '')
+      + (st.state === 'busy' ? `<button type="button" class="kw-btn primary" data-action="a-inside">See where your party is</button>` : '')
       + `<button type="button" class="kwdg-link" data-action="loot">🎁 What chests hold</button>`
       + `<button type="button" class="kw-help-q" aria-label="How dungeons work" title="How dungeons work" data-action="help">?</button>`
       + `</div>`
@@ -772,6 +773,16 @@
     doc.querySelectorAll(`[data-kww="${winId}"] [data-pack-item]`).forEach(i => { const n = Math.max(0, Math.floor(Number(i.value) || 0)); if (n) out[i.getAttribute('data-pack-item')] = n; });
     pick.pack = out;
   }
+  // The server refused to start a run. It is said where the player cannot miss it (a toast, as well as beside the
+  // button); and where the reason is that the town's party is already out, that party's dungeon is opened, since
+  // the screen that was asked had not caught up with it (the owner's report, 2026-12-01: "nothing happened").
+  const PARTY_OUT = /already has a party in a dungeon/i;
+  function refused(msg) {
+    const why = msg || 'They could not go.';
+    toast('⚠️ ' + why + (PARTY_OUT.test(why) ? ' Opening it.' : ''));
+    if (!PARTY_OUT.test(why)) return;
+    load().then(() => { mapAgain(); if (S.run && !S.win) openWin(); if (MAP.win) listLoad(); if (QB.win && !QB.pick) questsLoad(); }).catch(() => {});
+  }
   // Send a party in, then show the path screen. → the server's answer, or { error }.
   // What the town has to pack, read when a dungeon's card is shown (and again each time: the stores change).
   const SUPPLY = { slots: 2 };
@@ -794,7 +805,7 @@
     try {
       const res = await global.apiFetch('/api/dungeons/' + encodeURIComponent(id) + '/enter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ citizen_ids: ids, pack: pack || {} }) });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok || !d.ok) return { error: d.error || 'They could not go.' };
+      if (!res.ok || !d.ok) { refused(d.error); return { error: d.error || 'They could not go.' }; }
       S.on = true; MAP.in_dungeon = Number(id);
       take(d);
       // The map's skull turns gold, and the four are busy.
@@ -859,6 +870,15 @@
   // read how it ended.
   function onEvent(ev) {
     if (!ev) return;
+    // A party of this town has set out: the screens that list what can be started are read again.
+    if (ev.type === 'dungeon_started') {
+      if (!S.busy && !S.run) load();
+      mapAgain();
+      if (MAP.win) listLoad();
+      if (QB.win && !QB.pick) questsLoad();
+      if (DEV.el && DEV.el.isConnected && DEV.el.offsetParent !== null) devOpen();
+      return;
+    }
     if (ev.type === 'dungeon_found') {
       if (ev.message) toast(ev.message);
       mapAgain();
@@ -1022,7 +1042,7 @@
       try {
         const res = await global.apiFetch('/api/dungeons/quests/accept', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: QB.pick.key, citizen_ids: ids, pack: QB.pick.pack || {} }) });
         const d = await res.json().catch(() => ({}));
-        if (!res.ok || !d.ok) { QB.error = d.error || 'They could not go.'; return questsDraw(); }
+        if (!res.ok || !d.ok) { QB.error = d.error || 'They could not go.'; refused(d.error); return questsDraw(); }
         S.on = true; QB.pick = null; QB.error = '';
         take(d);
         try { if (typeof global.loadCitizens === 'function') global.loadCitizens(); } catch (e) { /* not loaded */ }
@@ -1074,6 +1094,7 @@
       + `<button type="button" class="cheat-all-btn" data-kwdg="switch" data-on="${d.on ? 0 : 1}">${d.on ? 'Turn dungeons off for players' : 'Turn dungeons on for players'}</button>`
       // Every dungeon is fought on the board; fights with cards left the dungeons on 2026-11-23 (docs/TACTICS.md §8).
       + `<div class="cheat-desc">Every fight is on the board.</div>`
+      + (run ? `<div class="cheat-desc">⚠️ <b>A party is already out</b> (in ${esc(run.dungeon.name)}${run.status === 'travelling' ? ', on the road' : ''}). A town sends one party at a time, so nothing new can start until it is back: open it, or end it under "The run" below.</div>` : '')
       + `<div class="cheat-section-label" style="margin-top:10px">Test dungeons</div>`
       + `<div class="cheat-desc">Starts with the first ${d.party} adults who are free, or as many as there are (${d.free_adults} free now). Each start is a fresh copy, so it can be played again.</div>`
       + (d.stories || []).map(s => `<button type="button" class="cheat-all-btn" data-kwdg="start" data-story="${esc(s.key)}"${run || !d.free_adults ? ' disabled' : ''}>${esc(s.skull)} Start: ${esc(s.name)} (${s.floors} floor${s.floors === 1 ? '' : 's'})</button>`).join('')
@@ -1168,7 +1189,13 @@
       }
       await devOpen();
       say(made ? `${made.gone ? made.gone + ' gone, ' : ''}${made.made} made; ${made.live} on the map.` : a === 'switch' ? 'Saved.' : a === 'quests-new' ? 'The board has new contracts and a rumour to sell.' : a === 'quests-story' ? 'The Lantern Road starts again.' : a === 'win' ? 'The fight is won.' : a === 'heal' ? 'The party is at full health.' : a === 'idle' ? 'The run ended by itself.' : a === 'arrive' ? 'The walk is over.' : '');
-    } catch (e) { say('⚠️ ' + e.message); }
+    } catch (e) {
+      // Refused: say why where it will be seen, and read the panel again so it shows how things stand (a party
+      // already out closes the start buttons and offers "Open the path screen").
+      say('⚠️ ' + e.message);
+      if (a === 'start' || a === 'generate') { refused(e.message); if (typeof global.closeCheatMenu === 'function' && PARTY_OUT.test(e.message)) global.closeCheatMenu(); else devOpen().then(() => say('⚠️ ' + e.message)).catch(() => {}); }
+      else toast('⚠️ ' + e.message);
+    }
   }
 
   global.KWDungeon = {
@@ -1178,6 +1205,6 @@
     _lootLine: lootLine, _subtitle: subtitle, _roomWords: roomWords, _partyHtml: partyHtml, _mapHtml: mapHtml,
     _pendingHtml: pendingHtml, _eventHtml: eventHtml, _happenedHtml: happenedHtml, _carriedHtml: carriedHtml, _packHtml: packHtml, _packingHtml: packingHtml, _omenHtml: omenHtml, _omenShownHtml: omenShownHtml, _talkPickHtml: talkPickHtml, _talkedHtml: talkedHtml, _oddsHtml: oddsHtml, _runHtml: runHtml, _endHtml: endHtml, _devHtml: devHtml, _take: take, _state: S, ENDINGS,
     _leftWords: leftWords, _factsLine: factsLine, _standing: standing, _listHtml: listHtml, _hallHtml: hallHtml, _map: MAP, _clock: clock, _walkWords: walkWords, _travelHtml: travelHtml,
-    _questsHtml: questsHtml, _questCardHtml: questCardHtml, _storyHtml: storyHtml, _rumourHtml: rumourHtml, _sendHtml: sendHtml, _questEndHtml: questEndHtml, _questLineHtml: questLineHtml, _questTag: questTag, _turnWords: turnWords, _endHtml: endHtml, _runHtml: runHtml, _qb: QB, _chestsHtml: chestsHtml, _tipHtml: tipHtml, _roadHtml: roadHtml, _goPct: goPct, _sizeFor: sizeFor, _aboutHtml: aboutHtml, _dot: dot, _ab: AB, _waysHtml: waysHtml, _lootShown: lootShown, _lootHtml: lootHtml, _chestCheck: chestCheck,
+    _questsHtml: questsHtml, _questCardHtml: questCardHtml, _storyHtml: storyHtml, _rumourHtml: rumourHtml, _sendHtml: sendHtml, _questEndHtml: questEndHtml, _questLineHtml: questLineHtml, _questTag: questTag, _turnWords: turnWords, _endHtml: endHtml, _runHtml: runHtml, _qb: QB, _chestsHtml: chestsHtml, _refused: refused, _devHtml: devHtml, _tipHtml: tipHtml, _roadHtml: roadHtml, _goPct: goPct, _sizeFor: sizeFor, _aboutHtml: aboutHtml, _dot: dot, _ab: AB, _waysHtml: waysHtml, _lootShown: lootShown, _lootHtml: lootHtml, _chestCheck: chestCheck,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -186,6 +186,7 @@
     // Letters (js/mail.js): one arrived — badge and toast.
     mail(ev) { if (global.KWMail) global.KWMail.onEvent(ev); },
     // Dungeons on the map (js/dungeons.js): word of a new one has reached the town, or a run of ours ended by itself.
+    dungeon_started(ev) { if (global.KWDungeon && global.KWDungeon.onEvent) global.KWDungeon.onEvent({ ...ev, type: 'dungeon_started' }); },
     dungeon_found(ev) { if (global.KWDungeon && global.KWDungeon.onEvent) global.KWDungeon.onEvent(ev); },
     dungeon_ended(ev) { if (global.KWDungeon && global.KWDungeon.onEvent) global.KWDungeon.onEvent(ev); },
     dungeon_arrived(ev) { if (global.KWDungeon && global.KWDungeon.onEvent) global.KWDungeon.onEvent(ev); },

@@ -214,7 +214,7 @@ console.log('12. Dungeons on the world map');
   check('12l. the tile\'s panel shows the card and wires its buttons', /if \(tile\.dungeon && window\.KWDungeon && KWDungeon\.tileHtml\) return KWDungeon\.tileHtml\(tile, _opFreeCitizens\(\)\);/.test(MAIN)
     && /if \(tile\.dungeon && window\.KWDungeon && KWDungeon\.wireTile\) KWDungeon\.wireTile\(body, tile\);/.test(MAIN));
   check('12m. the party is sent to the server, which decides; then the path screen opens', /apiFetch\('\/api\/dungeons\/' \+ encodeURIComponent\(id\) \+ '\/enter', \{ method: 'POST'[^}]*\}, body: JSON\.stringify\(\{ citizen_ids: ids, pack: pack \|\| \{\} \}\)/.test(J)
-    && /if \(!ids\.length\) \{ AB\.error = 'Choose who goes\.'; return aboutDraw\(\); \}/.test(J) && /Press again to send them\./.test(J) && /if \(!res\.ok \|\| !d\.ok\) return \{ error: d\.error \|\| 'They could not go\.' \};/.test(J) && /const d = await enter\(AB\.d\.id, ids, AB\.pick\.pack \|\| \{\}\);/.test(J));
+    && /if \(!ids\.length\) \{ AB\.error = 'Choose who goes\.'; return aboutDraw\(\); \}/.test(J) && /Press again to send them\./.test(J) && /if \(!res\.ok \|\| !d\.ok\) \{ refused\(d\.error\); return \{ error: d\.error \|\| 'They could not go\.' \}; \}/.test(J) && /const d = await enter\(AB\.d\.id, ids, AB\.pick\.pack \|\| \{\}\);/.test(J));
   check('12n. choosing again clears the "only so many" warning', /if \(AB\.pick\) AB\.pick\.short = null;/.test(J) && /AB\.pick\.short !== ids\.length/.test(J));
   const list = K._listHtml([d(), d({ id: 8, name: 'Thornhall', tier: 'red', tier_name: 'Deadly', skull: '🔴', mine: 'active' }), d({ id: 9, mine: 'defeat' })], 8);
   check('12o. The Land → Dungeons lists them: skull, facts, distance, state', (list.match(/class="kwdg-entry /g) || []).length === 3 && /kwdg-entry kwdg-skull-red/.test(list) && /· 3 tiles away/.test(list)
@@ -523,6 +523,22 @@ console.log('19. From the owner\'s play, 2026-12-01: the road, the window\'s siz
     && /--kw-font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';/.test(TOK) && /--kw-font-body:  'Crimson Pro', Georgia, serif, var\(--kw-font-emoji\);/.test(TOK) && /family=Noto\+Color\+Emoji/.test(H));
   const deeper = K._runHtml(run({ floor: 1, room: null, moves: [], omens: 1, omen: null, pending: { kind: 'omen', cards: 3, floor: 1, text: 'A new floor, and a new omen: one of three cards, face down. Whatever it is, it is added to what the party already carries.' } }));
   check('19i. a floor deeper there are three new cards to draw, face down: the first floor\'s are not turned over again', (deeper.match(/data-action="choose" data-option="omen:/g) || []).length === 3 && /added to what the party already carries/.test(deeper) && !/kwdg-omen-front/.test(deeper));
+}
+
+console.log('20. A start the server refuses is never silent (the owner\'s report, 2026-12-01)');
+{
+  const RT = read('js/realtime.js');
+  check('20a. a refusal is a toast as well as words beside the button, from the map, the tavern\'s board and Dev Tools', /function refused\(msg\) \{\s+const why = msg \|\| 'They could not go\.';\s+toast\('⚠️ ' \+ why/.test(J)
+    && /if \(!res\.ok \|\| !d\.ok\) \{ QB\.error = d\.error \|\| 'They could not go\.'; refused\(d\.error\); return questsDraw\(\); \}/.test(J) && /if \(a === 'start' \|\| a === 'generate'\) \{ refused\(e\.message\);/.test(J));
+  check('20b. refused because the town\'s party is already out: that party\'s dungeon is opened, and the lists are read again', /const PARTY_OUT = \/already has a party in a dungeon\/i;/.test(J)
+    && /load\(\)\.then\(\(\) => \{ mapAgain\(\); if \(S\.run && !S\.win\) openWin\(\); if \(MAP\.win\) listLoad\(\); if \(QB\.win && !QB\.pick\) questsLoad\(\); \}\)/.test(J) && /PARTY_OUT\.test\(why\) \? ' Opening it\.' : ''/.test(J));
+  check('20c. a party setting out is news to every dungeon screen: the map, the lists and Dev Tools are read again', /dungeon_started\(ev\) \{ if \(global\.KWDungeon && global\.KWDungeon\.onEvent\) global\.KWDungeon\.onEvent\(\{ \.\.\.ev, type: 'dungeon_started' \}\); \}/.test(RT)
+    && /if \(ev\.type === 'dungeon_started'\) \{\s+if \(!S\.busy && !S\.run\) load\(\);\s+mapAgain\(\);/.test(J) && /if \(DEV\.el && DEV\.el\.isConnected && DEV\.el\.offsetParent !== null\) devOpen\(\);/.test(J));
+  const out = K._devHtml({ on: true, party: 4, free_adults: 9, stories: [{ key: 'test_green', name: 'The Hollow', skull: '🟢', floors: 1 }], tiers: [], lands: [], run: run({ status: 'travelling' }) }, {});
+  const free = K._devHtml({ on: true, party: 4, free_adults: 9, stories: [{ key: 'test_green', name: 'The Hollow', skull: '🟢', floors: 1 }], tiers: [], lands: [], run: null, last: null }, {});
+  check('20d. Dev Tools says why its start buttons are closed while a party is out', /A party is already out<\/b> \(in [^)]*, on the road\)\. A town sends one party at a time/.test(out) && /data-kwdg="start" data-story="test_green" disabled/.test(out) && !/A party is already out/.test(free) && !/data-story="test_green" disabled/.test(free));
+  const busy = K._aboutHtml({ id: 7, name: 'W', tier: 'green', tier_name: 'Easy', floors: 1, hours_left: 60, distance: 3, in_reach: true, mine: null, cleared_by: 0 }, true);
+  check('20e. a dungeon\'s window, while the town\'s party is in another, has no Dispatch and leads to where the party is', !/a-dispatch/.test(busy) && /already has a party in another dungeon/.test(busy) && /data-action="a-inside">See where your party is</.test(busy));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
