@@ -236,6 +236,15 @@ button.kwdg-omen-c:focus-visible .kwdg-omen-back { outline: 2px solid var(--kw-f
 .kwdg-quest-line { margin: 0; color: var(--kw-cream); font-size: var(--kw-fs-2); }
 .kwdg-quest-end.is-paid { border-color: var(--kw-gold-deep); }
 /* The story: a lamp for each chapter along a road, lit once it is done. */
+/* The first lesson: the teaching dungeon's card at the top of the board, and what a room teaches on the path. */
+.kwdg-lesson { border-color: var(--kw-good); display: flex; flex-direction: column; gap: var(--kw-s-2); }
+.kwdg-lesson p { margin: 0; }
+.kwdg-teaches { margin: 0; padding-left: var(--kw-s-5); display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px var(--kw-s-4); color: var(--kw-cream); font-size: var(--kw-fs-2); }
+.kwdg-lesson-safe { color: var(--kw-cream); font-size: var(--kw-fs-2); }
+.kwdg-lesson-safe b { color: var(--kw-good); }
+.kwdg-lesson-done { margin: 0; color: var(--kw-muted); font-size: var(--kw-fs-2); }
+.kwdg-lesson-box { border-color: var(--kw-good); }
+.kwdg-lesson-box p { margin: 0; color: var(--kw-cream); line-height: 1.45; }
 .kwdg-story { border-color: var(--kw-gold-dim); display: flex; flex-direction: column; gap: var(--kw-s-2); }
 .kwdg-story p { margin: 0; }
 .kwdg-story-about { color: var(--kw-cream); font-size: var(--kw-fs-2); }

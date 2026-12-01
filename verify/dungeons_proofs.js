@@ -599,5 +599,37 @@ console.log('22. The bosses\' own named pieces');
   check('22g. the stylesheets still use tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*-?\d|!important/.test(bare) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*\d|!important/.test(bareC));
 }
 
+console.log('23. The first lesson: the teaching dungeon');
+{
+  const T = read('js/tactics.js'), TCSS = read('css/tactics.css');
+  const card = { key: 'lesson:1', kind: 'lesson', dungeon_id: 9, title: 'A first lesson: The Cellar Under the Hill', name: 'The Cellar Under the Hill', tier: 'green', tier_name: 'Easy', skull: '🟢', floors: 1, tiles: 1, walk_secs: 60, reward: { wealth: 30, items: [{ item_key: 'bandage', name: 'Bandage', icon: '🩹', qty: 2 }] }, state: 'open' };
+  const lesson = { key: 'cellar', title: 'The Cellar <Under> the Hill', icon: '📖', giver: 'Old Bram', pitch: 'A cellar nobody has swept.', done: false, tried: 0, teaches: ['Walking and striking', 'Sides, backs and high ground', 'Resting', 'Chests', 'Abilities, Defend'], card };
+  const lh = K._lessonHtml(lesson, false);
+  check('23a. until it is cleared the board offers the first lesson: what it is, who asks, and what each room teaches', /class="kw-box kwdg-lesson"/.test(lh) && /A first lesson: The Cellar &lt;Under&gt; the Hill/.test(lh) && !/<Under>/.test(lh) && /A cellar nobody has swept\. <i>Old Bram<\/i>/.test(lh)
+    && (lh.match(/<li>/g) || []).length === 5 && /<li>Walking and striking<\/li>/.test(lh));
+  check('23b. it says it is safe, what a clear pays, and has the way to send a party', /🛟 <b>A safe place\.<\/b> Nobody who falls there is hurt/.test(lh) && /A clear pays/.test(lh) && /data-action="q-pick" data-key="lesson:1">Choose a party</.test(lh) && !/tried/.test(lh)
+    && /tried 2 times so far/.test(K._lessonHtml({ ...lesson, tried: 2 }, false)) && /tried 1 time so far/.test(K._lessonHtml({ ...lesson, tried: 1 }, false)));
+  check('23c. with a party already out the button is closed and says why; under way, it opens the dungeon', /data-action="q-pick" data-key="lesson:1" disabled/.test(K._lessonHtml(lesson, true)) && /already has a party in a dungeon/.test(K._lessonHtml(lesson, true))
+    && /data-action="q-inside">Open the dungeon</.test(K._lessonHtml({ ...lesson, card: { ...card, state: 'underway' } }, false)));
+  check('23d. learned, it is a line and nothing more; a board without one shows nothing', /class="kwdg-lesson-done">📖 The Cellar &lt;Under&gt; the Hill: learned\./.test(K._lessonHtml({ key: 'cellar', title: 'The Cellar <Under> the Hill', icon: '📖', done: true }, false)) && K._lessonHtml(null, false) === '' && K._lessonHtml({ done: false }, false) === '');
+  check('23e. it is the first thing on the board, and its card can be sent like a contract', /\+ lessonHtml\(d\.lesson, busy && !\(d\.lesson && d\.lesson\.card && d\.lesson\.card\.state === 'underway'\)\)\s+\+ storyHtml\(d\.story, busy\)/.test(J) && /\.\.\.\(d\.lesson && d\.lesson\.card \? \[d\.lesson\.card\] : \[\]\)\] : \[\];/.test(J));
+  // On the path.
+  const L = (title) => ({ title, text: `What ${title} teaches, in <a few> lines.` });
+  const rooms = [room('a', 1, 2, 'fight', ['b'], { lesson: L('Walking') }), room('b', 2, 2, 'fight', ['boss'], { lesson: L('Sides') }), room('boss', 3, 2, 'boss', [], { lesson: L('Defend') })];
+  const atDoor = run({ rooms: rooms.map(r => ({ ...r, can_enter: r.id === 'a', current: false })), room: null, pending: null });
+  const inA = run({ rooms: rooms.map(r => ({ ...r, can_enter: false, current: r.id === 'a' })), room: 'a', pending: { kind: 'battle' } });
+  const pastA = run({ rooms: rooms.map(r => ({ ...r, can_enter: r.id === 'b', current: r.id === 'a', visited: r.id === 'a' })), room: 'a', pending: null });
+  check('23f. on the path a box says what the room ahead teaches; in a room that waits on something, what that room teaches', /📖 Walking <span class="kwdg-hall-count">the next room: /.test(K._lessonBoxHtml(atDoor)) && /📖 Walking <span class="kwdg-hall-count">this room: /.test(K._lessonBoxHtml(inA)) && /📖 Sides <span class="kwdg-hall-count">the next room: /.test(K._lessonBoxHtml(pastA))
+    && /in &lt;a few&gt; lines\./.test(K._lessonBoxHtml(atDoor)) && !/<a few>/.test(K._lessonBoxHtml(atDoor)));
+  check('23g. a dungeon whose rooms teach nothing has no such box, nor has a run that is over', K._lessonBoxHtml(run({})) === '' && K._lessonBoxHtml({ ...atDoor, status: 'cleared' }) === '' && /\+ lessonBoxHtml\(run\)\s+\+ \(run\.pending && run\.pending\.kind === 'event' \? '' : happenedHtml\(run\.happened\)\)/.test(J));
+  check('23h. a safe place says so at the top of the run', /d\.safe \? ' <span class="kwdg-scale">🛟 A safe place: nobody who falls here is hurt\.<\/span>' : ''/.test(J));
+  // In the fight.
+  check('23i. the fight carries its lesson: first on the placing screen', /const lessonOf = \(\) => \(S\.setup && S\.setup\.lesson && S\.setup\.lesson\.title \? S\.setup\.lesson : null\);/.test(T) && /`<div class="kwtc-ground">` \+ lessonHtml\(\) \+/.test(T) && /class="kwtc-ground-k is-lesson">📖 <b>\$\{esc\(l\.title\)\}<\/b> \$\{esc\(l\.text\)\}/.test(T) && /\.kwtc-ground-k\.is-lesson \{ flex: 1 1 100%;/.test(TCSS));
+  check('23j. and through the fight it is a card over the top left of the board, which can be put away; on a narrow screen it begins put away', /function paintLesson\(\)/.test(T) && /<div class="kwtc-teach"><\/div>/.test(T) && /data-kwt="lesson" aria-expanded="\$\{!shut\}"/.test(T) && /else if \(k === 'lesson'\) \{ S\.lessonShut = !lessonShut\(\); paintLesson\(\); \}/.test(T)
+    && /S\.lessonShut == null \? !!\(global\.matchMedia && global\.matchMedia\('\(max-width: 640px\)'\)\.matches\) : !!S\.lessonShut/.test(T) && /\.kwtc-teach \{ position: absolute; left: var\(--kw-s-3\); top: var\(--kw-s-3\);/.test(TCSS) && /const l = lessonOf\(\), on = !!l && !!S\.state && S\.state\.status === 'active'/.test(T));
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, ''), bareT = TCSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  check('23k. the stylesheets still use tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*-?\d|!important/.test(bare) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*-?\d|!important/.test(bareT) && /\.kwdg-lesson \{ border-color: var\(--kw-good\);/.test(CSS));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

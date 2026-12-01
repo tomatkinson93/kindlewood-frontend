@@ -221,6 +221,14 @@
 .kwtc-ground-note { font-style: normal; color: var(--kw-muted); }
 /* A boss's trick: first in the list of what this field does, and on the boss's own list. */
 .kwtc-ground-k.is-trick { flex: 1 1 100%; }
+/* The teaching dungeon: what this fight teaches, first on the placing screen and within reach through the fight. */
+.kwtc-ground-k.is-lesson { flex: 1 1 100%; padding: var(--kw-s-2); border: 1px solid var(--kw-good); border-radius: var(--kw-radius); color: var(--kw-cream); line-height: 1.4; }
+.kwtc-ground-k.is-lesson b { color: var(--kw-good); }
+.kwtc-teach { position: absolute; left: var(--kw-s-3); top: var(--kw-s-3); max-width: min(400px, calc(100% - 240px)); pointer-events: none; }
+.kwtc-lesson { pointer-events: auto; padding: var(--kw-s-2) var(--kw-s-3); border: 1px solid var(--kw-good); border-radius: var(--kw-radius); background: var(--kw-panel); box-shadow: var(--kw-shadow); }
+.kwtc-lesson p { margin: var(--kw-s-1) 0 0; color: var(--kw-cream); font-size: var(--kw-fs-2); line-height: 1.4; }
+.kwtc-lesson-t { padding: 0; border: 0; background: none; color: var(--kw-good); font: inherit; font-weight: bold; cursor: pointer; }
+.kwtc-lesson-t i { color: var(--kw-muted); font-weight: normal; font-size: var(--kw-fs-1); text-decoration: underline; }
 .kwtc-ground-k.is-trick b, .kwtc-kit-a.is-trick b { color: var(--kw-gold); }
 /* Bound to someone in the party: lit while they stand side by side. */
 .kwtc-bond.is-on { color: var(--kw-good); }

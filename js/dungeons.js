@@ -244,6 +244,14 @@
       + `</div>`;
   }
   // The ways on from where the party stands, as buttons that say what each room is (the map's rooms do the same).
+  // The teaching dungeon: what the room the party stands in teaches (or, standing at a door or in a room that is done
+  // with, the room ahead). Shown above everything else about the room.
+  function lessonBoxHtml(run) {
+    const rooms = run.rooms || [], here = rooms.find(r => r.current), ahead = rooms.find(r => r.can_enter);
+    const r = (run.pending && run.pending.kind !== 'omen' && here && here.lesson) ? here : (ahead && ahead.lesson ? ahead : (here && here.lesson ? here : null));
+    if (!r || !r.lesson || run.status !== 'active') return '';
+    return `<div class="kw-box kwdg-lesson-box" role="note"><div class="kw-box-title">📖 ${esc(r.lesson.title)} <span class="kwdg-hall-count">${r === ahead ? 'the next room' : 'this room'}: ${esc(r.label)}</span></div><p>${esc(r.lesson.text)}</p></div>`;
+  }
   function waysHtml(run) {
     const open = (run.rooms || []).filter(r => r.can_enter);
     if (!open.length || run.pending) return '';
@@ -258,7 +266,7 @@
     const hint = run.pending ? '' : moves ? `<p class="kwdg-hint">Choose the next room${moves > 1 ? ': there are ' + moves + ' ways on' : ''}.</p>` : '';
     const opened = (run.chests || []).filter(c => c.seen);
     return `<div class="kwdg kwdg-run">`
-      + `<header class="kwdg-run-head"><p class="kwdg-intro">${esc(d.intro)}${d.boss ? ` At the end: ${esc(d.boss)}.` : ''}${d.suggested_party ? ` <span class="kwdg-scale">Written for a party of ${esc(d.suggested_party)}.</span>` : ''}</p>`
+      + `<header class="kwdg-run-head"><p class="kwdg-intro">${esc(d.intro)}${d.boss ? ` At the end: ${esc(d.boss)}.` : ''}${d.suggested_party ? ` <span class="kwdg-scale">Written for a party of ${esc(d.suggested_party)}.</span>` : ''}${d.safe ? ' <span class="kwdg-scale">🛟 A safe place: nobody who falls here is hurt.</span>' : ''}</p>`
       + questLineHtml(d.quest) + `</header>`
       + `<div class="kwdg-cols">`
       + `<section class="kwdg-col kwdg-col-party" aria-label="The party">` + partyHtml(run.party) + `</section>`
@@ -269,6 +277,7 @@
       + hint
       + `</section>`
       + `<section class="kwdg-col kwdg-col-room" aria-label="This room">`
+      + lessonBoxHtml(run)
       + (run.pending && run.pending.kind === 'event' ? '' : happenedHtml(run.happened))
       + talkedHtml(run.talked)
       + (atDoor && run.pending && run.pending.kind === 'omen' ? '' : pendingHtml(run))
@@ -1052,7 +1061,22 @@
       + `<div class="kwdg-btns"><button type="button" class="kw-btn primary kwdg-send-go" data-action="${esc(acts.send)}"${who.length ? '' : ' disabled'}>💀 Send them${c.walk_secs ? `: ${esc(walkWords(c.walk_secs))} on foot` : ''}</button></div>`
       + `</div>`;
   }
-  const questCards = d => d ? [...(d.contracts || []), ...((d.story && d.story.chapters) || []).map(c => c.card).filter(Boolean)] : [];
+  const questCards = d => d ? [...(d.contracts || []), ...((d.story && d.story.chapters) || []).map(c => c.card).filter(Boolean), ...(d.lesson && d.lesson.card ? [d.lesson.card] : [])] : [];
+  // The first lesson (the server's lib/dungeon_quests.js LESSON): the teaching dungeon, on the board until it is cleared.
+  // Afterwards a line says so, and the board is as it is for everyone else.
+  function lessonHtml(l, busy) {
+    if (!l) return '';
+    if (l.done || !l.card) return l.done ? `<p class="kwdg-lesson-done">${esc(l.icon || '📖')} ${esc(l.title)}: learned.</p>` : '';
+    const c = l.card;
+    const btn = c.state === 'underway' ? `<button type="button" class="kw-btn primary" data-action="q-inside">Open the dungeon</button>`
+      : `<button type="button" class="kw-btn primary" data-action="q-pick" data-key="${esc(c.key)}"${busy ? ' disabled' : ''}>Choose a party</button>${busy ? '<span class="kwdg-entry-state">Your town already has a party in a dungeon.</span>' : ''}`;
+    return `<section class="kw-box kwdg-lesson"><div class="kw-box-title">${esc(l.icon || '📖')} A first lesson: ${esc(l.title)} <span class="kwdg-hall-count">${dot(c.tier)}${esc(c.tier_name)} · 🚶 ${esc(farWords(c))}</span></div>`
+      + `<p class="kwdg-story-about">${esc(l.pitch || '')} <i>${esc(l.giver || '')}</i></p>`
+      + `<ol class="kwdg-teaches">${(l.teaches || []).map(t => `<li>${esc(t)}</li>`).join('')}</ol>`
+      + `<p class="kwdg-lesson-safe">🛟 <b>A safe place.</b> Nobody who falls there is hurt, the foes are feeble, and a party driven out can go straight back${l.tried ? ` (tried ${esc(l.tried)} time${l.tried === 1 ? '' : 's'} so far)` : ''}.</p>`
+      + `<div class="kwdg-q-pay"><span class="kwdg-q-pay-label">A clear pays</span>${payHtml(c.reward)}<span class="kwdg-q-pay-note">on top of what they find</span></div>`
+      + `<div class="kwdg-btns">${btn}</div></section>`;
+  }
   function questsHtml(d, pick, people, supplies, error, said) {
     if (!d) return '<p class="kw-empty">Looking over the board…</p>';
     if (d.error) return `<p class="kw-empty">${esc(d.error)}</p>`;
@@ -1063,6 +1087,7 @@
     return `<div class="kwdg kwdg-board">`
       + `<p class="kwdg-intro">Dungeons the tavern knows of. Each is off the map: the party walks there, plays it room by room and walks home. New contracts ${esc(turnWords(d.rotates_at))}. <button type="button" class="kw-help-q" aria-label="How dungeons work" title="How dungeons work" data-action="help">?</button> <button type="button" class="kwdg-link" data-action="loot">🎁 What chests hold</button></p>`
       + (said ? `<p class="kwdg-said" role="status">${esc(said)}</p>` : '')
+      + lessonHtml(d.lesson, busy && !(d.lesson && d.lesson.card && d.lesson.card.state === 'underway'))
       + storyHtml(d.story, busy)
       + `<h3 class="kwdg-board-title">📜 Contracts</h3><div class="kwdg-contracts">${(d.contracts || []).map(c => questCardHtml(c, busy && c.state !== 'underway')).join('')}</div>`
       + rumourHtml(d.rumour)
@@ -1278,6 +1303,6 @@
     _lootLine: lootLine, _subtitle: subtitle, _roomWords: roomWords, _partyHtml: partyHtml, _mapHtml: mapHtml,
     _pendingHtml: pendingHtml, _eventHtml: eventHtml, _happenedHtml: happenedHtml, _carriedHtml: carriedHtml, _packHtml: packHtml, _packingHtml: packingHtml, _omenHtml: omenHtml, _omenShownHtml: omenShownHtml, _talkPickHtml: talkPickHtml, _talkedHtml: talkedHtml, _oddsHtml: oddsHtml, _runHtml: runHtml, _endHtml: endHtml, _devHtml: devHtml, _take: take, _state: S, ENDINGS,
     _leftWords: leftWords, _factsLine: factsLine, _standing: standing, _listHtml: listHtml, _hallHtml: hallHtml, _map: MAP, _clock: clock, _walkWords: walkWords, _travelHtml: travelHtml,
-    _namedHtml: namedHtml, _questsHtml: questsHtml, _questCardHtml: questCardHtml, _storyHtml: storyHtml, _rumourHtml: rumourHtml, _sendHtml: sendHtml, _questEndHtml: questEndHtml, _questLineHtml: questLineHtml, _questTag: questTag, _turnWords: turnWords, _endHtml: endHtml, _runHtml: runHtml, _qb: QB, _chestsHtml: chestsHtml, _meetHtml: meetHtml, _metHtml: metHtml, _refused: refused, _devHtml: devHtml, _tipHtml: tipHtml, _roadHtml: roadHtml, _goPct: goPct, _sizeFor: sizeFor, _aboutHtml: aboutHtml, _dot: dot, _ab: AB, _waysHtml: waysHtml, _lootShown: lootShown, _lootHtml: lootHtml, _chestCheck: chestCheck,
+    _namedHtml: namedHtml, _lessonHtml: lessonHtml, _lessonBoxHtml: lessonBoxHtml, _questsHtml: questsHtml, _questCardHtml: questCardHtml, _storyHtml: storyHtml, _rumourHtml: rumourHtml, _sendHtml: sendHtml, _questEndHtml: questEndHtml, _questLineHtml: questLineHtml, _questTag: questTag, _turnWords: turnWords, _endHtml: endHtml, _runHtml: runHtml, _qb: QB, _chestsHtml: chestsHtml, _meetHtml: meetHtml, _metHtml: metHtml, _refused: refused, _devHtml: devHtml, _tipHtml: tipHtml, _roadHtml: roadHtml, _goPct: goPct, _sizeFor: sizeFor, _aboutHtml: aboutHtml, _dot: dot, _ab: AB, _waysHtml: waysHtml, _lootShown: lootShown, _lootHtml: lootHtml, _chestCheck: chestCheck,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
