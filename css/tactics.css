@@ -228,6 +228,7 @@
 .kwtc-note.is-boss { border-color: var(--kw-gold-dim); color: var(--kw-gold); }
 .kwtc-note.is-curse { border-color: var(--kw-bad); color: var(--kw-bad); }
 .kwtc-note.is-carried { border-color: var(--kw-good); }
+.kwtc-note.is-place { border-color: var(--kw-block); }
 .kwtc-note:hover, .kwtc-note:focus { border-color: var(--kw-gold); outline: none; }
 .kwtc-note:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
 /* The bubble's words are kept in the note (for a screen reader, with its label) and shown in a box over the board. */

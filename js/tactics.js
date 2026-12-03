@@ -47,12 +47,21 @@
     mire:     { top: ['#5f5238', '#665840', '#594c33'], left: '#463c28', right: '#3a3120' },
     snow:     { top: ['#eef3f6', '#e6edf2', '#f4f7f9'], left: '#b9c6cf', right: '#a3b2bd' },
     ice:      { top: ['#bfe0ee', '#c8e6f2', '#b6d9e9'], left: '#86b3c7', right: '#739fb3' },
+    // A landmark's own ground: the planks of a bridge or a jetty, and a ford of rapids.
+    bridge:   { top: ['#a67c4e', '#ad8354', '#9f7548'], left: '#6f5030', right: '#5c4227' },
+    rapids:   { top: ['#8fc4e0', '#9acbe5', '#86bcd9'], left: '#4f86a8', right: '#437592' },
     // Indoors (a boss's lair): flagstones, and the trodden earth inside a hollow tree.
     flag:     { top: ['#7d7b86', '#85838e', '#75737e'], left: '#56545e', right: '#47454e' },
     earth:    { top: ['#6f5a40', '#776147', '#67533a'], left: '#4c3d2a', right: '#3f3222' },
   };
+  const GROUND_PLAIN = { flag: true, earth: true, water: true, shallows: true, snow: true, ice: true, mire: true, bridge: true, rapids: true };      // ground that takes no tufts or pebbles
   // What is behind the board: dusk over open country; in a lair, the dark of the place.
-  const SKY = { open: ['#31465c', '#3a3a36', '#1d150d'], lair: ['#15131c', '#1c1a22', '#0c0a0e'], dark: ['#07070c', '#0d0c14', '#040406'] };
+  const SKY = { open: ['#31465c', '#3a3a36', '#1d150d'], lair: ['#15131c', '#1c1a22', '#0c0a0e'], dark: ['#07070c', '#0d0c14', '#040406'],
+    // Out of doors, by the time of day and the weather (the engine's "Sky").
+    day: ['#5d8fb5', '#6f8f86', '#27301f'], dusk: ['#5a4a66', '#8a5a48', '#241812'], night: ['#0d1430', '#141a2c', '#06080f'], rain: ['#4a5560', '#454a4c', '#1a1c1c'], fog: ['#8d979c', '#7d8588', '#3a3e3f'] };
+  const skyOf = () => { const k = S.state && S.state.map && S.state.map.sky; return k || { weather: 'clear', time: 'day' }; };
+  const SKY_WORDS = { rain: ['🌧️', 'Rain', 'A shot loosed from more than three tiles away does 15% less, and fires are out.'], fog: ['🌫️', 'Fog', 'Nobody aims further than three tiles.'],
+    night: ['🌙', 'Night', 'Nobody aims further than four tiles unless they carry a light, stand beside someone who does, or stand within two tiles of a fire.'], dusk: ['🌆', 'Dusk', 'The light is going. Nothing else changes.'] };
   // The season the map was made for colours the open ground and the trees.
   const SEASON_GROUND = {
     spring: { grass: { top: ['#8cc060', '#94c767', '#85b95a'], left: '#628a40', right: '#527634' } },
@@ -83,6 +92,11 @@
     shallows: ['Shallows', '🌊', 'two steps to wade into'], mire: ['Mire', '🟤', 'two steps to walk into'], snow: ['Deep snow', '❄️', 'two steps to walk into'],
     ice: ['Ice', '🧊', 'frozen hard: it walks as open ground'],
     leaves: ['Fallen leaves', '🍂', 'end a turn here without moving or striking and you are hidden: no foe further than one tile away can single you out'],
+    // Landmarks, hazards and what can be broken (the engine's "Hazards", "Breakables").
+    tent: ['Tent', '⛺', COVER_SAYS], crate: ['Crate', '📦', 'cover, and in the way: strike it and it breaks'], barrel: ['Barrel', '🛢️', 'cover, and in the way: strike it and it bursts on everyone within a tile, friend and foe, and leaves a fire'],
+    fire: ['Fire', '🔥', 'cannot be walked into; a unit shoved into it burns, and burns again each turn it stays; at night it lights those within two tiles'],
+    bramble: ['Brambles', '🌿', 'two steps to walk into, and whoever ends a turn in them is scratched'], rapids: ['Rapids', '🌀', 'two steps to wade into, and whoever ends a turn in them is carried a tile downstream'],
+    bridge: ['Bridge', '🪵', 'the dry way over the water'],
   };
   const seasonOf = () => (S.state && S.state.map && SEASON[S.state.map.season] ? S.state.map.season : 'summer');
   // Where the battle is, in three parts: [name, icon, a line about it]. A boss's lair, or the season out of doors.
@@ -110,6 +124,10 @@
     if (boss) out.push(noteHtml(boss.trick.icon || '👑', boss.trick.name, `${boss.name}: ${boss.trick.name}`, boss.trick.says || '', 'is-boss'));
     if (boss && boss.form) out.push(noteHtml(boss.form.icon || '🌓', 'Second form', `Second form, ${formWhen(boss)}: ${boss.form.name}`, boss.form.says || '', 'is-boss'));
     if (boss && boss.steady) out.push(noteHtml('⚓', 'Hard to hold', 'Hard to hold', HOLD_SAYS, 'is-boss'));
+    // Where this is: the landmark of the field, and the sky over it.
+    const m = st.map || {}, sky = m.sky || {};
+    if (m.feature) out.push(noteHtml({ camp: '🏕️', stones: '🗿', tower: '🏚️', pond: '🪷', bridge: '🌉' }[m.feature.key] || '📍', m.feature.name.replace(/^A |^An /, '').replace(/^./, x => x.toUpperCase()), m.feature.name, m.feature.says, 'is-place'));
+    for (const key of [sky.weather, sky.time]) if (SKY_WORDS[key]) out.push(noteHtml(SKY_WORDS[key][0], SKY_WORDS[key][1], SKY_WORDS[key][1], SKY_WORDS[key][2], 'is-place'));
     if (cover.length) out.push(noteHtml(KIND[cover[0]][1], 'Cover', cover.map(k => KIND[k][0]).join(', '), COVER_SAYS.replace(/^cover: /, '').replace(/^./, m => m.toUpperCase()) + '.'));
     for (const k of kinds) out.push(noteHtml(KIND[k][1], KIND[k][0], KIND[k][0], KIND[k][2].replace(/^./, m => m.toUpperCase()) + '.'));
     out.push(noteHtml('⛰', 'High ground', 'High ground', 'A blow from above does 15% more; a shot 15% more for each level, and it reaches further.'));
@@ -366,11 +384,11 @@
     c.closePath();
   }
   function drawTile(c, x, y, t, tint, tNow) {
-    const k = G.scale, wet = t.t === 'water' || t.t === 'shallows', season = seasonOf();
+    const k = G.scale, wet = t.t === 'water' || t.t === 'shallows' || t.t === 'rapids', season = seasonOf();
     // A tree, a rock or fallen leaves stand on the land's own ground; the season colours it.
     const kind = GROUND[t.t] ? t.t : (S.state.map.ground || (E().LANDS[S.state.map.land] || {}).ground || 'grass');
     const g = (SEASON_GROUND[season] && SEASON_GROUND[season][kind]) || GROUND[kind];
-    const p = tileXY(x, y, t.h - (t.t === 'water' ? 0.25 : t.t === 'shallows' ? 0.12 : t.t === 'ice' ? 0.1 : 0)), drop = (t.h + 0.9) * G.lift * k;
+    const p = tileXY(x, y, t.h - (t.t === 'water' ? 0.25 : t.t === 'shallows' || t.t === 'rapids' ? 0.12 : t.t === 'ice' ? 0.1 : 0)), drop = (t.h + 0.9) * G.lift * k;
     // The two faces towards the viewer, down to the slab the board sits on.
     c.fillStyle = g.left;
     c.beginPath(); c.moveTo(p.x - G.tw / 2 * k, p.y + G.th / 2 * k); c.lineTo(p.x, p.y + G.th * k); c.lineTo(p.x, p.y + G.th * k + drop); c.lineTo(p.x - G.tw / 2 * k, p.y + G.th / 2 * k + drop); c.closePath(); c.fill();
@@ -395,6 +413,32 @@
       c.strokeStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.moveTo(p.x - 12 * k, mid + 1 * k); c.lineTo(p.x - 2 * k, mid - 2 * k); c.lineTo(p.x + 9 * k, mid + 2 * k); c.stroke();
     } else if (t.t === 'leaves') {    // a scatter of fallen leaves
       for (let i = 1; i <= 9; i++) { const q = spot(i, 2.4); c.fillStyle = LEAVES[hash(x + i, y + i) % LEAVES.length]; c.beginPath(); c.ellipse(q.x, q.y, q.r, q.r * 0.6, (i % 3) * 0.9, 0, 6.3); c.fill(); }
+    } else if (t.t === 'bridge') {    // planks, across
+      c.strokeStyle = 'rgba(60,40,20,0.55)'; c.lineWidth = 1;
+      for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(p.x - 12 * k + i * 5 * k, mid + i * 2.4 * k - 5 * k); c.lineTo(p.x + 12 * k + i * 5 * k, mid + i * 2.4 * k + 5 * k); c.stroke(); }
+    } else if (t.t === 'rapids') {    // white water, running east
+      c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 1.4;
+      for (let i = 0; i < 3; i++) { const ph = still() ? 0 : ((tNow / 260 + i * 1.3 + hash(x, y) % 5) % 4) - 2, yy = mid + (i - 1) * 4 * k; c.beginPath(); c.moveTo(p.x + (ph * 5 - 6) * k, yy + ph * 1.2 * k); c.quadraticCurveTo(p.x + ph * 5 * k, yy - 2 * k + ph * 1.2 * k, p.x + (ph * 5 + 6) * k, yy + ph * 1.2 * k + 2 * k); c.stroke(); }
+      c.lineWidth = 1;
+    } else if (t.t === 'bramble') {   // a dark tangle with thorns
+      c.strokeStyle = '#3f5a2a'; c.lineWidth = 1.6 * k; c.lineCap = 'round';
+      for (let i = 1; i <= 5; i++) { const q = spot(i, 1), q2 = spot(i + 5, 1); c.beginPath(); c.moveTo(q.x, q.y); c.quadraticCurveTo((q.x + q2.x) / 2, Math.min(q.y, q2.y) - 9 * k, q2.x, q2.y); c.stroke(); }
+      c.fillStyle = '#8a2f3c'; for (let i = 1; i <= 4; i++) { const q = spot(i + 11, 1.5); c.beginPath(); c.arc(q.x, q.y - 4 * k, q.r, 0, 6.3); c.fill(); }
+      c.lineWidth = 1; c.lineCap = 'butt';
+    } else if (t.t === kind && !GROUND_PLAIN[kind]) {
+      // Open ground has a little life of its own: tufts and a flower on grass, pebbles on stone, reeds on mud.
+      const hsh = hash(x * 7 + 3, y * 13 + 5);
+      if (kind === 'grass' && season !== 'winter') {
+        c.strokeStyle = season === 'autumn' ? 'rgba(90,80,30,0.55)' : 'rgba(50,90,35,0.6)'; c.lineWidth = 1;
+        for (let i = 1; i <= 2 + (hsh % 2); i++) { const q = spot(i + 20, 1); c.beginPath(); c.moveTo(q.x - 2 * k, q.y); c.lineTo(q.x - 1 * k, q.y - 4 * k); c.moveTo(q.x, q.y); c.lineTo(q.x, q.y - 5 * k); c.moveTo(q.x + 2 * k, q.y); c.lineTo(q.x + 1.5 * k, q.y - 3.5 * k); c.stroke(); }
+        if (hsh % 5 === 0 && season !== 'autumn') { const q = spot(31, 1.5); c.fillStyle = ['#f3e27a', '#f0f0f0', '#e79ab8'][hsh % 3]; c.beginPath(); c.arc(q.x, q.y - 3 * k, q.r, 0, 6.3); c.fill(); }
+      } else if (kind === 'stone') {
+        c.fillStyle = 'rgba(60,56,50,0.35)';
+        for (let i = 1; i <= 1 + (hsh % 3); i++) { const q = spot(i + 20, 1.6); c.beginPath(); c.ellipse(q.x, q.y, q.r * 1.3, q.r * 0.7, 0, 0, 6.3); c.fill(); }
+      } else if (kind === 'mud') {
+        c.strokeStyle = 'rgba(70,90,40,0.6)'; c.lineWidth = 1;
+        if (hsh % 3 === 0) for (let i = 1; i <= 3; i++) { const q = spot(i + 20, 1); c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x + (i - 2) * k, q.y - 7 * k); c.stroke(); }
+      }
     }
     for (const col of tint) { c.fillStyle = col; diamond(c, p, k); c.fill(); }
     return p;
@@ -402,7 +446,35 @@
   function drawProp(c, x, y, t) {
     const k = G.scale, p = tileXY(x, y, t.h), cx = p.x, cy = p.y + G.th / 2 * k;
     c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(cx, cy + 2 * k, 15 * k, 6 * k, 0, 0, 6.3); c.fill();
-    if (t.t === 'pillar') {           // a stone column: base, shaft, cap
+    if (t.t === 'tent') {              // a ridge tent: two slopes of canvas, a dark door
+      c.fillStyle = '#b89a6a'; c.beginPath(); c.moveTo(cx - 17 * k, cy + 3 * k); c.lineTo(cx - 2 * k, cy - 24 * k); c.lineTo(cx + 6 * k, cy + 7 * k); c.closePath(); c.fill();
+      c.fillStyle = '#8f744b'; c.beginPath(); c.moveTo(cx - 2 * k, cy - 24 * k); c.lineTo(cx + 17 * k, cy - 1 * k); c.lineTo(cx + 6 * k, cy + 7 * k); c.closePath(); c.fill();
+      c.fillStyle = '#3a2a1a'; c.beginPath(); c.moveTo(cx - 8 * k, cy + 4 * k); c.lineTo(cx - 3 * k, cy - 9 * k); c.lineTo(cx + 1 * k, cy + 6 * k); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(40,28,14,0.5)'; c.beginPath(); c.moveTo(cx - 17 * k, cy + 3 * k); c.lineTo(cx - 2 * k, cy - 24 * k); c.lineTo(cx + 17 * k, cy - 1 * k); c.stroke();
+    } else if (t.t === 'crate' || t.t === 'barrel') {
+      // A crate: a box of planks. A barrel: staves and two hoops, marked. Either looks the worse for a blow already taken.
+      const worn = t.hp != null && t.hp < (t.t === 'barrel' ? E().RULES.BARREL_HP : E().RULES.CRATE_HP);
+      if (t.t === 'crate') {
+        c.fillStyle = '#8a6238'; c.fillRect(cx - 11 * k, cy - 16 * k, 22 * k, 19 * k);
+        c.fillStyle = '#a57a48'; c.beginPath(); c.moveTo(cx - 11 * k, cy - 16 * k); c.lineTo(cx - 5 * k, cy - 21 * k); c.lineTo(cx + 17 * k, cy - 21 * k); c.lineTo(cx + 11 * k, cy - 16 * k); c.closePath(); c.fill();
+        c.fillStyle = '#6f4d2a'; c.beginPath(); c.moveTo(cx + 11 * k, cy - 16 * k); c.lineTo(cx + 17 * k, cy - 21 * k); c.lineTo(cx + 17 * k, cy - 3 * k); c.lineTo(cx + 11 * k, cy + 3 * k); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(40,26,12,0.6)'; c.strokeRect(cx - 11 * k, cy - 16 * k, 22 * k, 19 * k); c.beginPath(); c.moveTo(cx - 11 * k, cy - 16 * k); c.lineTo(cx + 11 * k, cy + 3 * k); c.stroke();
+      } else {
+        c.fillStyle = '#7a4a2a'; c.beginPath(); c.ellipse(cx, cy - 1 * k, 10 * k, 4.5 * k, 0, 0, 6.3); c.fill(); c.fillRect(cx - 10 * k, cy - 19 * k, 20 * k, 18 * k);
+        c.fillStyle = '#93603a'; c.beginPath(); c.ellipse(cx, cy - 19 * k, 10 * k, 4.5 * k, 0, 0, 6.3); c.fill();
+        c.strokeStyle = '#3d3a3a'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(cx - 10 * k, cy - 14 * k); c.quadraticCurveTo(cx, cy - 10 * k, cx + 10 * k, cy - 14 * k); c.moveTo(cx - 10 * k, cy - 6 * k); c.quadraticCurveTo(cx, cy - 2 * k, cx + 10 * k, cy - 6 * k); c.stroke(); c.lineWidth = 1;
+        c.fillStyle = '#e0705f'; c.beginPath(); c.moveTo(cx, cy - 13 * k); c.lineTo(cx + 3.5 * k, cy - 7 * k); c.lineTo(cx - 3.5 * k, cy - 7 * k); c.closePath(); c.fill();      // it says what it is
+      }
+      if (worn) { c.strokeStyle = 'rgba(20,12,6,0.8)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx - 6 * k, cy - 15 * k); c.lineTo(cx - 1 * k, cy - 9 * k); c.lineTo(cx - 5 * k, cy - 4 * k); c.moveTo(cx + 4 * k, cy - 16 * k); c.lineTo(cx + 2 * k, cy - 10 * k); c.stroke(); c.lineWidth = 1; }
+    } else if (t.t === 'fire') {        // a ring of stones, logs, and a flame that moves
+      c.fillStyle = '#5b5750'; for (let i = 0; i < 6; i++) { const a = i * 1.047; c.beginPath(); c.ellipse(cx + Math.cos(a) * 10 * k, cy + Math.sin(a) * 4.5 * k, 3 * k, 2 * k, 0, 0, 6.3); c.fill(); }
+      c.strokeStyle = '#4a3320'; c.lineWidth = 3 * k; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 7 * k, cy + 1 * k); c.lineTo(cx + 6 * k, cy - 3 * k); c.moveTo(cx - 6 * k, cy - 3 * k); c.lineTo(cx + 7 * k, cy + 1 * k); c.stroke(); c.lineWidth = 1; c.lineCap = 'butt';
+      const fl = still() ? 0 : Math.sin(now() / 110 + x * 3 + y) * 2 * k, fl2 = still() ? 0 : Math.sin(now() / 73 + y * 5) * 1.5 * k;
+      const glow = c.createRadialGradient(cx, cy - 8 * k, 1, cx, cy - 8 * k, 34 * k); glow.addColorStop(0, 'rgba(255,170,60,0.38)'); glow.addColorStop(1, 'rgba(255,170,60,0)');
+      c.fillStyle = glow; c.beginPath(); c.arc(cx, cy - 8 * k, 34 * k, 0, 6.3); c.fill();
+      c.fillStyle = '#e8622a'; c.beginPath(); c.moveTo(cx - 7 * k, cy - 1 * k); c.quadraticCurveTo(cx - 9 * k, cy - 12 * k, cx + fl2, cy - 24 * k + fl); c.quadraticCurveTo(cx + 9 * k, cy - 12 * k, cx + 7 * k, cy - 1 * k); c.closePath(); c.fill();
+      c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(cx - 3.5 * k, cy - 1 * k); c.quadraticCurveTo(cx - 4 * k, cy - 8 * k, cx - fl2, cy - 15 * k + fl); c.quadraticCurveTo(cx + 4 * k, cy - 8 * k, cx + 3.5 * k, cy - 1 * k); c.closePath(); c.fill();
+    } else if (t.t === 'pillar') {           // a stone column: base, shaft, cap
       c.fillStyle = '#5d5b66'; c.fillRect(cx - 9 * k, cy - 4 * k, 18 * k, 7 * k);
       c.fillStyle = '#8f8d98'; c.fillRect(cx - 6 * k, cy - 34 * k, 12 * k, 31 * k);
       c.fillStyle = '#a9a7b2'; c.fillRect(cx - 6 * k, cy - 34 * k, 4 * k, 31 * k);
@@ -600,6 +672,44 @@
     }
     return out;
   }
+  // The weather and the hour, over the board: the dark of a night (with the warm pool of each fire left in it), the
+  // grey of rain or fog, and what falls or drifts: rain, fog banks, snow in winter, leaves in autumn, fireflies at night.
+  // Nothing moves for someone who asked for less motion.
+  function drawSky(c, t) {
+    const st = S.state, m = st.map;
+    if (m.lair) return;
+    const sky = skyOf(), k = G.scale, W = G.w, H = G.h, season = seasonOf(), quiet = still();
+    if (sky.time === 'night' || sky.time === 'dusk') {
+      c.save();
+      c.fillStyle = sky.time === 'night' ? 'rgba(10,16,48,0.42)' : 'rgba(70,30,20,0.16)'; c.fillRect(0, 0, W, H);
+      if (sky.time === 'night') {
+        c.globalCompositeOperation = 'lighter';
+        for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (m.tiles[y * m.w + x].t === 'fire') {
+          const p = tileXY(x, y, m.tiles[y * m.w + x].h), g = c.createRadialGradient(p.x, p.y, 2, p.x, p.y, 120 * k);
+          g.addColorStop(0, 'rgba(255,170,70,0.30)'); g.addColorStop(1, 'rgba(255,170,70,0)'); c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, 120 * k, 0, 6.3); c.fill();
+        }
+      }
+      c.restore();
+    }
+    if (sky.weather === 'rain') {
+      c.save(); c.fillStyle = 'rgba(40,50,60,0.14)'; c.fillRect(0, 0, W, H);
+      c.strokeStyle = 'rgba(200,220,240,0.42)'; c.lineWidth = 1;
+      for (let i = 0; i < 90; i++) { const sx = (hash(i, 7) % 1000) / 1000 * (W + 120) - 60, sp = 0.5 + (hash(i, 11) % 100) / 200, yy = quiet ? (hash(i, 3) % 1000) / 1000 * H : ((t * sp * 0.9 + (hash(i, 3) % 1000) / 1000 * H * 2) % (H + 40)) - 20; c.beginPath(); c.moveTo(sx - yy * 0.12, yy); c.lineTo(sx - yy * 0.12 - 2.2, yy + 13); c.stroke(); }
+      c.restore();
+    } else if (sky.weather === 'fog') {
+      c.save();
+      for (let i = 0; i < 5; i++) { const drift = quiet ? 0 : Math.sin(t / 5200 + i * 1.7) * 60, yy = H * (0.18 + i * 0.16), g = c.createLinearGradient(0, yy - 70, 0, yy + 70); g.addColorStop(0, 'rgba(210,216,220,0)'); g.addColorStop(0.5, 'rgba(210,216,220,0.20)'); g.addColorStop(1, 'rgba(210,216,220,0)'); c.fillStyle = g; c.fillRect(drift - 80, yy - 70, W + 160, 140); }
+      c.restore();
+    }
+    if (quiet) return;
+    // What falls or drifts, by the season and the hour.
+    const flakes = season === 'winter' && sky.weather !== 'rain' ? 46 : 0, leaves = season === 'autumn' ? 12 : 0, flies = sky.time === 'night' && season !== 'winter' && sky.weather === 'clear' ? 14 : 0;
+    c.save();
+    for (let i = 0; i < flakes; i++) { const sx = (hash(i, 21) % 1000) / 1000 * W, sp = 0.02 + (hash(i, 23) % 100) / 4000, yy = (t * sp + (hash(i, 29) % 1000) / 1000 * H) % H; c.fillStyle = 'rgba(245,248,252,0.8)'; c.beginPath(); c.arc(sx + Math.sin(t / 900 + i) * 9, yy, 1.4 + (i % 3) * 0.5, 0, 6.3); c.fill(); }
+    for (let i = 0; i < leaves; i++) { const sx = ((hash(i, 31) % 1000) / 1000 * W + t * 0.02) % W, sp = 0.03 + (hash(i, 37) % 100) / 5000, yy = (t * sp + (hash(i, 41) % 1000) / 1000 * H) % H; c.fillStyle = LEAVES[i % LEAVES.length]; c.beginPath(); c.ellipse(sx + Math.sin(t / 700 + i) * 14, yy, 3.2, 1.8, t / 500 + i, 0, 6.3); c.fill(); }
+    for (let i = 0; i < flies; i++) { const bx = (hash(i, 43) % 1000) / 1000 * W, by = H * 0.25 + (hash(i, 47) % 1000) / 1000 * H * 0.6, a = 0.35 + 0.45 * Math.sin(t / 420 + i * 2.1); if (a <= 0) continue; c.fillStyle = `rgba(210,240,120,${a.toFixed(2)})`; c.beginPath(); c.arc(bx + Math.sin(t / 1500 + i) * 22, by + Math.cos(t / 1900 + i * 3) * 14, 1.8, 0, 6.3); c.fill(); }
+    c.restore();
+  }
   function draw(t) {
     const c = S.ctx, st = S.state;
     if (!c || !st) return;
@@ -608,7 +718,7 @@
     const jolt = S.shake && t < S.shake && !still() ? (S.shake - t) / 180 : 0;
     // Behind the board: dusk above, dark earth below.
     const sky = c.createLinearGradient(0, 0, 0, G.h);
-    const sk = SKY[st.dark ? 'dark' : st.map.lair ? 'lair' : 'open'];
+    const sko = skyOf(), sk = SKY[st.map.lair ? (st.dark ? 'dark' : 'lair') : sko.time === 'night' ? 'night' : sko.weather !== 'clear' ? sko.weather : (SKY[sko.time] ? sko.time : 'open')];
     sky.addColorStop(0, sk[0]); sky.addColorStop(0.55, sk[1]); sky.addColorStop(1, sk[2]);
     c.fillStyle = sky; c.fillRect(0, 0, G.w, G.h);
     if (jolt) c.translate(Math.sin(t / 14) * 3 * jolt * G.scale, Math.cos(t / 11) * 2 * jolt * G.scale);      // a heavy blow jolts the board
@@ -623,7 +733,7 @@
         const cur = S.cursor && S.cursor.x === q.x && S.cursor.y === q.y, pick = S.pick && S.pick.x === q.x && S.pick.y === q.y;
         if (cur || pick) { c.strokeStyle = pick ? '#ffffff' : 'rgba(255,255,255,0.75)'; c.lineWidth = pick ? 2.5 : 1.5; diamond(c, { x: p.x, y: p.y + 1 }, k * 0.94); c.stroke(); }
       }
-      for (const q of row) { const tile = m.tiles[q.y * m.w + q.x]; if (E().COVER[tile.t]) drawProp(c, q.x, q.y, tile); }
+      for (const q of row) { const tile = m.tiles[q.y * m.w + q.x]; if (E().COVER[tile.t] || tile.t === 'fire') drawProp(c, q.x, q.y, tile); }
       for (const v of units) if (Math.ceil(depth(v.x, v.y) - 0.01) === d) drawUnit(c, v, t);
     }
     // Two who are bound and stand side by side: a soft tether between them, so it can be seen at a glance.
@@ -635,6 +745,7 @@
       c.save(); c.strokeStyle = 'rgba(240, 207, 122, 0.75)'; c.lineWidth = 2.5 * Math.max(0.8, k); c.setLineDash([2 * k, 5 * k]); c.lineCap = 'round';
       c.beginPath(); c.moveTo(p1.x, p1.y - 2 * k); c.lineTo(p2.x, p2.y - 2 * k); c.stroke(); c.restore();
     }
+    drawSky(c, t);
     drawFx(c, t);
     if (S.mode === 'face' && !S.busy) drawFaceArrows(c);
     // Numbers that rise from a unit and fade.
@@ -984,6 +1095,7 @@
         if (ev.aloft) float(v, 'Too high: half', '#9fd0ff');    // a boss's trick: a shot from below her
         if (ev.shell) float(v, 'Shell: half', '#9fd0ff');       // a boss's trick: a blow to his front
         if (ev.warded) float(v, `🔰 Warded: −${ev.warded}%`, '#9fd0ff');
+        if (ev.burst) float(v, '💥 The barrel!', '#ffd27a');
         if (ev.dodged) { float(v, 'Ducked: half', '#9fd0ff'); v.st.dodge = 0; }
         v.block = Math.max(0, (v.block || 0) - ev.blocked);
         say(`${name(ev.id)} takes ${ev.dmg}${ev.side === 'back' ? ', struck from behind' : ev.side === 'side' ? ', flanked' : ''}.`);
@@ -1000,6 +1112,10 @@
         say(ev.what === 'cover' ? `${name(ev.by)} steps in front of ${name(ev.id)}.` : ev.what === 'share' ? `${name(ev.by)} swears to take half of what lands on ${name(ev.id)}.` : `${name(ev.id)}: ${W[0].replace(/^\S+\s/, '').toLowerCase()}.`);
         await wait(240);
       }
+      // Hazard ground, and what can be broken.
+      else if (ev.type === 'hazard') { v.hp = ev.hp; v.flash = now() + 220; fx(ev.kind === 'fire' ? 'cheer' : 'slash', v, 420); float(v, `${ev.kind === 'fire' ? '🔥' : '🌿'} −${ev.amount}`, '#ffd9d0', true); say(ev.kind === 'fire' ? `${name(ev.id)} is in the fire.` : `${name(ev.id)} is scratched by the brambles.`); await wait(300); }
+      else if (ev.type === 'prop') { fx('dust', { x: ev.x, y: ev.y }, 360); sfx('push'); await wait(120); }
+      else if (ev.type === 'broke') { fx('dust', { x: ev.x, y: ev.y }, 620); if (ev.kind === 'barrel') { fx('cheer', { x: ev.x, y: ev.y }, 700); S.shake = now() + 360; say('The barrel bursts.'); } else say('The crate breaks.'); sfx('down_foe'); await wait(ev.kind === 'barrel' ? 320 : 200); }
       else if (ev.type === 'cover') { fx('shield', v, 520); float(v, '🤝 Steps in!', '#9fd0ff', true); say(`${name(ev.id)} takes the hit meant for ${name(ev.for)}.`); await wait(200); }
       else if (ev.type === 'dodge') { v.st.dodge = 0; float(v, '💨 Dodged!', '#bfe3a8', true); say(`${name(ev.id)} is somewhere else: it misses.`); sfx('push'); await wait(320); }
       else if (ev.type === 'share') { v.hp = ev.hp; v.block = Math.max(0, (v.block || 0) - (ev.blocked || 0)); v.flash = now() + 200; float(v, ev.dmg ? `🤞 −${ev.dmg}` : `🤞 blocked ${ev.blocked}`, '#ffd9d0', true); say(`${name(ev.id)} takes ${ev.dmg + (ev.blocked || 0)} of it, as sworn.`); await wait(260); }
@@ -1023,7 +1139,7 @@
       else if (ev.type === 'rubble') { fx('dust', { x: ev.x, y: ev.y }, 520); say('The boulder stays where it fell.'); await wait(160); }
       else if (ev.type === 'hide') { v.hidden = true; float(v, 'Hidden', '#e0a83a', true); say(`${name(ev.id)} is hidden in the leaves.`); await wait(260); }
       else if (ev.type === 'show') { v.hidden = false; }
-      else if (ev.type === 'push') { v.hidden = false; if (!ev.step) sfx('push'); if (ev.pull) { float(v, 'Dragged!', '#ffd27a', true); say(`${name(ev.id)} is dragged across the board.`); } await tween(v, { x: ev.to.x, y: ev.to.y }, 140); }
+      else if (ev.type === 'push') { v.hidden = false; if (!ev.step) sfx('push'); if (ev.swept) { float(v, '🌀 Carried downstream', '#9fd0ff', true); say(`${name(ev.id)} is carried a tile downstream.`); } if (ev.pull) { float(v, 'Dragged!', '#ffd27a', true); say(`${name(ev.id)} is dragged across the board.`); } await tween(v, { x: ev.to.x, y: ev.to.y }, 140); }
       else if (ev.type === 'poison') { v.hp = ev.hp; fx('bubbles', v, 700); float(v, '☠ −' + ev.amount, '#c8e070', true); await wait(300); }
       else if (ev.type === 'skip') { fx('stars', v, 900); float(v, 'Stunned', '#fff3d6'); say(`${name(ev.id)} is stunned and loses the turn.`); await wait(420); }
       else if (ev.type === 'down') {
@@ -1047,7 +1163,7 @@
   function shell() {
     const s = S.setup;
     return `<header class="kwtc-top">`
-      + `<div class="kwtc-title"><b>⚔ ${esc(s.name || 'A battle')}</b><span>${esc(s.skull || '')} ${esc(land(s.land))} · <span title="${esc(placeOf()[2])}">${placeOf()[1]} ${esc(placeOf()[0])}</span> · seed ${esc(s.seed)} · practice field</span></div>`
+      + `<div class="kwtc-title"><b>⚔ ${esc(s.name || 'A battle')}</b><span>${esc(s.skull || '')} ${esc(land(s.land))} · <span title="${esc(placeOf()[2])}">${placeOf()[1]} ${esc(placeOf()[0])}</span>${lairOf() ? '' : [skyOf().weather, skyOf().time].filter(k => SKY_WORDS[k]).map(k => ` · <span title="${esc(SKY_WORDS[k][2])}">${SKY_WORDS[k][0]} ${esc(SKY_WORDS[k][1])}</span>`).join('')} · seed ${esc(s.seed)} · practice field</span></div>`
       + `<div class="kwtc-order" aria-label="Who acts next"></div>`
       + `<button type="button" class="kw-btn quiet kwtc-x" data-kwt="close" aria-label="Leave the battle">✕</button></header>`
       + `<div class="kwtc-board"><canvas class="kwtc-canvas" tabindex="0" aria-label="The battlefield. Arrow keys move the cursor, Enter chooses, Escape cancels."></canvas>`
@@ -1137,7 +1253,7 @@
       if (a.dmg) bits.push(`<b>${l.dmg} damage</b>${l.side === 'back' ? ` from behind (+${Math.round(((a.back || 1.5) - 1) * 100)}%)` : l.side === 'side' ? ' on the flank (+25%)' : ''}${l.high ? `, from above (+${l.above || 15}%)` : ''}${l.cover ? ', in cover (−25%)' : ''}${l.beside ? ', side by side with someone they are bound to (−10%)' : ''}${l.aloft ? ', from below her (half)' : ''}${l.shell ? ', on the shell (half)' : ''}${l.blocked ? `, ${l.blocked} blocked` : ''}${l.kill ? ' — <b>down</b>' : l.rises ? ' — <b>falls, and rises again</b>' : ''}`);
       // A dodge, a ward, a cover, an oath: what of the hit they would turn.
       if (a.dmg && l.dodged >= 1) { bits.length = 0; bits.push('<b>dodged</b>: it misses, and nothing it carries sticks'); }
-      else if (a.dmg) { if (l.dodged) bits.push('ducked (half)'); if (l.warded) bits.push(`warded (−${l.warded}%)`); if (l.shared) bits.push(`${l.shared} more taken by ${esc((E().unit(S.state, l.sharer) || {}).name || 'their oath')}`); }
+      else if (a.dmg) { if (l.rained) bits.push('in the rain (−15%)'); if (l.dodged) bits.push('ducked (half)'); if (l.warded) bits.push(`warded (−${l.warded}%)`); if (l.shared) bits.push(`${l.shared} more taken by ${esc((E().unit(S.state, l.sharer) || {}).name || 'their oath')}`); }
       if (a.dmg && l.coverer) bits.unshift(`<b>${esc(l.coverer.name)} steps in</b> and takes it for ${esc(l.name)}`);
       if (l.block) bits.push(`<b>${l.block} block</b>`);
       if (l.heal != null) bits.push(l.raise ? `<b>stands back up with ${l.heal}</b>` : `<b>heals ${l.heal}</b>`);
@@ -1809,7 +1925,7 @@
     S.setup = setup; S.view = {}; S.floats = []; S.fx = []; S.cast = null; S.shake = 0; S.rot = 0; G.zoom = 1; G.px = 0; G.py = 0; S.faceAim = null; S.mode = 'idle'; S.ability = null; S.pick = null; S.info = null; S.hover = null; S.busy = false; S.ended = 0; S.round = 1;
     // A battle picked up again is played back to where it was; a new one starts with the creatures yet to move.
     const done = Array.isArray(setup.actions) ? setup.actions : [];
-    S.state = done.length ? e.replay(setup, done).state : e.createBattle({ seed: setup.seed, land: setup.land, season: setup.season, w: setup.w, h: setup.h, lair: setup.lair, place: setup.place, pool: setup.pool, party: setup.party, enemies: setup.enemies });
+    S.state = done.length ? e.replay(setup, done).state : e.createBattle({ seed: setup.seed, land: setup.land, season: setup.season, sky: setup.sky, w: setup.w, h: setup.h, lair: setup.lair, place: setup.place, pool: setup.pool, party: setup.party, enemies: setup.enemies });
     S.sel = null; S.placeFrom = placesOf(S.state);
     S.battle = { id: setup.battle_id || null, n: done.length, saved: done.length, status: 'active', queue: Promise.resolve() };
     S.epoch = (S.epoch || 0) + 1;
