@@ -24,6 +24,7 @@
   --kw-bad:       #e0705f;   /* errors, raids, danger text */
   --kw-bad-fill:  #a8352a;   /* danger button fill */
   --kw-warn:      #e8b25a;   /* warnings */
+  --kw-block:     #6fb6ff;   /* block in a battle: the bar over the health bar */
   /* The five skulls of a dungeon's difficulty (js/dungeons.js; the map's ring in js/kwmap-dungeons.js uses the same five). */
   --kw-skull-green:  #6fbf5a;
   --kw-skull-yellow: #e2c14a;

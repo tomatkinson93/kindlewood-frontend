@@ -168,6 +168,11 @@
 /* A boss's second form comes at half health: a mark on its bar until it has. */
 .kwtc-bar-form { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--kw-on-bad); opacity: .8; text-decoration: none; }
 .kwtc-passive.kwtc-form.is-on, .kwtc-passive.kwtc-firm.is-on { color: var(--kw-warn); font-weight: 700; }
+/* Block: a blue bar over the health bar, with its number. */
+.kwtc-blockrow .kwtc-bar-block { height: 10px; margin-bottom: 0; }
+.kwtc-bar-block i { background: var(--kw-block); }
+.kwtc-card.is-enemy .kwtc-bar.kwtc-bar-block i { background: var(--kw-block); }
+.kwtc-bar-block em { line-height: 10px; font-size: var(--kw-fs-1); }
 .kwtc-bar em { position: relative; display: block; text-align: center; font-style: normal; font-size: var(--kw-fs-1); line-height: 16px; color: var(--kw-on-bad); }
 .kwtc-card-facts { font-size: var(--kw-fs-1); color: var(--kw-muted); }
 .kwtc-ail { margin-left: var(--kw-s-1); padding: 0 var(--kw-s-1); border-radius: var(--kw-s-1); background: var(--kw-wood-2); color: var(--kw-warn); }
@@ -271,7 +276,7 @@
 .kwtc-fore-num { flex: none; font-family: var(--kw-font-title); font-size: var(--kw-fs-4); font-weight: 700; line-height: 1; }
 .kwtc-fore-num.is-dmg { color: var(--kw-bad); }
 .kwtc-fore-num.is-heal { color: var(--kw-good); }
-.kwtc-fore-num.is-block { color: var(--kw-bluff); }
+.kwtc-fore-num.is-block { color: var(--kw-block); }
 .kwtc-fore-why { font-size: var(--kw-fs-1); color: var(--kw-muted); }
 /* The stretch of the bar that would be lost (or gained). */
 .kwtc-bar s { position: absolute; top: 0; bottom: 0; text-decoration: none; background: var(--kw-warn); animation: kwtc-ghost 1s ease-in-out infinite alternate; }

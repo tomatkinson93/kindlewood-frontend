@@ -675,7 +675,7 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
       && /Oak Staff<\/span> · <span class="kwtc-passive"/.test(gl({ gear: { weapon: { name: 'Oak Staff', icon: '🪄', says: 'x' } }, passive_info: { name: 'Focus', icon: '🔆', says: 'y' } })) && gl({}) === '' && /Passive: \$\{esc\(look\.passive_info\.says/.test(J));
     const EN2 = read('js/tactics-engine.js');
     check('18T. the rules: Brace takes a third off the first hit of a round; Counter strikes back once a round at half strength and never fells; both are ready again at the unit\'s turn', /BRACE: 2 \/ 3, COUNTER: 0\.5/.test(EN2)
-      && /const braced = t\.passive === 'brace' && !t\.braced;/.test(EN2) && /\(\(t\.passive === 'counter' && !t\.countered\) \|\| t\.riposte\) && isBlow\(a\) && foeOf\(u, t\) && Math\.abs\(u\.x - t\.x\) \+ Math\.abs\(u\.y - t\.y\) === 1/.test(EN2)
+      && /const braced = t\.passive === 'brace' && !t\.braced;/.test(EN2) && /\(\(v\.passive === 'counter' && !v\.countered\) \|\| v\.riposte\) && isBlow\(a\) && foeOf\(u, v\) && Math\.abs\(u\.x - v\.x\) \+ Math\.abs\(u\.y - v\.y\) === 1/.test(EN2)
       && /n = Math\.min\(c\.dmg, u\.hp - 1\)/.test(EN2) && /if \(u\.braced\) u\.braced = false;\n\s+if \(u\.countered\) u\.countered = false;/.test(EN2));
     check('18U. a counter and a braced hit are shown on the board', /ev\.type === 'counter'\) \{[^}]*float\(v, 'Counter!'/.test(J) && /if \(ev\.braced\) float\(v, 'Braced'/.test(J));
     check('18V. Dev Tools can finish every lesson being studied', /data-kwt-dev="study">📖 Finish studies now</.test(J) && /apiFetch\('\/api\/tactics\/admin\/study\/finish', \{ method: 'POST' \}\)/.test(J));
@@ -886,6 +886,46 @@ console.log('23. A boss\'s second form, and bosses hard to hold');
   check('23i. its card has a mark at half on the health bar until it has changed, and says when it is standing firm', /u\.form && !u\.formed && u\.form\.on !== 'rise' \? '<u class="kwtc-bar-form" aria-hidden="true"><\/u>' : ''/.test(J) && /\.kwtc-bar-form \{[^}]*left: 50%;/.test(CSS)
     && /firmNow\(u\) \? 'Standing firm' : 'Hard to hold'/.test(J));
   check('23j. before the first turn, the placing screen tells of the second form beside the trick', /<b>Second form, \$\{formWhen\(bossOf\(\)\)\}: \$\{esc\(bossOf\(\)\.form\.name\)\}<\/b>/.test(J));
+}
+
+console.log('24. Block that lasts, and the defences that are not block');
+{
+  const J = read('js/tactics.js'), CSS = read('css/tactics.css'), TOK = read('css/tokens.css');
+  const guard = (key, fx, x = {}) => strike({ key, dmg: 0, kind: 'block', target: 'ally_or_self', min: 0, max: 4, fx, ...x });
+  const hero = (id, x = {}) => man(id, { agility: 90, maxHp: 200, abilities: [strike({ dmg: 20 }), guard('shield', {}, { target: 'self', max: 0, block: 30 }), guard('ward', { ward: 2 }, { wardPct: 0.3 }), guard('side', { dodge: 1 }, { target: 'self', max: 0, dodgePct: 1 }), guard('cover', { cover: 1 }, { target: 'ally' }), guard('oath', { share: 3 }, { target: 'ally', sharePct: 0.5 })], ...x });
+  const foe = (x = {}) => man('x', { agility: 1, maxHp: 500, abilities: [strike({ dmg: 20 })], ...x });
+  const next = st => { E.endTurn(st); };
+  // Block.
+  let st = battle([hero('a')], [foe()]); put(st, 'a', 3, 4, 'n'); put(st, 'x', 3, 3, 's');
+  E.use(st, 'shield', 3, 4); next(st); put(st, 'x', 3, 3, 's'); put(st, 'a', 3, 4, 'n');
+  const hit = E.use(st, 'strike', 3, 4).find(e => e.type === 'hit'), left = E.unit(st, 'a').block, ev = E.endTurn(st);
+  check('24a. block is there when the blow comes, is used up by it, and what is left is halved at the bearer\'s turn, not taken away', hit.blocked === 20 && left === 10 && E.unit(st, 'a').block === 5 && ev.some(e => e.type === 'fade' && e.id === 'a' && e.block === 5) && E.RULES.BLOCK_KEEP === 0.5);
+  // A ward and a dodge.
+  st = battle([hero('a')], [foe()]); put(st, 'a', 3, 4, 'n'); put(st, 'x', 3, 3, 's');
+  E.use(st, 'ward', 3, 4); next(st); put(st, 'x', 3, 3, 's'); put(st, 'a', 3, 4, 'n');
+  const wh = E.use(st, 'strike', 3, 4).find(e => e.type === 'hit');
+  st = battle([hero('a')], [foe()]); put(st, 'a', 3, 4, 'n'); put(st, 'x', 3, 3, 's');
+  E.use(st, 'side', 3, 4); next(st); put(st, 'x', 3, 3, 's'); put(st, 'a', 3, 4, 'n');
+  const dv = E.use(st, 'strike', 3, 4);
+  check('24b. a ward takes its share off a hit; a dodge makes the next one miss', wh.dmg === 14 && wh.warded === 30 && dv.some(e => e.type === 'dodge' && e.id === 'a') && !dv.some(e => e.type === 'hit') && E.unit(st, 'a').hp === 200);
+  // Cover and an oath.
+  st = battle([hero('a'), hero('b', { agility: 89 })], [foe()]); put(st, 'a', 3, 4, 'n'); put(st, 'b', 4, 4, 'n'); put(st, 'x', 4, 3, 's');
+  E.use(st, 'cover', 4, 4); next(st); next(st); put(st, 'x', 4, 3, 's'); put(st, 'a', 3, 4, 'n'); put(st, 'b', 4, 4, 'n');
+  const fore = E.forecast(st, E.unit(st, 'x'), E.ability(E.unit(st, 'x'), 'strike'), 4, 4)[0], cv = E.use(st, 'strike', 4, 4);
+  check('24c. cover: the hit aimed at a friend lands on the one who stepped in front, and the forecast names them', fore.coverer && fore.coverer.id === 'a' && cv.some(e => e.type === 'cover' && e.id === 'a' && e.for === 'b') && cv.find(e => e.type === 'hit').id === 'a' && E.unit(st, 'b').hp === 200 && E.unit(st, 'a').hp === 180);
+  st = battle([hero('a'), hero('b', { agility: 89 })], [foe()]); put(st, 'a', 3, 4, 'n'); put(st, 'b', 4, 4, 'n'); put(st, 'x', 4, 3, 's');
+  E.use(st, 'oath', 4, 4); next(st); next(st); put(st, 'x', 4, 3, 's'); put(st, 'a', 0, 6, 'n'); put(st, 'b', 4, 4, 'n');
+  const sv = E.use(st, 'strike', 4, 4);
+  check('24d. an oath: half of every hit on the friend is taken by the one who swore it, wherever they stand', sv.find(e => e.type === 'hit').dmg === 10 && sv.some(e => e.type === 'share' && e.id === 'a' && e.dmg === 10) && E.unit(st, 'a').hp === 190 && E.unit(st, 'b').hp === 190);
+  // The screen.
+  check('24e. on the board block is a blue bar over the health bar, as long as the share of their health it would soak', /c\.fillStyle = '#6fb6ff'; c\.fillRect\(p\.x - bw \/ 2, by, bw \* Math\.max\(0\.06, Math\.min\(1, v\.block \/ u\.maxHp\)\), bb\);/.test(J) && /const bb = Math\.max\(3, 3\.2 \* k\), by = top - bb - 2;/.test(J));
+  check('24f. and on a unit\'s card: a bar of its own above the health bar, with its number and what block is', /class="kwtc-hp kwtc-blockrow"/.test(J) && /class="kwtc-bar kwtc-bar-block"/.test(J) && /What is left is halved at the start of each of their turns\./.test(J) && /\.kwtc-bar-block i \{ background: var\(--kw-block\); \}/.test(CSS) && /--kw-block:\s+#6fb6ff;/.test(TOK));
+  check('24g. left-over block shortens as the turn begins, without a word', /else if \(ev\.type === 'fade'\) \{ v\.block = ev\.block; \}/.test(J));
+  check('24h. the new defences are played: a ward, a dodge readied, a cover, an oath, mending, a cleanse', /else if \(ev\.type === 'guard'\) \{/.test(J) && /cover: \['🤝 Covered', 'shield'\]/.test(J) && /else if \(ev\.type === 'cover'\) \{ fx\('shield', v, 520\); float\(v, '🤝 Steps in!'/.test(J) && /else if \(ev\.type === 'dodge'\) \{ v\.st\.dodge = 0; float\(v, '💨 Dodged!'/.test(J)
+    && /else if \(ev\.type === 'share'\) \{ v\.hp = ev\.hp;/.test(J) && /else if \(ev\.type === 'regen'\) \{ v\.hp = ev\.hp;/.test(J));
+  check('24i. each says in words what it does, on the ability and in the forecast', /function guardText\(k, n, o\)/.test(J) && /else if \(guardText\(k, a\.fx\[k\], a\)\) bits\.push\(guardText\(k, a\.fx\[k\], a\)\);/.test(J) && /<b>\$\{esc\(l\.coverer\.name\)\} steps in<\/b> and takes it for \$\{esc\(l\.name\)\}/.test(J)
+    && /<b>dodged<\/b>: it misses, and nothing it carries sticks/.test(J) && /warded \(−\$\{l\.warded\}%\)/.test(J));
+  check('24j. a card says who covers the unit and whose oath it is under; the statuses show their turns', /function coverChip\(u\)/.test(J) && /🤝 Covered by \$\{esc\(by\.name\.split\(' '\)\[0\]\)\}/.test(J) && /ward: \['Warded', '🔰'\], dodge: \['Ready to dodge', '💨'\], share: \['Hurt shared', '🤞'\], regen: \['Mending', '💗'\]/.test(J));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -112,7 +112,20 @@
   const TINT = { move: 'rgba(90, 160, 255, 0.42)', path: 'rgba(255, 255, 255, 0.5)', range: 'rgba(255, 214, 120, 0.2)', foe: 'rgba(240, 90, 70, 0.55)', friend: 'rgba(120, 220, 140, 0.55)', danger: 'rgba(240, 90, 70, 0.26)' };
   const TEAM = { player: '#f0cf7a', enemy: '#e0705f' };
   const CLASS_COLOUR = { guard: '#7fa3c9', archer: '#8fc070', wizard: '#b18ae0', hearthkeeper: '#f0a058', villager: '#cdb48a', creature: '#e0705f' };
-  const STATUS = { weak: ['Weak', '↓'], vulnerable: ['Vulnerable', '◎'], slow: ['Slowed', '🐌'], poison: ['Poisoned', '☠'], stun: ['Stunned', '💫'], bold: ['Emboldened', '⬆'] };
+  const STATUS = { weak: ['Weak', '↓'], vulnerable: ['Vulnerable', '◎'], slow: ['Slowed', '🐌'], poison: ['Poisoned', '☠'], stun: ['Stunned', '💫'], bold: ['Emboldened', '⬆'],
+    // The defences that are not block (the engine's "Defences"): how many turns are left of each.
+    ward: ['Warded', '🔰'], dodge: ['Ready to dodge', '💨'], share: ['Hurt shared', '🤞'], regen: ['Mending', '💗'] };
+  // What one of those defences does, in words. o: the ability, or a forecast line (wardPct, dodgePct, sharePct in hundredths there).
+  const pctOf = (o, k) => { const v = o && o[k]; return v == null ? null : v <= 1 ? Math.round(v * 100) : Math.round(v); };
+  function guardText(k, n, o) {
+    if (k === 'ward') return `${pctOf(o, 'wardPct') || 25}% less from every hit for ${n} turn${n === 1 ? '' : 's'}${o && o.wardChill ? ', and whoever strikes them up close is slowed' : ''}`;
+    if (k === 'dodge') return (pctOf(o, 'dodgePct') == null || pctOf(o, 'dodgePct') >= 100) ? 'the next blow or shot at them misses' : `the next blow or shot at them does ${100 - pctOf(o, 'dodgePct')}%`;
+    if (k === 'cover') return 'until your next turn, hits aimed at them land on you (within two tiles)';
+    if (k === 'share') return `for ${n} turns you take ${pctOf(o, 'sharePct') || 50}% of every hit on them`;
+    if (k === 'regen') return `${n} health back at the start of each of their next three turns`;
+    if (k === 'cleanse') return 'weakness, vulnerability, slowness and poison are burned off';
+    return null;
+  }
 
   // ── Geometry ──────────────────────────────────────────────────────────────
   // The board can be turned a quarter at a time (S.rot), because a hill in
@@ -480,11 +493,18 @@
     c.fillRect(p.x - bw / 2, top, bw * Math.max(0, Math.min(1, v.hp / u.maxHp)), bh);
     c.textBaseline = 'middle'; c.font = `bold ${Math.round(Math.max(9, 9.5 * k))}px sans-serif`;
     if (u.side === 'player') { c.fillStyle = CLASS_COLOUR[u.cls] || CLASS_COLOUR.villager; c.beginPath(); c.arc(p.x - bw / 2 - 6 * k, top + bh / 2, 3.6 * k, 0, 6.3); c.fill(); }
-    if (v.block > 0) { c.textAlign = 'left'; c.fillStyle = '#9fd0ff'; c.fillText('🛡' + v.block, p.x + bw / 2 + 3, top + bh / 2); }
+    // Block: a blue bar over the health bar, as long as the share of their health it would soak, with its number.
+    if (v.block > 0) {
+      const bb = Math.max(3, 3.2 * k), by = top - bb - 2;
+      c.fillStyle = 'rgba(20,12,6,0.85)'; c.fillRect(p.x - bw / 2 - 1, by - 1, bw + 2, bb + 2);
+      c.fillStyle = '#6fb6ff'; c.fillRect(p.x - bw / 2, by, bw * Math.max(0.06, Math.min(1, v.block / u.maxHp)), bb);
+      c.textAlign = 'left'; c.fillStyle = '#9fd0ff'; c.fillText(String(v.block), p.x + bw / 2 + 3, by + bb / 2);
+    }
+    const blockUp = v.block > 0 ? Math.max(3, 3.2 * k) + 3 : 0;
     const ails = Object.keys(STATUS).filter(s => (v.st[s] || 0) > 0);
     if (ails.length) {
       // Each as its pip (assets/tactics/status/<name>.png) with how much of it; its glyph until the picture is there.
-      const sz = Math.max(11, 13 * k), gap = 3 * k, y = top - 9 * k;
+      const sz = Math.max(11, 13 * k), gap = 3 * k, y = top - 9 * k - blockUp;
       c.fillStyle = '#fff3d6'; c.textAlign = 'left';
       const parts = ails.map(s => { const img = ASSETS.status[s] ? sheet('/assets/tactics/status/' + ASSETS.status[s]) : null, n = String(v.st[s]); return { img, text: img ? n : STATUS[s][1] + n }; });
       for (const q of parts) q.w = (q.img ? sz + 1 : 0) + c.measureText(q.text).width;
@@ -944,10 +964,27 @@
         if (ev.above > 15) float(v, 'From above', '#ffd27a');
         if (ev.aloft) float(v, 'Too high: half', '#9fd0ff');    // a boss's trick: a shot from below her
         if (ev.shell) float(v, 'Shell: half', '#9fd0ff');       // a boss's trick: a blow to his front
+        if (ev.warded) float(v, `🔰 Warded: −${ev.warded}%`, '#9fd0ff');
+        if (ev.dodged) { float(v, 'Ducked: half', '#9fd0ff'); v.st.dodge = 0; }
         v.block = Math.max(0, (v.block || 0) - ev.blocked);
         say(`${name(ev.id)} takes ${ev.dmg}${ev.side === 'back' ? ', struck from behind' : ev.side === 'side' ? ', flanked' : ''}.`);
         await wait(360);
       } else if (ev.type === 'block') { v.block = ev.block; fx('shield', v, 520); float(v, '🛡 +' + ev.amount, '#9fd0ff'); await wait(220); }
+      // Block left over is halved as its bearer's turn begins: the bar shortens, and nothing is said.
+      else if (ev.type === 'fade') { v.block = ev.block; }
+      // The defences that are not block.
+      else if (ev.type === 'guard') {
+        const W = { ward: [`🔰 Warded${ev.pct ? ` −${ev.pct}%` : ''}`, 'shield'], dodge: [ev.pct >= 100 ? '💨 Ready to dodge' : '🙇 Ducking', 'shield'], cover: ['🤝 Covered', 'shield'], share: ['🤞 Oath sworn', 'cheer'], regen: ['💗 Mending', 'heal'], cleanse: ['✨ Cleansed', 'heal'] }[ev.what] || ['🛡', 'shield'];
+        if (ev.what === 'ward') v.st.ward = ev.turns; else if (ev.what === 'dodge') v.st.dodge = 2; else if (ev.what === 'share') v.st.share = ev.turns; else if (ev.what === 'regen') v.st.regen = ev.turns;
+        else if (ev.what === 'cleanse') for (const k of ev.gone || []) v.st[k] = 0;
+        fx(W[1], v, 620); float(v, W[0], '#9fd0ff', true);
+        say(ev.what === 'cover' ? `${name(ev.by)} steps in front of ${name(ev.id)}.` : ev.what === 'share' ? `${name(ev.by)} swears to take half of what lands on ${name(ev.id)}.` : `${name(ev.id)}: ${W[0].replace(/^\S+\s/, '').toLowerCase()}.`);
+        await wait(240);
+      }
+      else if (ev.type === 'cover') { fx('shield', v, 520); float(v, '🤝 Steps in!', '#9fd0ff', true); say(`${name(ev.id)} takes the hit meant for ${name(ev.for)}.`); await wait(200); }
+      else if (ev.type === 'dodge') { v.st.dodge = 0; float(v, '💨 Dodged!', '#bfe3a8', true); say(`${name(ev.id)} is somewhere else: it misses.`); sfx('push'); await wait(320); }
+      else if (ev.type === 'share') { v.hp = ev.hp; v.block = Math.max(0, (v.block || 0) - (ev.blocked || 0)); v.flash = now() + 200; float(v, ev.dmg ? `🤞 −${ev.dmg}` : `🤞 blocked ${ev.blocked}`, '#ffd9d0', true); say(`${name(ev.id)} takes ${ev.dmg + (ev.blocked || 0)} of it, as sworn.`); await wait(260); }
+      else if (ev.type === 'regen') { v.hp = ev.hp; v.st.regen = Math.max(0, (v.st.regen || 1) - 1); if (ev.amount) { fx('heal', v, 600); float(v, '💗 +' + ev.amount, '#a8e890', true); await wait(220); } }
       else if (ev.type === 'heal') { v.hp = ev.hp; fx('heal', v, 800); float(v, '+' + ev.amount, '#a8e890', true); await wait(300); }
       else if (ev.type === 'status') {
         v.st[ev.name] = ev.now;
@@ -1022,6 +1059,7 @@
       if (k === 'push') bits.push('pushes back'); else if (k === 'step') bits.push('steps back'); else if (k === 'bold') bits.push('next attack +' + a.fx[k]);
       else if (k === 'pull') bits.push('drags them to it'); else if (k === 'rubble') bits.push('leaves a rock');
       else if (k === 'edge') bits.push('blows a fifth stronger this fight'); else if (k === 'light') bits.push('lights the lair');
+      else if (guardText(k, a.fx[k], a)) bits.push(guardText(k, a.fx[k], a));
       else bits.push((STATUS[k] || [k])[0].toLowerCase() + ' ' + a.fx[k]);
     }
     if (a.shape === 'line') bits.push('down the line'); if (a.shape === 'burst') bits.push(a.radius > 1 ? `and all within ${a.radius} of them` : 'and those beside');
@@ -1058,12 +1096,19 @@
   const RANKS = { minion: 'Minion', regular: 'Creature', heavy: 'Heavy', elite: 'Elite', boss: 'Boss' };
   // Who a unit is, in a few words: "Guard · Lv 4", or a foe's rank.
   const whoLine = u => (u.side === 'player' ? `${u.label || 'Villager'}${u.class_level ? ' · Lv ' + u.class_level : ''}` : (RANKS[u.rank] || 'Creature'));
+  // Who stands in front of this unit (Cover), or shares its hurt (an Oath), as a chip on its card.
+  function coverChip(u) {
+    const st = S.state, by = u.coverBy && st ? E().unit(st, u.coverBy) : null, sh = (u.st.share || 0) > 0 && u.shareBy && st ? E().unit(st, u.shareBy) : null;
+    return (by && !by.down ? `<span class="kwtc-ail" title="Until ${esc(by.name)}'s next turn, hits aimed at them land on ${esc(by.name)}, if within two tiles.">🤝 Covered by ${esc(by.name.split(' ')[0])}</span>` : '')
+      + (sh && !sh.down ? `<span class="kwtc-ail" title="${esc(sh.name)} takes ${Math.round((u.sharePct || 0.5) * 100)}% of every hit on them.">🤞 ${esc(sh.name.split(' ')[0])}'s oath</span>` : '');
+  }
   function unitCard(u, v) {
     const e = E(), now = e.current(S.state) === u && u.side === 'player', left = now ? e.movesLeft(S.state) : 0;
     const ails = Object.keys(STATUS).filter(s => (u.st[s] || 0) > 0).map(s => `<span class="kwtc-ail">${ASSETS.status[s] ? `<img class="kwtc-ic" src="/assets/tactics/status/${esc(ASSETS.status[s])}" alt="" draggable="false"> ` : ''}${esc(STATUS[s][0])} ${u.st[s]}</span>`).join('');
     return `<div class="kwtc-card is-${u.side}">${faceHtml(u)}<div class="kwtc-card-body"><div class="kwtc-card-name"><b>${esc(u.name)}</b> <span>${esc(whoLine(u))}</span></div>`
+      + (u.block > 0 ? `<div class="kwtc-hp kwtc-blockrow"><span class="kwtc-hp-l" aria-hidden="true">🛡</span><div class="kwtc-bar kwtc-bar-block" role="img" aria-label="Block ${u.block}: it soaks hits, and what is left is halved each turn" title="Block soaks hits until it is used up. What is left is halved at the start of each of their turns."><i style="width:${Math.max(4, Math.min(100, Math.round(100 * u.block / u.maxHp)))}%"></i><em>${u.block}</em></div></div>` : '')
       + `<div class="kwtc-hp"><span class="kwtc-hp-l" aria-hidden="true">HP</span><div class="kwtc-bar" role="img" aria-label="Health ${u.hp} of ${u.maxHp}${u.form && !u.formed && u.form.on !== 'rise' ? ', its second form at half' : ''}"><i style="width:${Math.round(100 * u.hp / u.maxHp)}%"></i>${u.form && !u.formed && u.form.on !== 'rise' ? '<u class="kwtc-bar-form" aria-hidden="true"></u>' : ''}<em>${u.hp} / ${u.maxHp}</em></div></div>`
-      + `<div class="kwtc-card-facts">${now ? `👣 ${left} of ${e.moveOf(u)} step${e.moveOf(u) === 1 ? '' : 's'} left` : `Move ${e.moveOf(u)}`} · Jump ${u.jump || 1}${u.armour ? ' · Armour ' + u.armour : ''}${u.block ? ` · <b>🛡 ${u.block}</b>` : ''} ${ails}${u.hidden ? `<span class="kwtc-ail" title="${esc(KIND.leaves[2])}">🍂 Hidden</span>` : ''}</div>${gearLine(u)}</div></div>`;
+      + `<div class="kwtc-card-facts">${now ? `👣 ${left} of ${e.moveOf(u)} step${e.moveOf(u) === 1 ? '' : 's'} left` : `Move ${e.moveOf(u)}`} · Jump ${u.jump || 1}${u.armour ? ' · Armour ' + u.armour : ''} ${ails}${coverChip(u)}${u.hidden ? `<span class="kwtc-ail" title="${esc(KIND.leaves[2])}">🍂 Hidden</span>` : ''}</div>${gearLine(u)}</div></div>`;
   }
   function forecastHtml(u, a, tile) {
     const lines = E().forecast(S.state, u, a, tile.x, tile.y);
@@ -1071,17 +1116,21 @@
     return `<div class="kwtc-fore">` + lines.map(l => {
       const bits = [];
       if (a.dmg) bits.push(`<b>${l.dmg} damage</b>${l.side === 'back' ? ` from behind (+${Math.round(((a.back || 1.5) - 1) * 100)}%)` : l.side === 'side' ? ' on the flank (+25%)' : ''}${l.high ? `, from above (+${l.above || 15}%)` : ''}${l.cover ? ', in cover (−25%)' : ''}${l.beside ? ', side by side with someone they are bound to (−10%)' : ''}${l.aloft ? ', from below her (half)' : ''}${l.shell ? ', on the shell (half)' : ''}${l.blocked ? `, ${l.blocked} blocked` : ''}${l.kill ? ' — <b>down</b>' : l.rises ? ' — <b>falls, and rises again</b>' : ''}`);
+      // A dodge, a ward, a cover, an oath: what of the hit they would turn.
+      if (a.dmg && l.dodged >= 1) { bits.length = 0; bits.push('<b>dodged</b>: it misses, and nothing it carries sticks'); }
+      else if (a.dmg) { if (l.dodged) bits.push('ducked (half)'); if (l.warded) bits.push(`warded (−${l.warded}%)`); if (l.shared) bits.push(`${l.shared} more taken by ${esc((E().unit(S.state, l.sharer) || {}).name || 'their oath')}`); }
+      if (a.dmg && l.coverer) bits.unshift(`<b>${esc(l.coverer.name)} steps in</b> and takes it for ${esc(l.name)}`);
       if (l.block) bits.push(`<b>${l.block} block</b>`);
       if (l.heal != null) bits.push(l.raise ? `<b>stands back up with ${l.heal}</b>` : `<b>heals ${l.heal}</b>`);
       const holds = l.holds || [];      // a boss, hard to hold: what of this it would shrug off
-      for (const k of Object.keys(l.fx)) bits.push(k === 'stun' && holds.includes('stun') ? '<i>shrugs off the stun</i>' : (k === 'push' || k === 'pull') && holds.includes('push') ? '<i>stands firm: not moved</i>' : k === 'push' ? 'pushed back' : k === 'pull' ? 'dragged to it' : k === 'edge' ? 'blows a fifth stronger for the rest of this fight' : k === 'light' ? 'the lair is lit: everyone can see to aim' : k === 'bold' ? `next attack +${l.fx[k]}` : `${(STATUS[k] || [k])[0].toLowerCase()} ${l.fx[k]}`);
+      for (const k of Object.keys(l.fx)) bits.push(guardText(k, l.fx[k], l) ? guardText(k, l.fx[k], l) : k === 'stun' && holds.includes('stun') ? '<i>shrugs off the stun</i>' : (k === 'push' || k === 'pull') && holds.includes('push') ? '<i>stands firm: not moved</i>' : k === 'push' ? 'pushed back' : k === 'pull' ? 'dragged to it' : k === 'edge' ? 'blows a fifth stronger for the rest of this fight' : k === 'light' ? 'the lair is lit: everyone can see to aim' : k === 'bold' ? `next attack +${l.fx[k]}` : `${(STATUS[k] || [k])[0].toLowerCase()} ${l.fx[k]}`);
       // Their health now and after: the bar shows what would be lost (or gained) as a lighter stretch.
-      const t = E().unit(S.state, l.id), max = t.maxHp || 1, pct = v => Math.max(0, Math.min(100, Math.round(100 * v / max)));
+      const t = E().unit(S.state, a.dmg && l.coverer ? l.coverer.id : l.id), max = t.maxHp || 1, pct = v => Math.max(0, Math.min(100, Math.round(100 * v / max)));      // covered: the row is the one who takes it
       const after = a.dmg ? Math.max(0, t.hp - (l.dmg || 0)) : l.heal != null ? Math.min(max, t.hp + l.heal) : t.hp;
       const num = a.dmg ? `<span class="kwtc-fore-num is-dmg">−${l.dmg}</span>` : l.heal != null ? `<span class="kwtc-fore-num is-heal">+${l.heal}</span>` : l.block ? `<span class="kwtc-fore-num is-block">🛡 +${l.block}</span>` : '';
       const lo = Math.min(t.hp, after), hi = Math.max(t.hp, after);
       return `<div class="kwtc-fore-row is-${t.side}${after < t.hp ? ' is-hurt' : after > t.hp ? ' is-mend' : ''}">${faceHtml(t)}<div class="kwtc-fore-body">`
-        + `<div class="kwtc-fore-top"><b>${esc(l.name)}</b>${num}</div>`
+        + `<div class="kwtc-fore-top"><b>${esc(t.name)}</b>${num}</div>`
         + `<div class="kwtc-hp"><span class="kwtc-hp-l" aria-hidden="true">HP</span><div class="kwtc-bar" role="img" aria-label="Health ${t.hp} of ${max}, ${after} after"><i style="width:${pct(lo)}%"></i><s style="left:${pct(lo)}%;width:${pct(hi) - pct(lo)}%"></s><em>${t.hp}${after !== t.hp ? ` → ${after}` : ''} / ${max}</em></div></div>`
         + `<div class="kwtc-fore-why">${bits.join(', ')}</div></div></div>`;
     }).join('') + `</div>`;
@@ -1189,7 +1238,7 @@
     const guard = Math.max(e.RULES.DEFEND_MIN, Math.round((u.maxHp || 0) * e.RULES.DEFEND));
     const cmds = `<div class="kwtc-attack-row kwtc-cmds" role="group" aria-label="What to do this turn">` + attackBtn
       + `<button type="button" class="kwtc-act kwtc-cmd" data-kwt="menu" data-menu="abilities"${nSkills ? '' : ' disabled'} title="What their class has taught them"><span class="kwtc-act-i" aria-hidden="true">✨</span><span class="kwtc-act-n">Abilities</span><span class="kwtc-act-t">${nSkills ? `${nSkills} to choose from` : 'none yet'}</span><kbd aria-hidden="true">S</kbd></button>`
-      + `<button type="button" class="kwtc-act kwtc-cmd" data-kwt="defend"${st.turn.acted ? ' disabled' : ''} title="End the turn on guard: a little block until their next turn. It is the turn's action."><span class="kwtc-act-i" aria-hidden="true">🛡️</span><span class="kwtc-act-n">Defend</span><span class="kwtc-act-t">${st.turn.acted ? 'the action is used' : `+${guard} block, ends the turn`}</span><kbd aria-hidden="true">D</kbd></button>`
+      + `<button type="button" class="kwtc-act kwtc-cmd" data-kwt="defend"${st.turn.acted ? ' disabled' : ''} title="End the turn on guard: a little block, which soaks hits and is halved each turn. It is the turn's action."><span class="kwtc-act-i" aria-hidden="true">🛡️</span><span class="kwtc-act-n">Defend</span><span class="kwtc-act-t">${st.turn.acted ? 'the action is used' : `+${guard} block, ends the turn`}</span><kbd aria-hidden="true">D</kbd></button>`
       + `<button type="button" class="kwtc-act kwtc-cmd" data-kwt="menu" data-menu="items"${pack ? '' : ' disabled'} title="What the party carries: using one takes this citizen's action, and the pack is shared"><span class="kwtc-act-i" aria-hidden="true">🎒</span><span class="kwtc-act-n">Items</span><span class="kwtc-act-t">${pack ? `${nPack} in the pack` : 'nothing packed'}</span><kbd aria-hidden="true">I</kbd></button>`
       + `</div>`;
     const listHead = `<div class="kwtc-menu-head"><button type="button" class="kw-btn quiet" data-kwt="menu" data-menu="">← Back</button><b>${menu === 'items' ? '🎒 Items' : '✨ Abilities'}</b></div>`;
