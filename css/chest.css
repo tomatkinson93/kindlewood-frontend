@@ -67,6 +67,21 @@
   padding: 1px var(--kw-s-3); border: 1px solid var(--kwch-c); border-radius: var(--kw-radius); background: color-mix(in srgb, var(--kwch-c) 14%, transparent);
 }
 
+/* The bubble over what was won: what the piece is and does. On hover or focus; always, where there is no hover. */
+.kwch-won { cursor: help; outline: none; }
+.kwch-bubble {
+  position: absolute; left: 50%; top: calc(100% + var(--kw-s-2)); transform: translateX(-50%) translateY(4px); width: max-content; max-width: min(320px, 86vw);
+  display: flex; flex-direction: column; gap: 2px; padding: var(--kw-s-2) var(--kw-s-3); text-align: left; pointer-events: none; opacity: 0; transition: opacity .15s ease, transform .15s ease;
+  background: var(--kw-panel); border: 1px solid var(--kwch-c); border-radius: var(--kw-radius); box-shadow: var(--kw-shadow); z-index: var(--z-view);
+}
+.kwch-bubble::before { content: ''; position: absolute; left: 50%; top: -6px; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg); background: var(--kw-panel); border-left: 1px solid var(--kwch-c); border-top: 1px solid var(--kwch-c); }
+.kwch-bubble b { color: var(--kwch-c); font-family: var(--kw-font-title); font-size: var(--kw-fs-3); }
+.kwch-bubble-line { color: var(--kw-good); font-size: var(--kw-fs-2); }
+.kwch-bubble-says { color: var(--kw-cream); font-size: var(--kw-fs-2); font-style: italic; }
+.kwch-bubble-own { color: var(--kwch-c); font-size: var(--kw-fs-2); font-weight: bold; }
+.kwch.is-revealed .kwch-won:hover .kwch-bubble, .kwch.is-revealed .kwch-won:focus .kwch-bubble, .kwch.is-revealed .kwch-won:focus-within .kwch-bubble { opacity: 1; transform: translateX(-50%); }
+@media (hover: none) { .kwch.is-revealed .kwch-bubble { opacity: 1; transform: translateX(-50%); transition-delay: .5s; } }
+
 /* ── The light out of the chest, the rays behind it, the rings and the sparks ── */
 .kwch-beam {
   position: absolute; left: 50%; bottom: 150px; width: 300px; height: 380px; transform: translateX(-50%) scaleY(0); transform-origin: 50% 100%; pointer-events: none; opacity: 0;

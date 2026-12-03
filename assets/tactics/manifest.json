@@ -78,6 +78,84 @@
         ]
       }
     },
+    "greyfeather": {
+      "file": "greyfeather.png?v=4b3dc91b",
+      "face": "greyfeather_face.png?v=84152607",
+      "dirs": [
+        "se",
+        "sw",
+        "ne",
+        "nw"
+      ],
+      "w": 107,
+      "h": 112,
+      "foot": {
+        "x": 53,
+        "y": 110
+      },
+      "scale": 1.0575,
+      "walk": {
+        "file": "greyfeather_walk.png?v=88b0d97b",
+        "w": 100,
+        "h": 117,
+        "frames": 8,
+        "rows": {
+          "se": 0,
+          "sw": 1,
+          "ne": 0,
+          "nw": 1
+        },
+        "foot": [
+          {
+            "x": 43.6,
+            "y": 115
+          },
+          {
+            "x": 56.4,
+            "y": 115
+          }
+        ]
+      }
+    },
+    "pack_chieftain": {
+      "file": "pack_chieftain.png?v=f720cae5",
+      "face": "pack_chieftain_face.png?v=685f5b70",
+      "dirs": [
+        "se",
+        "sw",
+        "ne",
+        "nw"
+      ],
+      "w": 122,
+      "h": 100,
+      "foot": {
+        "x": 60.9,
+        "y": 97
+      },
+      "scale": 1.0247,
+      "walk": {
+        "file": "pack_chieftain_walk.png?v=cb2db244",
+        "w": 109,
+        "h": 107,
+        "frames": 8,
+        "rows": {
+          "se": 0,
+          "sw": 1,
+          "ne": 0,
+          "nw": 1
+        },
+        "foot": [
+          {
+            "x": 48.1,
+            "y": 105
+          },
+          {
+            "x": 60.9,
+            "y": 105
+          }
+        ]
+      }
+    },
     "polecat_sawbones": {
       "file": "polecat_sawbones.png?v=d3e295ce",
       "face": "polecat_sawbones_face.png?v=aee94616",
@@ -269,6 +347,84 @@
           {
             "x": 29.5,
             "y": 99
+          }
+        ]
+      }
+    },
+    "wolf_bowhunter": {
+      "file": "wolf_bowhunter.png?v=c9d29016",
+      "face": "wolf_bowhunter_face.png?v=fa769b85",
+      "dirs": [
+        "se",
+        "sw",
+        "ne",
+        "nw"
+      ],
+      "w": 102,
+      "h": 112,
+      "foot": {
+        "x": 50.8,
+        "y": 106
+      },
+      "scale": 0.7091,
+      "walk": {
+        "file": "wolf_bowhunter_walk.png?v=061f02ab",
+        "w": 101,
+        "h": 109,
+        "frames": 8,
+        "rows": {
+          "se": 0,
+          "sw": 1,
+          "ne": 0,
+          "nw": 1
+        },
+        "foot": [
+          {
+            "x": 49,
+            "y": 107
+          },
+          {
+            "x": 52,
+            "y": 107
+          }
+        ]
+      }
+    },
+    "wolf_raider": {
+      "file": "wolf_raider.png?v=730be58f",
+      "face": "wolf_raider_face.png?v=c88d5847",
+      "dirs": [
+        "se",
+        "sw",
+        "ne",
+        "nw"
+      ],
+      "w": 114,
+      "h": 117,
+      "foot": {
+        "x": 56.6,
+        "y": 115
+      },
+      "scale": 0.6788,
+      "walk": {
+        "file": "wolf_raider_walk.png?v=e13c3d5e",
+        "w": 122,
+        "h": 121,
+        "frames": 8,
+        "rows": {
+          "se": 0,
+          "sw": 1,
+          "ne": 0,
+          "nw": 1
+        },
+        "foot": [
+          {
+            "x": 64.6,
+            "y": 119
+          },
+          {
+            "x": 57.4,
+            "y": 119
           }
         ]
       }

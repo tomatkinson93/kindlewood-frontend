@@ -31,7 +31,7 @@
   // 'face' (the turn is ending: which way to look; faceAim is the way shown).
   // pick: the tile tapped once and waiting for a second tap. info: a unit being looked at.
   const S = { open: false, setup: null, opts: null, state: null, view: {}, floats: [], fx: [], cast: null, shake: 0, mode: 'idle', ability: null, pick: null, hover: null, cursor: null,
-    info: null, tab: {}, busy: false, pointer: 'mouse', rot: 0, faceAim: null, started: 0, ended: 0, raf: 0, banner: null, el: null, canvas: null, ctx: null, round: 1 };
+    info: null, tab: {}, menu: { id: null, key: '' }, defend: false, busy: false, pointer: 'mouse', rot: 0, faceAim: null, started: 0, ended: 0, raf: 0, banner: null, el: null, canvas: null, ctx: null, round: 1 };
   // scale = base (the whole board fits) × zoom (1 to ZOOM_MAX); px, py: how far the board has been dragged.
   const G = { tw: 64, th: 32, lift: 16, scale: 1, base: 1, zoom: 1, px: 0, py: 0, ox: 0, oy: 0, w: 0, h: 0, dpr: 1 };
   const ZOOM_MAX = 3.2;
@@ -90,6 +90,16 @@
   const placeOf = () => lairOf() || SEASON[seasonOf()];
   // The boss on the board, if there is one with a trick.
   const bossOf = () => (S.state ? S.state.units.find(u => u.side === 'enemy' && u.trick) : null) || null;
+  // A boss's second form (the engine's "Second form"): when it comes, in words; and the line that tells of it.
+  const formWhen = u => (u.form && u.form.on === 'rise' ? 'as it rises' : 'at half health');
+  const formSays = u => (u.formed ? `Its second form, now: ${u.form.says}` : `Its second form, ${formWhen(u)}: ${u.form.says}`);
+  // The teaching dungeon (the server's lib/dungeon_quests.js LESSON): what this fight teaches, in a few lines.
+  const lessonOf = () => (S.setup && S.setup.lesson && S.setup.lesson.title ? S.setup.lesson : null);
+  const lessonHtml = () => { const l = lessonOf(); return l ? `<span class="kwtc-ground-k is-lesson">📖 <b>${esc(l.title)}</b> ${esc(l.text)}</span>` : ''; };
+  // Hard to hold (the engine's rule of that name): what it is, and how things stand with this one right now.
+  const HOLD_SAYS = 'A stun or a shove works once, then not again until it has begun two turns of its own. Stuns do not add up on it.';
+  const firmNow = u => { const f = (u && u.firm) || {}, n = k => (f[k] || 0) > 0, stunned = ((u && u.st && u.st.stun) || 0) > 0;
+    return [n('stun') || stunned ? 'cannot be stunned again yet' : '', n('push') ? 'cannot be shoved again yet' : ''].filter(Boolean).join('; '); };
   // What the ground at a tile does, in a line; '' for open ground with nothing beside it.
   function groundNote(x, y) {
     const e = E(), m = S.state.map, t = e.tileAt(m, x, y);
@@ -947,6 +957,13 @@
       else if (ev.type === 'edge') { fx('cheer', v, 700); float(v, '🧪 Tonic', '#ffd27a', true); say(`${name(ev.id)} drinks a tonic.`); await wait(260); }
       else if (ev.type === 'light') { fx('cheer', v, 900); float(v, '🕯️ Lit!', '#ffd27a', true); say('A torch is lit: the lair is dark no longer.'); await wait(320); }
       else if (ev.type === 'rise') { v.hp = ev.hp; v.st = {}; v.block = 0; fx('cheer', v, 900); S.shake = now() + 260; float(v, 'Rises again!', '#e0b0ff', true); say(`${name(ev.id)} rises again.`); sfx('down_friend'); await wait(520); }
+      else if (ev.type === 'form') {
+        // The second form: what ailed it is gone, the board shakes, and the banner names it.
+        v.st = (v.st && v.st.bold) ? { bold: v.st.bold } : {};
+        fx('cheer', v, 1200); S.shake = now() + 420; banner(`${ev.icon || ''} ${name(ev.id).split(',')[0]}: ${ev.name}`);
+        float(v, `${ev.icon || ''} ${ev.name}!`, '#ffb070', true); say(`${name(ev.id)} changes. ${ev.says}`); sfx('down_friend'); paintTop(); await wait(1100);
+      }
+      else if (ev.type === 'hold') { float(v, ev.what === 'stun' ? 'Shrugs it off' : 'Stands firm', '#fff3d6', true); say(`${name(ev.id)} is hard to hold: ${ev.what === 'stun' ? 'the stun does not take' : 'it is not moved'}.`); await wait(320); }
       else if (ev.type === 'rubble') { fx('dust', { x: ev.x, y: ev.y }, 520); say('The boulder stays where it fell.'); await wait(160); }
       else if (ev.type === 'hide') { v.hidden = true; float(v, 'Hidden', '#e0a83a', true); say(`${name(ev.id)} is hidden in the leaves.`); await wait(260); }
       else if (ev.type === 'show') { v.hidden = false; }
@@ -978,7 +995,7 @@
       + `<div class="kwtc-order" aria-label="Who acts next"></div>`
       + `<button type="button" class="kw-btn quiet kwtc-x" data-kwt="close" aria-label="Leave the battle">✕</button></header>`
       + `<div class="kwtc-board"><canvas class="kwtc-canvas" tabindex="0" aria-label="The battlefield. Arrow keys move the cursor, Enter chooses, Escape cancels."></canvas>`
-      + `<div class="kwtc-banner" aria-hidden="true"></div><div class="kwtc-who" aria-live="polite"></div><div class="kwtc-ask"></div>`
+      + `<div class="kwtc-banner" aria-hidden="true"></div><div class="kwtc-who" aria-live="polite"></div><div class="kwtc-ask"></div><div class="kwtc-teach"></div>`
       + `<div class="kwtc-turnview"><button type="button" class="kw-btn" data-kwt="zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button><button type="button" class="kw-btn" data-kwt="zoom-in" aria-label="Zoom in" title="Zoom in (+)">＋</button>`
       + `<button type="button" class="kw-btn" data-kwt="rot-l" aria-label="Turn the view left" title="Turn the view (Q)">⟲</button><button type="button" class="kw-btn" data-kwt="rot-r" aria-label="Turn the view right" title="Turn the view (R)">⟳</button></div>`
       + `<div class="kwtc-end" hidden></div></div>`
@@ -1025,6 +1042,8 @@
   function gearLine(u) {
     const p = u && u.passive_info, tr = u && u.trick;
     const parts = [gearBits(u), p ? `<span class="kwtc-passive" title="${esc(p.says || '')}">${esc(p.icon || '')} ${esc(p.name)}</span>` : '', tr ? `<span class="kwtc-passive" title="${esc(tr.says || '')}">${esc(tr.icon || '')} ${esc(tr.name)}</span>` : '',
+      u && u.form ? `<span class="kwtc-passive kwtc-form${u.formed ? ' is-on' : ''}" title="${esc(formSays(u))}">${esc(u.form.icon || '')} ${u.formed ? esc(u.form.name) : 'Changes ' + formWhen(u)}</span>` : '',
+      u && u.steady ? `<span class="kwtc-passive kwtc-firm${firmNow(u) ? ' is-on' : ''}" title="${esc(HOLD_SAYS)}">⚓ ${firmNow(u) ? 'Standing firm' : 'Hard to hold'}</span>` : '',
       u && u.light ? '<span class="kwtc-passive" title="Lights the way in a dark place, for them and whoever stands beside them">🏮 Light</span>' : '',
       u && u.bond_info && u.bond_info.length ? `<span class="kwtc-passive kwtc-bond${E().besideBond(S.state, u) ? ' is-on' : ''}" title="${esc(bondSays(u))}">🤝 ${esc(u.bond_info.map(b => b.name.split(' ')[0]).join(', '))}</span>` : ''].filter(Boolean);
     return parts.length ? `<div class="kwtc-card-gear">${parts.join(' · ')}</div>` : '';
@@ -1043,7 +1062,7 @@
     const e = E(), now = e.current(S.state) === u && u.side === 'player', left = now ? e.movesLeft(S.state) : 0;
     const ails = Object.keys(STATUS).filter(s => (u.st[s] || 0) > 0).map(s => `<span class="kwtc-ail">${ASSETS.status[s] ? `<img class="kwtc-ic" src="/assets/tactics/status/${esc(ASSETS.status[s])}" alt="" draggable="false"> ` : ''}${esc(STATUS[s][0])} ${u.st[s]}</span>`).join('');
     return `<div class="kwtc-card is-${u.side}">${faceHtml(u)}<div class="kwtc-card-body"><div class="kwtc-card-name"><b>${esc(u.name)}</b> <span>${esc(whoLine(u))}</span></div>`
-      + `<div class="kwtc-hp"><span class="kwtc-hp-l" aria-hidden="true">HP</span><div class="kwtc-bar" role="img" aria-label="Health ${u.hp} of ${u.maxHp}"><i style="width:${Math.round(100 * u.hp / u.maxHp)}%"></i><em>${u.hp} / ${u.maxHp}</em></div></div>`
+      + `<div class="kwtc-hp"><span class="kwtc-hp-l" aria-hidden="true">HP</span><div class="kwtc-bar" role="img" aria-label="Health ${u.hp} of ${u.maxHp}${u.form && !u.formed && u.form.on !== 'rise' ? ', its second form at half' : ''}"><i style="width:${Math.round(100 * u.hp / u.maxHp)}%"></i>${u.form && !u.formed && u.form.on !== 'rise' ? '<u class="kwtc-bar-form" aria-hidden="true"></u>' : ''}<em>${u.hp} / ${u.maxHp}</em></div></div>`
       + `<div class="kwtc-card-facts">${now ? `👣 ${left} of ${e.moveOf(u)} step${e.moveOf(u) === 1 ? '' : 's'} left` : `Move ${e.moveOf(u)}`} · Jump ${u.jump || 1}${u.armour ? ' · Armour ' + u.armour : ''}${u.block ? ` · <b>🛡 ${u.block}</b>` : ''} ${ails}${u.hidden ? `<span class="kwtc-ail" title="${esc(KIND.leaves[2])}">🍂 Hidden</span>` : ''}</div>${gearLine(u)}</div></div>`;
   }
   function forecastHtml(u, a, tile) {
@@ -1054,7 +1073,8 @@
       if (a.dmg) bits.push(`<b>${l.dmg} damage</b>${l.side === 'back' ? ` from behind (+${Math.round(((a.back || 1.5) - 1) * 100)}%)` : l.side === 'side' ? ' on the flank (+25%)' : ''}${l.high ? `, from above (+${l.above || 15}%)` : ''}${l.cover ? ', in cover (−25%)' : ''}${l.beside ? ', side by side with someone they are bound to (−10%)' : ''}${l.aloft ? ', from below her (half)' : ''}${l.shell ? ', on the shell (half)' : ''}${l.blocked ? `, ${l.blocked} blocked` : ''}${l.kill ? ' — <b>down</b>' : l.rises ? ' — <b>falls, and rises again</b>' : ''}`);
       if (l.block) bits.push(`<b>${l.block} block</b>`);
       if (l.heal != null) bits.push(l.raise ? `<b>stands back up with ${l.heal}</b>` : `<b>heals ${l.heal}</b>`);
-      for (const k of Object.keys(l.fx)) bits.push(k === 'push' ? 'pushed back' : k === 'pull' ? 'dragged to it' : k === 'edge' ? 'blows a fifth stronger for the rest of this fight' : k === 'light' ? 'the lair is lit: everyone can see to aim' : k === 'bold' ? `next attack +${l.fx[k]}` : `${(STATUS[k] || [k])[0].toLowerCase()} ${l.fx[k]}`);
+      const holds = l.holds || [];      // a boss, hard to hold: what of this it would shrug off
+      for (const k of Object.keys(l.fx)) bits.push(k === 'stun' && holds.includes('stun') ? '<i>shrugs off the stun</i>' : (k === 'push' || k === 'pull') && holds.includes('push') ? '<i>stands firm: not moved</i>' : k === 'push' ? 'pushed back' : k === 'pull' ? 'dragged to it' : k === 'edge' ? 'blows a fifth stronger for the rest of this fight' : k === 'light' ? 'the lair is lit: everyone can see to aim' : k === 'bold' ? `next attack +${l.fx[k]}` : `${(STATUS[k] || [k])[0].toLowerCase()} ${l.fx[k]}`);
       // Their health now and after: the bar shows what would be lost (or gained) as a lighter stretch.
       const t = E().unit(S.state, l.id), max = t.maxHp || 1, pct = v => Math.max(0, Math.min(100, Math.round(100 * v / max)));
       const after = a.dmg ? Math.max(0, t.hp - (l.dmg || 0)) : l.heal != null ? Math.min(max, t.hp + l.heal) : t.hp;
@@ -1086,6 +1106,20 @@
   const attackOf = u => ((u && u.abilities) || []).find(a => a.attack) || null;
   // The tab that is open for this unit (its own, until the player opens the other).
   function tabOf(u) { const tabs = tabsOf(u); return tabs.find(t => t.key === S.tab[u.id]) || tabs[0]; }
+  // Which of the bar's lists is open for this unit: '' (the four commands), 'abilities' or 'items'. It closes when the turn changes hands.
+  function menuOf(u) {
+    if (!u) return '';
+    if (S.menu.id !== u.id) S.menu = { id: u.id, key: '' };
+    const k = S.menu.key;
+    return k === 'items' ? (tabsOf(u).some(t => t.pack) ? 'items' : '') : k === 'abilities' ? 'abilities' : '';
+  }
+  // The tab whose abilities that list shows: the pack, or the open school (their own until the other is chosen).
+  function listTab(u) {
+    const tabs = tabsOf(u), menu = menuOf(u);
+    if (menu === 'items') return tabs.find(t => t.pack) || null;
+    const skills = tabs.filter(t => !t.pack);
+    return skills.find(t => t.key === S.tab[u.id]) || skills[0] || null;
+  }
   function paintPanel() {
     if (!S.el || !S.state) return;
     const e = E(), st = S.state, u = e.current(st), who = S.el.querySelector('.kwtc-who'), acts = S.el.querySelector('.kwtc-acts'), hint = S.el.querySelector('.kwtc-hint');
@@ -1102,12 +1136,14 @@
       // Everything they brought, school by school; the second school's are marked as working at three-quarters.
       const lookAtk = attackOf(look);
       acts.innerHTML = `<div class="kwtc-kit">${lookAtk ? `<span class="kwtc-kit-a is-attack">${ico(lookAtk)} <b>Attack${lookAtk.star ? ' ✦' : ''}</b> ${esc(lookAtk.name)}: ${esc(effectText(lookAtk))} <i>${esc(reachText(lookAtk))}</i></span>` : ''}${tabsOf(look).map(t => (look.side === 'player' ? `<span class="kwtc-kit-s">${t.icon} ${esc(t.name)}${t.off ? ' · second school, three-quarters strength' : ''}</span>` : '')
-          + t.list.map(a => `<span class="kwtc-kit-a${a.off ? ' is-off' : ''}">${ico(a)} <b>${esc(a.name)}${a.signature ? ' ⚜' : ''}${a.lore ? ' 🏡' : ''}${a.star ? ' ✦' : ''}</b> ${esc(effectText(a))} <i>${esc(reachText(a))}</i></span>`).join('')).join('')}`
+          + t.list.map(a => `<span class="kwtc-kit-a${a.off ? ' is-off' : ''}${a.form && !look.formed ? ' is-locked' : ''}">${a.form && !look.formed ? '🔒 ' : ''}${ico(a)} <b>${esc(a.name)}${a.signature ? ' ⚜' : ''}${a.lore ? ' 🏡' : ''}${a.star ? ' ✦' : ''}</b> ${esc(effectText(a))} <i>${esc(reachText(a))}${a.form && !look.formed ? ' · kept for its second form' : ''}</i></span>`).join('')).join('')}`
         + (look.next ? `<span class="kwtc-kit-a is-locked">🔒 <b>${esc(look.next.name)}</b> <i>at level ${look.next.at}</i></span>` : '')
         + (look.gear ? [look.gear.weapon, look.gear.shield].filter(x => x && x.says).map(x => `<span class="kwtc-kit-a is-gear">${esc(x.icon || '')} <b>${esc(x.name)}</b> <i>${esc(x.says)}</i></span>`).join('') : '')
         + (look.passive_info ? `<span class="kwtc-kit-a is-gear">${esc(look.passive_info.icon || '')} <b>${esc(look.passive_info.name)}</b> <i>Passive: ${esc(look.passive_info.says || '')}</i></span>` : '')
         + (look.bond_info && look.bond_info.length ? `<span class="kwtc-kit-a is-gear">🤝 <b>Bonds</b> <i>${esc(bondSays(look))}</i></span>` : '')
-        + (look.trick ? `<span class="kwtc-kit-a is-gear is-trick">${esc(look.trick.icon || '')} <b>${esc(look.trick.name)}</b> <i>Its trick: ${esc(look.trick.says || '')}</i></span>` : '') + `</div>`
+        + (look.trick ? `<span class="kwtc-kit-a is-gear is-trick">${esc(look.trick.icon || '')} <b>${esc(look.trick.name)}</b> <i>Its trick: ${esc(look.trick.says || '')}</i></span>` : '')
+        + (look.form ? `<span class="kwtc-kit-a is-gear is-trick">${esc(look.form.icon || '')} <b>${esc(look.form.name)}</b> <i>${esc(formSays(look))}</i></span>` : '')
+        + (look.steady ? `<span class="kwtc-kit-a is-gear">⚓ <b>Hard to hold</b> <i>${esc(HOLD_SAYS)}${firmNow(look) ? ` Right now it ${esc(firmNow(look))}.` : ''}</i></span>` : '') + `</div>`
         + `<button type="button" class="kw-btn quiet" data-kwt="back">Back</button>`;
       hint.textContent = look.side === 'enemy' ? 'The red tiles are where it can walk this turn.' : '';
       return;
@@ -1119,8 +1155,9 @@
       const cover = Object.keys(e.COVER).filter(has), coverLine = cover.length ? `<span class="kwtc-ground-k">${cover.map(k => `${KIND[k][1]} <b>${esc(KIND[k][0])}</b>`).join(', ')} ${esc(COVER_SAYS)}</span>` : '';
       acts.innerHTML = `<div class="kwtc-place" role="group" aria-label="Your party">` + st.units.filter(o => o.side === 'player').map(o =>
           `<button type="button" class="kwtc-place-who${sel === o ? ' is-on' : ''}" data-kwt="place-pick" data-id="${esc(o.id)}" aria-pressed="${sel === o}"><span class="kwtc-dot" style="--kwtc-class:${CLASS_COLOUR[o.cls] || CLASS_COLOUR.villager}"></span>${esc(o.name)}${o.down ? ' <i>(down)</i>' : ''}</button>`).join('') + `</div>`
-        + `<div class="kwtc-ground">` + (() => { const seen = new Set(), pairs = []; for (const o of st.units) for (const b of o.bond_info || []) { const key = [o.citizen_id, b.id].sort().join(':'); if (!seen.has(key)) { seen.add(key); pairs.push(`${esc(o.name.split(' ')[0])} and ${esc(b.name.split(' ')[0])} (${esc(b.kind_name.toLowerCase())})`); } }
-          return pairs.length ? `<span class="kwtc-ground-k is-trick">🤝 <b>Bonds</b> ${pairs.join(', ')}: side by side, each takes a tenth less from every hit</span>` : ''; })() + ((S.setup.carried || []).length ? `<span class="kwtc-ground-k is-trick">🎒 <b>Carried into this fight</b> ${S.setup.carried.map(c => `<span title="${esc(c.says)}">${esc(c.icon)} ${esc(c.name)}</span>`).join(', ')}</span>` : '') + (bossOf() ? `<span class="kwtc-ground-k is-trick">${esc(bossOf().trick.icon || '')} <b>${esc(bossOf().name)}: ${esc(bossOf().trick.name)}</b> ${esc(bossOf().trick.says)}</span>` : '') + coverLine + kinds.map(k => `<span class="kwtc-ground-k">${KIND[k][1]} <b>${esc(KIND[k][0])}</b> ${esc(KIND[k][2])}</span>`).join('')
+        + `<div class="kwtc-ground">` + lessonHtml() + (() => { const seen = new Set(), pairs = []; for (const o of st.units) for (const b of o.bond_info || []) { const key = [o.citizen_id, b.id].sort().join(':'); if (!seen.has(key)) { seen.add(key); pairs.push(`${esc(o.name.split(' ')[0])} and ${esc(b.name.split(' ')[0])} (${esc(b.kind_name.toLowerCase())})`); } }
+          return pairs.length ? `<span class="kwtc-ground-k is-trick">🤝 <b>Bonds</b> ${pairs.join(', ')}: side by side, each takes a tenth less from every hit</span>` : ''; })() + ((S.setup.carried || []).length ? `<span class="kwtc-ground-k is-trick">🎒 <b>Carried into this fight</b> ${S.setup.carried.map(c => `<span title="${esc(c.says)}">${esc(c.icon)} ${esc(c.name)}</span>`).join(', ')}</span>` : '') + (bossOf() ? `<span class="kwtc-ground-k is-trick">${esc(bossOf().trick.icon || '')} <b>${esc(bossOf().name)}: ${esc(bossOf().trick.name)}</b> ${esc(bossOf().trick.says)}</span>` : '')
+          + (bossOf() && bossOf().form ? `<span class="kwtc-ground-k is-trick">${esc(bossOf().form.icon || '')} <b>Second form, ${formWhen(bossOf())}: ${esc(bossOf().form.name)}</b> ${esc(bossOf().form.says)} ⚓ ${esc(HOLD_SAYS)}</span>` : '') + coverLine + kinds.map(k => `<span class="kwtc-ground-k">${KIND[k][1]} <b>${esc(KIND[k][0])}</b> ${esc(KIND[k][2])}</span>`).join('')
         + `<span class="kwtc-ground-k">⛰ <b>High ground</b> a blow from above does 15% more; a shot 15% more for each level, and it reaches further</span></div>`
         + `<div class="kwtc-turn"><button type="button" class="kw-btn quiet" data-kwt="place-reset"${S.busy ? ' disabled' : ''}>↶ As suggested</button><button type="button" class="kw-btn primary" data-kwt="place-go"${S.busy ? ' disabled' : ''}>⚔ Start the battle</button></div>`;
       hint.innerHTML = sel ? `<div><b>${esc(sel.name)}</b>: tap a blue tile to stand there, or another of your party to change places with them.</div>`
@@ -1132,20 +1169,31 @@
       // Four arrows, laid out as the board is turned: each button is the way the arrow on the board points.
       const where = d => { const f = turn(e.DIRS[d][0], e.DIRS[d][1]); return f[0] > 0 ? ['↘', 'br', 'down and right'] : f[0] < 0 ? ['↖', 'tl', 'up and left'] : f[1] > 0 ? ['↙', 'bl', 'down and left'] : ['↗', 'tr', 'up and right']; };
       acts.innerHTML = `<div class="kwtc-faces" role="group" aria-label="Which way to face">` + e.DIR_KEYS.map(d => { const w = where(d); return `<button type="button" class="kw-btn kwtc-face is-${w[1]}${d === S.faceAim ? ' is-on' : ''}" data-kwt="face" data-dir="${d}" aria-label="Face ${w[2]}" aria-pressed="${d === S.faceAim}">${w[0]}</button>`; }).join('') + `</div>`
-        + `<div class="kwtc-turn"><button type="button" class="kw-btn quiet" data-kwt="cancel">Back</button><button type="button" class="kw-btn primary" data-kwt="face-ok">End turn facing this way</button></div>`;
+        + `<div class="kwtc-turn"><button type="button" class="kw-btn quiet" data-kwt="cancel">Back</button><button type="button" class="kw-btn primary" data-kwt="face-ok">${S.defend ? '🛡️ Defend facing this way' : 'End turn facing this way'}</button></div>`;
       hint.innerHTML = `<div><b>Which way should ${esc(u.name)} face?</b> Tap an arrow. A hit from the side does a quarter more, from behind half as much again.</div>`;
       return;
     }
     const a = S.mode === 'target' ? e.ability(u, S.ability) : null;
-    const tabs = tabsOf(u), tab = tabOf(u), atk = attackOf(u);
-    // The Attack: a row of its own above the schools, always there whichever school is open. Its key is A.
+    // The bar is four commands (the owner, 2026-12-01): Attack, Abilities, Defend and Items. Abilities and Items
+    // each open a list of their own, with a way back, so a citizen with many abilities does not fill the screen.
+    const tabs = tabsOf(u), atk = attackOf(u), menu = menuOf(u), tab = listTab(u);
+    const skills = tabs.filter(t => !t.pack), pack = tabs.find(t => t.pack) || null;
+    // The Attack: the first of the four, always there. Its key is A.
     const attackBtn = !atk ? '' : (() => {
       const can = e.canUse(st, u, atk), none = can.ok && !e.targetTiles(st, u, atk).length, why = !can.ok ? 'done' : none ? 'no one in reach' : '';
-      return `<div class="kwtc-attack-row"><button type="button" class="kwtc-act kwtc-attack${a === atk ? ' is-on' : ''}" data-kwt="ability" data-key="${esc(atk.key)}"${can.ok ? '' : ' disabled'} aria-pressed="${a === atk}" title="${esc(atk.desc || '')}">`
+      return `<button type="button" class="kwtc-act kwtc-attack${a === atk ? ' is-on' : ''}" data-kwt="ability" data-key="${esc(atk.key)}"${can.ok ? '' : ' disabled'} aria-pressed="${a === atk}" title="${esc(atk.desc || '')}">`
         + `<span class="kwtc-act-i" aria-hidden="true">${ico(atk)}</span><span class="kwtc-act-n">Attack${atk.star ? ' <b class="kwtc-star" title="Mastered: a fifth stronger">✦</b>' : ''}</span>`
-        + `<span class="kwtc-act-t">${esc(`${atk.name}: ${why || effectText(atk)}`)} <i>${esc(reachText(atk))}</i></span><kbd aria-hidden="true">A</kbd></button></div>`;
+        + `<span class="kwtc-act-t">${esc(`${atk.name}: ${why || effectText(atk)}`)} <i>${esc(reachText(atk))}</i></span><kbd aria-hidden="true">A</kbd></button>`;
     })();
-    acts.innerHTML = attackBtn + (tabs.length > 1 ? `<div class="kwtc-schools" role="tablist" aria-label="Schools of abilities">` + tabs.map(t =>
+    const nSkills = skills.reduce((n, t) => n + t.list.length, 0), nPack = pack ? pack.list.reduce((n, x) => n + ((st.pool || {})[x.pool] || 0), 0) : 0;
+    const guard = Math.max(e.RULES.DEFEND_MIN, Math.round((u.maxHp || 0) * e.RULES.DEFEND));
+    const cmds = `<div class="kwtc-attack-row kwtc-cmds" role="group" aria-label="What to do this turn">` + attackBtn
+      + `<button type="button" class="kwtc-act kwtc-cmd" data-kwt="menu" data-menu="abilities"${nSkills ? '' : ' disabled'} title="What their class has taught them"><span class="kwtc-act-i" aria-hidden="true">✨</span><span class="kwtc-act-n">Abilities</span><span class="kwtc-act-t">${nSkills ? `${nSkills} to choose from` : 'none yet'}</span><kbd aria-hidden="true">S</kbd></button>`
+      + `<button type="button" class="kwtc-act kwtc-cmd" data-kwt="defend"${st.turn.acted ? ' disabled' : ''} title="End the turn on guard: a little block until their next turn. It is the turn's action."><span class="kwtc-act-i" aria-hidden="true">🛡️</span><span class="kwtc-act-n">Defend</span><span class="kwtc-act-t">${st.turn.acted ? 'the action is used' : `+${guard} block, ends the turn`}</span><kbd aria-hidden="true">D</kbd></button>`
+      + `<button type="button" class="kwtc-act kwtc-cmd" data-kwt="menu" data-menu="items"${pack ? '' : ' disabled'} title="What the party carries: using one takes this citizen's action, and the pack is shared"><span class="kwtc-act-i" aria-hidden="true">🎒</span><span class="kwtc-act-n">Items</span><span class="kwtc-act-t">${pack ? `${nPack} in the pack` : 'nothing packed'}</span><kbd aria-hidden="true">I</kbd></button>`
+      + `</div>`;
+    const listHead = `<div class="kwtc-menu-head"><button type="button" class="kw-btn quiet" data-kwt="menu" data-menu="">← Back</button><b>${menu === 'items' ? '🎒 Items' : '✨ Abilities'}</b></div>`;
+    acts.innerHTML = (!menu || !tab ? cmds : listHead + (menu === 'abilities' && skills.length > 1 ? `<div class="kwtc-schools" role="tablist" aria-label="Schools of abilities">` + skills.map(t =>
         `<button type="button" role="tab" class="kwtc-school${t.key === tab.key ? ' is-on' : ''}" data-kwt="school" data-school="${t.key}" aria-selected="${t.key === tab.key}" title="${t.pack ? 'What the party carries: using one takes this citizen\'s action, and the pack is shared' : t.off ? 'From an old career: these work at three-quarters strength' : 'What this class has taught'}">`
         + `<span aria-hidden="true">${t.icon}</span> ${esc(t.name)} <i>${t.list.length}</i>${t.off ? ' <em>¾</em>' : ''}</button>`).join('') + `<kbd aria-hidden="true">0</kbd></div>` : '')
       + tab.list.map((x, i) => {
@@ -1156,8 +1204,8 @@
         + `<span class="kwtc-act-t">${esc(why || effectText(x))}</span><span class="kwtc-act-r">${esc(reachText(x))}${x.quick ? ' · quick' : ''}${x.pool ? ` · ${(st.pool || {})[x.pool] || 0} left` : ''}${x.uses != null ? ` · ${x.uses - (u.used[x.key] || 0)} left` : ''}</span><kbd aria-hidden="true">${i + 1}</kbd></button>`;
     }).join('')
       // The next ability this citizen's class will teach, at the end of their own row: greyed, with the level that brings it.
-      + (u.next && !tab.off ? [u.next] : []).map(x => `<div class="kwtc-act is-locked" aria-label="${esc(x.name)}: learned at ${esc(u.label || 'class')} level ${x.at}">`
-        + `<span class="kwtc-act-i" aria-hidden="true">🔒</span><span class="kwtc-act-n">${esc(x.name)}</span><span class="kwtc-act-t">learned at level ${x.at}</span><span class="kwtc-act-r">${esc(u.label || '')} level ${u.class_level || 1} now</span></div>`).join('')
+      + (u.next && menu === 'abilities' && !tab.off ? [u.next] : []).map(x => `<div class="kwtc-act is-locked" aria-label="${esc(x.name)}: learned at ${esc(u.label || 'class')} level ${x.at}">`
+        + `<span class="kwtc-act-i" aria-hidden="true">🔒</span><span class="kwtc-act-n">${esc(x.name)}</span><span class="kwtc-act-t">learned at level ${x.at}</span><span class="kwtc-act-r">${esc(u.label || '')} level ${u.class_level || 1} now</span></div>`).join(''))
       + `<div class="kwtc-turn">${e.canUndo(st) ? `<button type="button" class="kw-btn quiet" data-kwt="undo">↶ Undo move</button>` : ''}`
       + (a || S.pick ? `<button type="button" class="kw-btn quiet" data-kwt="cancel">Cancel</button>`
         : `<button type="button" class="kw-btn quiet" data-kwt="auto" title="The party fights the rest of the battle by itself">Let them fight</button>`)
@@ -1167,6 +1215,16 @@
     const dim = a && st.dark && (a.max || 0) > st.dark && !e.lit(st, u, u);
     hint.innerHTML = a ? `<div><b>${esc(a.name)}</b>: ${esc(a.desc || effectText(a))} ${a.target === 'self' || a.shape === 'around' ? 'Confirm to use it.' : 'Choose a marked target.'}${dim ? ` <i class="kwtc-ground-note">🌙 It is dark: ${st.dark} tiles at most, unless a lantern is carried beside them.</i>` : ''}</div>`
       : `<div>${esc(u.name)}'s turn. ${stepsText(st)} ${st.turn.acted ? 'The action is used.' : 'Choose an action below.'}</div>`;
+  }
+  // The teaching dungeon: through the fight the lesson is a card over the top left of the board, open until it is put
+  // away (on a narrow screen it begins put away, so the board is not covered: one tap shows it).
+  const lessonShut = () => (S.lessonShut == null ? !!(global.matchMedia && global.matchMedia('(max-width: 640px)').matches) : !!S.lessonShut);
+  function paintLesson() {
+    const box = S.el && S.el.querySelector('.kwtc-teach');
+    if (!box) return;
+    const l = lessonOf(), on = !!l && !!S.state && S.state.status === 'active', shut = lessonShut();
+    const html = !on ? '' : `<div class="kwtc-lesson${shut ? '' : ' is-open'}"><button type="button" class="kwtc-lesson-t" data-kwt="lesson" aria-expanded="${!shut}">📖 ${esc(l.title)} <i>${shut ? 'show' : 'hide'}</i></button>${shut ? '' : `<p>${esc(l.text)}</p>`}</div>`;
+    if (box.innerHTML !== html) box.innerHTML = html;
   }
   // What the chosen action would do to whoever is under the pointer (or was tapped), with Confirm on a
   // touch screen; or "Walk here?". Drawn over the top of the board; redrawn only when it changes.
@@ -1199,7 +1257,7 @@
     box.innerHTML = html ? `<div class="kwtc-ask-box">${html}</div>` : '';
     drawFaces();
   }
-  function paint() { paintTop(); paintPanel(); paintAsk(); drawFaces(); }
+  function paint() { paintTop(); paintPanel(); paintAsk(); paintLesson(); drawFaces(); }
 
   // A citizen walks as far as their steps allow, in as many goes as they like: before acting, after, or both.
   const canWalk = st => { const e = E(), u = e.current(st); return !!u && e.movesLeft(st) > 0 && [...e.reach(st, u).values()].some(n => n.stop && n.cost); };
@@ -1235,9 +1293,11 @@
   async function endTurn(face) {
     if (S.busy || !E().current(S.state)) return;
     S.busy = true; S.mode = 'idle'; S.ability = null; S.pick = null; S.info = null; S.faceAim = null;
+    // Defend: the turn ends on guard, for a little block (the engine's endTurn). Only where no action was used.
+    const defend = !!S.defend && !S.state.turn.acted; S.defend = false;
     paintPanel();
-    const ev = E().endTurn(S.state, face);
-    send(E().DIRS[face] ? { t: 'end', face } : { t: 'end' });
+    const ev = E().endTurn(S.state, face, defend);
+    send({ t: 'end', ...(E().DIRS[face] ? { face } : {}), ...(defend ? { defend: true } : {}) });
     await play(ev);
     S.busy = false;
     await nextTurn();
@@ -1323,7 +1383,7 @@
     const found = S.el.querySelector('.kwtc-found'), dn = b.dungeon;
     if (found && dn) {
       const f = dn.found, bits = f ? [f.wealth ? `${f.wealth} wealth` : ''].concat((f.items || []).map(i => `${i.qty} × ${i.name || i.item}`)).filter(Boolean) : [];
-      found.textContent = (bits.length ? `Found: ${bits.join(', ')}. ` : '') + (f && f.chest ? `${f.chest.icon} ${f.chest.name}, still shut. ` : '') + ((f && f.gained) || []).map(g => `Gained: ${g} `).join('') + (dn.ended ? (dn.run && dn.run.status === 'cleared' ? 'The dungeon is cleared!' : '') : 'The way on is open.');
+      found.textContent = (bits.length ? `Found: ${bits.join(', ')}. ` : '') + (f && f.chest ? `${f.chest.icon} ${f.chest.name}, still shut. ` : '') + ((f && f.gained) || []).map(g => `Gained: ${g} `).join('') + (dn.road ? `On the road home: ${dn.road.text || ''}${(dn.road.lines || []).length ? ` (${dn.road.lines.join(', ')})` : ''} They walk on.` : dn.ended ? (dn.run && dn.run.status === 'cleared' ? 'The dungeon is cleared!' : '') : 'The way on is open.');
     }
     // A quest's fight: what it paid and what the foes carried, and that the quest goes on.
     const qd = b.quest;
@@ -1384,7 +1444,7 @@
     paint();
   }
   function cancel() {
-    if (S.mode === 'face') { const u = E().current(S.state); if (u && S.view[u.id]) S.view[u.id].face = u.face; }
+    if (S.mode === 'face') { const u = E().current(S.state); if (u && S.view[u.id]) S.view[u.id].face = u.face; S.defend = false; }
     if (S.mode !== 'idle' || S.pick) sfx('cancel');
     S.mode = 'idle'; S.ability = null; S.pick = null; S.info = null; S.faceAim = null; paint();
   }
@@ -1572,9 +1632,9 @@
       + `<div class="kw-box kwtc-end-box" role="group" aria-label="${won ? 'Victory' : 'Defeat'}"><div class="kw-box-title">${won ? '🏆 Victory' : '💀 Defeat'}</div>`
       + `<p class="kwtc-end-sum">${st.round} round${st.round === 1 ? '' : 's'} · ${st.stats.turns} of your turns · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</p>`
       + `<ul class="kwtc-roster">${heroRows(st, won)}</ul>`
-      + `<p class="kwtc-end-note kw-note" role="status">${won ? '' : inDungeon ? 'The dungeon run is over.' : inQuest ? 'The party is driven off, and the quest has failed.' : 'A practice field: nobody is hurt and nothing is lost.'}</p>`
+      + `<p class="kwtc-end-note kw-note" role="status">${won ? '' : inDungeon && S.setup.road ? 'Beaten on the road: the party walks on with what that leaves it.' : inDungeon ? 'The dungeon run is over.' : inQuest ? 'The party is driven off, and the quest has failed.' : 'A practice field: nobody is hurt and nothing is lost.'}</p>`
       // Who is down comes along: a rest stands them up, and so does a heal in the next fight.
-      + (inDungeon && won && left.length < all ? `<p class="kwtc-fallen">${esc(st.units.filter(u => u.side === 'player' && u.down).map(u => u.name).join(' and '))} ${all - left.length === 1 ? 'is' : 'are'} down, and will be carried on. A rest stands them up; so does healing them in the next fight.</p>` : '')
+      + (inDungeon && !S.setup.road && won && left.length < all ? `<p class="kwtc-fallen">${esc(st.units.filter(u => u.side === 'player' && u.down).map(u => u.name).join(' and '))} ${all - left.length === 1 ? 'is' : 'are'} down, and will be carried on. A rest stands them up; so does healing them in the next fight.</p>` : '')
       + (inDungeon || inQuest ? `<p class="kwtc-found" role="status"></p>` : '')
       + `<p class="kwtc-saved kw-note" role="status"></p>`
       // A dungeon's battle is not fought again from here: the only way on is back to the dungeon.
@@ -1582,7 +1642,7 @@
         // A quest's battle is fought once: the way on is back to the town.
         ? `<button type="button" class="kw-btn primary" data-kwt="close">Back to the town</button>`
         : inDungeon
-        ? `<button type="button" class="kw-btn primary" data-kwt="close">${won ? 'Back to the dungeon' : 'See how it ended'}</button>`
+        ? `<button type="button" class="kw-btn primary" data-kwt="close">${S.setup.road ? 'Back to the road' : won ? 'Back to the dungeon' : 'See how it ended'}</button>`
         : `<button type="button" class="kw-btn primary" data-kwt="again">Same battle again</button><button type="button" class="kw-btn" data-kwt="new">A new field</button><button type="button" class="kw-btn quiet" data-kwt="close">Leave</button>`)
       + `</div></div>`;
     box.hidden = false;
@@ -1678,6 +1738,7 @@
   // ── Opening and closing ───────────────────────────────────────────────────
   function begin(setup) {
     const e = E();
+    S.lessonShut = null;
     S.setup = setup; S.view = {}; S.floats = []; S.fx = []; S.cast = null; S.shake = 0; S.rot = 0; G.zoom = 1; G.px = 0; G.py = 0; S.faceAim = null; S.mode = 'idle'; S.ability = null; S.pick = null; S.info = null; S.hover = null; S.busy = false; S.ended = 0; S.round = 1;
     // A battle picked up again is played back to where it was; a new one starts with the creatures yet to move.
     const done = Array.isArray(setup.actions) ? setup.actions : [];
@@ -1714,9 +1775,12 @@
       else if (k === 'zoom-out') zoomBy(1 / 1.35);
       else if (k === 'ability') choose(b.getAttribute('data-key'));
       else if (k === 'school') { const cur = E().current(S.state); if (cur) { S.tab[cur.id] = b.getAttribute('data-school'); sfx('select'); paintPanel(); } }
-      else if (k === 'end') askFacing();
+      else if (k === 'end') { S.defend = false; askFacing(); }
+      else if (k === 'defend') { S.defend = true; sfx('select'); askFacing(); }
+      else if (k === 'menu') { const cur = E().current(S.state); if (cur) { S.menu = { id: cur.id, key: b.getAttribute('data-menu') || '' }; S.ability = null; if (S.mode === 'target') S.mode = 'idle'; sfx('select'); paint(); } }
       else if (k === 'undo') { if (E().undoMove(S.state)) { send({ t: 'undo' }); syncView(); S.pick = null; S.mode = 'idle'; S.faceAim = null; paint(); } }
       else if (k === 'auto') autoFinish();
+      else if (k === 'lesson') { S.lessonShut = !lessonShut(); paintLesson(); }
       else if (k === 'confirm') { sfx('confirm'); commit(); }
       else if (k === 'cancel' || k === 'back') cancel();
       else if (k === 'rot-l') rotate(-1);
@@ -1830,9 +1894,15 @@
     const u = e.current(st);
     // A: the Attack. 1 to 9: the abilities of the open school; 0: the other school.
     if ((ev.key === 'a' || ev.key === 'A') && u && u.side === 'player' && attackOf(u)) { ev.preventDefault(); choose(attackOf(u).key); }
-    if (/^[1-9]$/.test(ev.key) && u && u.side === 'player') { const a = tabOf(u).list[Number(ev.key) - 1]; if (a) { ev.preventDefault(); choose(a.key); } }
-    if (ev.key === '0' && u && u.side === 'player' && tabsOf(u).length > 1) { ev.preventDefault(); const ts = tabsOf(u); S.tab[u.id] = ts[(ts.findIndex(t => t.key === tabOf(u).key) + 1) % ts.length].key; paintPanel(); }
-    if ((ev.key === 'e' || ev.key === 'E') && u && u.side === 'player') { ev.preventDefault(); askFacing(); }
+    // S: the abilities; I: the items; D: defend. With a list open, 1 to 9 are its abilities and 0 the other school.
+    const mine = u && u.side === 'player' && !S.busy && S.mode !== 'face', open = mine ? menuOf(u) : '';
+    const setMenu = key => { S.menu = { id: u.id, key }; S.ability = null; if (S.mode === 'target') S.mode = 'idle'; paint(); };
+    if (mine && (ev.key === 's' || ev.key === 'S') && tabsOf(u).some(t => !t.pack && t.list.length)) { ev.preventDefault(); setMenu(open === 'abilities' ? '' : 'abilities'); }
+    if (mine && (ev.key === 'i' || ev.key === 'I') && tabsOf(u).some(t => t.pack)) { ev.preventDefault(); setMenu(open === 'items' ? '' : 'items'); }
+    if (mine && (ev.key === 'd' || ev.key === 'D') && !st.turn.acted) { ev.preventDefault(); S.defend = true; askFacing(); }
+    if (/^[1-9]$/.test(ev.key) && mine && open) { const lt = listTab(u), a = lt && lt.list[Number(ev.key) - 1]; if (a) { ev.preventDefault(); choose(a.key); } }
+    if (ev.key === '0' && mine && open === 'abilities' && tabsOf(u).filter(t => !t.pack).length > 1) { ev.preventDefault(); const ts = tabsOf(u).filter(t => !t.pack), at = listTab(u); S.tab[u.id] = ts[(ts.findIndex(t => t.key === at.key) + 1) % ts.length].key; paintPanel(); }
+    if ((ev.key === 'e' || ev.key === 'E') && u && u.side === 'player') { ev.preventDefault(); S.defend = false; askFacing(); }
   }
   function close(quiet) {
     if (!S.open && !S.el) return;
@@ -2035,8 +2105,15 @@
     // A quest's battle is stepped away from in the same way: its quest still waits on it, in the Battles list.
     const b = S.battle, inDungeon = !!(S.setup && S.setup.dungeon), inQuest = !!(S.setup && S.setup.quest);
     if (!inDungeon && !inQuest && b && b.id && S.state && !E().over(S.state)) b.queue.then(() => global.apiFetch(`/api/tactics/battles/${b.id}/leave`, { method: 'POST' })).catch(() => {});
-    S.el.classList.add('is-leaving');
     const after = (inDungeon || inQuest) && b ? b.queue : Promise.resolve();
+    // Back to the dungeon: its screen is put up first, over this one, and only then is the battle taken away, so
+    // the land behind never shows between the two (it used to flash by while the run was read again).
+    if (inDungeon && global.KWDungeon && global.KWDungeon.open) {
+      const done = () => { S.leaving = false; close(); };
+      after.then(() => global.KWDungeon.open()).then(done, done);
+      return;
+    }
+    S.el.classList.add('is-leaving');
     global.setTimeout(() => {
       S.leaving = false; close();
       if (inDungeon) after.then(() => { if (global.KWDungeon && global.KWDungeon.open) global.KWDungeon.open(); });

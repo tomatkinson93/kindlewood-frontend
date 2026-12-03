@@ -196,7 +196,7 @@ console.log('8. Facing, zoom, a phone on its side, art and sound');
 {
   const J = read('js/tactics.js'), CSS = read('css/tactics.css'), HTML = read('index.html');
   check('8a. ending a turn asks which way to face: from the End turn button, and by itself once the action is used and there is no step left to take',
-    /else if \(k === 'end'\) askFacing\(\);/.test(J) && /st\.turn\.acted && !canWalk\(st\)\) return askFacing\(\);/.test(J) && /const ev = E\(\)\.endTurn\(S\.state, face\);/.test(J));
+    /else if \(k === 'end'\) \{ S\.defend = false; askFacing\(\); \}/.test(J) && /st\.turn\.acted && !canWalk\(st\)\) return askFacing\(\);/.test(J) && /const ev = E\(\)\.endTurn\(S\.state, face, defend\);/.test(J));
   check('8b. the way shown first is towards the nearest foe; the citizen turns to show the way chosen', /aimFace\(e\.facingFor\(S\.state, u\)\);/.test(J) && /S\.view\[u\.id\]\.face = dir;/.test(J));
   check('8c. four arrows on the board and four buttons below, set out as they point; one tap ends the turn that way', /function drawFaceArrows/.test(J) && /data-kwt="face" data-dir="\$\{d\}"/.test(J) && /if \(S\.mode === 'face'\) \{ const d = faceAt\(q\.x, q\.y\); if \(d\) \{ sfx\('confirm'\); endTurn\(d\); \} return; \}/.test(J)
     && /\.kwtc-faces \{ display: grid; grid-template-areas: "tl tr" "bl br";/.test(CSS));
@@ -257,7 +257,7 @@ console.log('9. The server keeps the battle');
   check('9f. the screen plays each choice at once and sends it in order; the server\'s answer is checked against its own board',
     /const n = b\.n\+\+, mark = action\.t === 'end' \|\| action\.t === 'place' \? null : E\(\)\.checksum\(S\.state\);/.test(J) && /b\.queue = b\.queue\.then\(async \(\) =>/.test(J) && /if \(mark && d\.battle\.count === n \+ 1 && d\.battle\.check !== mark\) return resync\(b, d\.battle\);/.test(J));
   check('9g. every kind of choice is sent: a move, an ability, a move taken back, the end of a turn with its facing',
-    ["send({ t: 'move', x, y });", "send({ t: 'use', key, x, y });", "send({ t: 'undo' });", "send(E().DIRS[face] ? { t: 'end', face } : { t: 'end' });"].every(x => J.includes(x)));
+    ["send({ t: 'move', x, y });", "send({ t: 'use', key, x, y });", "send({ t: 'undo' });", "send({ t: 'end', ...(E().DIRS[face] ? { face } : {}), ...(defend ? { defend: true } : {}) });"].every(x => J.includes(x)));
   check('9h. refused, or out of step, the screen is put back to the battle as the server has it', /if \(!res\.ok \|\| !d\.ok\) return resync\(b, d\.battle\);/.test(J) && /const r = E\(\)\.replay\(S\.setup, battle\.actions\);/.test(J) && /S\.epoch\+\+;/.test(J));
   check('9i. a battle left part-played is picked up where it was', /S\.state = done\.length \? e\.replay\(setup, done\)\.state :/.test(J) && /data-kwt-dev="resume"/.test(J) && /apiFetch\('\/api\/tactics\/battles\/current'\)/.test(J));
   check('9j. the end screen says whether the result reached the server; walking out of an unfinished battle ends it there', /'✓ The result is recorded\.'/.test(J) && /\/leave`, \{ method: 'POST' \}/.test(J));
@@ -405,9 +405,9 @@ console.log('14. After the battle: the word, the party, experience and injuries'
 console.log('15. The class ladder on the screen, and a check on what is live');
 {
   const J = read('js/tactics.js'), CSS = read('css/tactics.css'), D = read('js/dungeons.js');
-  check('15a. the next ability the class will teach sits at the end of the citizen\'s own row, greyed, saying the level that brings it', /\(u\.next && !tab\.off \? \[u\.next\] : \[\]\)\.map\(x => `<div class="kwtc-act is-locked"/.test(J) && /learned at level \$\{x\.at\}/.test(J)
+  check('15a. the next ability the class will teach sits at the end of the citizen\'s own row, greyed, saying the level that brings it', /\(u\.next && menu === 'abilities' && !tab\.off \? \[u\.next\] : \[\]\)\.map\(x => `<div class="kwtc-act is-locked"/.test(J) && /learned at level \$\{x\.at\}/.test(J)
     && /\.kwtc-act\.is-locked \{ opacity: \.45; cursor: default; border-style: dashed; \}/.test(CSS));
-  check('15b. it is no button: it cannot be chosen, and the number keys count the abilities of the open school', !/class="kwtc-act is-locked"[^>]*data-kwt/.test(J) && /const a = tabOf\(u\)\.list\[Number\(ev\.key\) - 1\];/.test(J));
+  check('15b. it is no button: it cannot be chosen, and the number keys count the abilities of the open school', !/class="kwtc-act is-locked"[^>]*data-kwt/.test(J) && /const lt = listTab\(u\), a = lt && lt\.list\[Number\(ev\.key\) - 1\];/.test(J));
   check('15c. tapping anyone shows what they brought, school by school, and greyed the next they will learn', /tabsOf\(look\)\.map\(t =>/.test(J) && /\(look\.next \? `<span class="kwtc-kit-a is-locked">🔒 <b>\$\{esc\(look\.next\.name\)\}<\/b> <i>at level \$\{look\.next\.at\}<\/i><\/span>` : ''\)/.test(J));
   check('15d. on the victory screen a level gained says what it taught, once the bar has reached that level', /for \(const x of \(r\.learned \|\| \[\]\)\.filter\(x => x\.at <= level && !li\.querySelector\(`\.kwtc-learned\[data-key="\$\{x\.key\}"\]`\)\)\)/.test(J)
     && /<span class="kwtc-learned" data-key="\$\{esc\(x\.key\)\}">Learned: /.test(J));
@@ -486,14 +486,22 @@ console.log('17. Foes with art');
   check('17i. a boss stands as a boss: Redtooth is nearly twice a citizen\'s height, the Captain a quarter taller', foes.redtooth.scale * foes.redtooth.tall > 59 * 1.8 && Math.abs(foes.stoat_captain.scale * foes.stoat_captain.tall / 59 - 1.25) < 0.02);
   const PF = read('scripts/pack_foes.py');
   const walkers = keys.filter(k => foes[k].walk);
-  check('17k. each foe that came with a walk has it packed: a sheet with a row of eight frames for each way it goes, feet on the same line', walkers.length === 7 && walkers.every(k => { const wk = foes[k].walk, p = png('assets/sprites/creatures/' + wk.file);
+  check('17k. each foe that came with a walk has it packed: a sheet with a row of eight frames for each way it goes, feet on the same line', walkers.length === 11 && walkers.every(k => { const wk = foes[k].walk, p = png('assets/sprites/creatures/' + wk.file);
     return p && wk.frames === 8 && p.w === wk.w * wk.frames && p.h === wk.h * wk.foot.length && ['se', 'sw', 'ne', 'nw'].every(d => wk.rows[d] < wk.foot.length) && wk.foot.every(f => f.y === wk.h - 2 && f.x > wk.w * 0.25 && f.x < wk.w * 0.75) && man.creatures[k].walk && man.creatures[k].walk.frames === 8; }));
   check('17l. the first exports walk only to the sides, so the walk east serves both ways right and the walk west both ways left; diagonal walks are used as soon as they are exported', walkers.every(k => foes[k].walk.diagonal === false && foes[k].walk.rows.se === foes[k].walk.rows.ne && foes[k].walk.rows.sw === foes[k].walk.rows.nw && foes[k].walk.rows.se !== foes[k].walk.rows.sw)
-    && /src = next\(\(c for c in \(long, side\) if frames_of\(folder, anim, c\)\), None\)/.test(PF) && /for anim, name in \(\('walking', 'walk'\), \('idle', 'idle'\)\):/.test(PF));
+    && /src = next\(\(\(c, False\) for c in \(\(long, side\) if sides else \(long,\)\) if frames_of\(folder, anim, c\)\), None\)/.test(PF) && /for anim, name in \(\('walking', 'walk'\), \('idle', 'idle'\)\):/.test(PF));
   check('17m. moving, a foe is drawn in its walk\'s frames; standing, in its idle\'s if it has one', /const m = still\(\) \? null : v\.walking \? a\.walk : a\.idle;/.test(J) && /n = Math\.floor\(\(t \|\| 0\) \/ \(v\.walking \? WALK_MS : IDLE_MS\) \+ \(v\.seed \|\| 0\) \* m\.frames\) % m\.frames;/.test(J)
     && /sx: n \* m\.w, sy: row \* m\.h/.test(J));
   check('17n. with no idle frames it breathes by itself, from the feet up; nothing moves for someone who asked for less motion', /const breath = art\.moving \|\| v\.walking \|\| still\(\) \? 1 : 1 \+ Math\.sin\(t \/ 560 \+ v\.seed \* 6\.3\) \* 0\.014;/.test(J));
   check('17o. the check on the live site covers the walk sheets', walkers.every(k => C3.includes('assets/sprites/creatures/' + foes[k].walk.file)));
+  const PACK = ['wolf_raider', 'wolf_bowhunter', 'pack_chieftain', 'greyfeather'];
+  check('17p. the Night Pack the owner drew is packed: the Raider, the Bowhunter, the Chieftain and Old Greyfeather, a sheet, a face and a walk each', PACK.every(k => foes[k] && foes[k].walk && man.creatures[k] && man.creatures[k].file && man.creatures[k].face && man.creatures[k].walk));
+  check('17q. they stand as the asset list says: a Raider a third taller than a citizen, the Chieftain two thirds, Greyfeather a boss', sizes.wolf_raider === 1.3 && sizes.wolf_bowhunter === 1.25 && sizes.pack_chieftain === 1.65 && sizes.greyfeather === 1.9
+    && foes.greyfeather.scale * foes.greyfeather.tall > 59 * 1.8);
+  check('17r. standing is never side on: an idle drawn only for the side views is kept in art/ and not packed, so which way a foe faces can be read', PACK.every(k => !foes[k].idle && !man.creatures[k].idle && fs.existsSync(path.join(ROOT, 'art/tactics/foes', k, 'idle', 'east')))
+    && /a = animation\(key, folder, anim, f'\{key\}_\{name\}\.png', sides=\(name == 'walk'\)\)/.test(PF));
+  check('17s. a side walk missing from an export is the other side\'s, mirrored (the Raider came without its walk west)', foes.wolf_raider.walk.mirrored === true && PACK.filter(k => k !== 'wolf_raider').every(k => foes[k].walk.mirrored === false)
+    && !fs.existsSync(path.join(ROOT, 'art/tactics/foes/wolf_raider/walking/west')) && /frames = \[f\.transpose\(Image\.FLIP_LEFT_RIGHT\) for f in frames\]/.test(PF));
   check('17j. a face is one piece: the tip of a blade or a tail that pokes into its square is taken out', /def lone\(im\):/.test(PF) && /face = lone\(s\.crop\(/.test(PF));
 }
 
@@ -567,8 +575,8 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
     S2.tab.c2 = 'second';
     check('18q2. their own tab is open until the player opens the other; a foe\'s abilities are one unnamed list', fn.tabOf({ id: 'c9', school: 'arms', abilities: own }).key === 'own' && fn.tabOf(u2).key === 'second'
       && fn.tabsOf({ id: 'e1', abilities: [{ key: 'bite' }] }).length === 1 && Object.keys(fn.SCHOOLS).join() === 'basics,arms,archery,wild,hearth,field,lore');
-    check('18q3. the action bar shows the tabs only when there are two, and the open school\'s abilities; 0 swaps school', /tabs\.length > 1 \? `<div class="kwtc-schools" role="tablist"/.test(J) && /\+ tab\.list\.map\(\(x, i\) => \{/.test(J)
-      && /data-kwt="school" data-school="\$\{t\.key\}"/.test(J) && /k === 'school'/.test(J) && /if \(ev\.key === '0' && u && u\.side === 'player' && tabsOf\(u\)\.length > 1\)/.test(J) && /\$\{t\.off \? ' <em>¾<\/em>' : ''\}/.test(J));
+    check('18q3. the action bar shows the tabs only when there are two, and the open school\'s abilities; 0 swaps school', /menu === 'abilities' && skills\.length > 1 \? `<div class="kwtc-schools" role="tablist"/.test(J) && /\+ tab\.list\.map\(\(x, i\) => \{/.test(J)
+      && /data-kwt="school" data-school="\$\{t\.key\}"/.test(J) && /k === 'school'/.test(J) && /if \(ev\.key === '0' && mine && open === 'abilities' && tabsOf\(u\)\.filter\(t => !t\.pack\)\.length > 1\)/.test(J) && /\$\{t\.off \? ' <em>¾<\/em>' : ''\}/.test(J));
     check('18q5. the open tab is the one marked (by its key: the tabs are made afresh each time)', /class="kwtc-school\$\{t\.key === tab\.key \? ' is-on' : ''\}"/.test(J) && /aria-selected="\$\{t\.key === tab\.key\}"/.test(J));
     check('18q4. an ability from the second school is marked on its button and in the list shown for a tapped citizen', /\$\{x\.off \? ' is-off' : ''\}" data-kwt="ability"/.test(J) && /second school, three-quarters strength/.test(J)
       && /\.kwtc-act\.is-off \{/.test(CSS) && /\.kwtc-school\.is-on \{/.test(CSS));
@@ -611,7 +619,13 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
     check('18E. a citizen\'s Attack is found apart from their abilities, and is in no tab', fn.attackOf(unit).key === 'g_strike' && fn.tabsOf(unit)[0].list.map(a => a.key).join() === 'g_shield' && fn.tabsOf(unit)[1].list.map(a => a.key).join() === 'h_kindle'
       && fn.attackOf({ abilities: [{ key: 'bite' }] }) === null && fn.attackOf(null) === null);
     check('18F. the action bar has an Attack button on a row of its own, above the schools and whichever is open, with what it is and does', /class="kwtc-act kwtc-attack\$\{a === atk \? ' is-on' : ''\}" data-kwt="ability" data-key="\$\{esc\(atk\.key\)\}"/.test(J)
-      && /<span class="kwtc-act-n">Attack\$\{atk\.star/.test(J) && /\$\{atk\.name\}: \$\{why \|\| effectText\(atk\)\}/.test(J) && /acts\.innerHTML = attackBtn \+ \(tabs\.length > 1 \?/.test(J) && /<div class="kwtc-attack-row">/.test(J) && /\.kwtc-attack-row \{ flex: 1 1 100%;/.test(CSS) && /\.kwtc-act\.kwtc-attack \{/.test(CSS));
+      && /<span class="kwtc-act-n">Attack\$\{atk\.star/.test(J) && /\$\{atk\.name\}: \$\{why \|\| effectText\(atk\)\}/.test(J) && /const cmds = `<div class="kwtc-attack-row kwtc-cmds" role="group" aria-label="What to do this turn">` \+ attackBtn/.test(J) && /acts\.innerHTML = \(!menu \|\| !tab \? cmds : listHead \+/.test(J) && /\.kwtc-attack-row \{ flex: 1 1 100%;/.test(CSS) && /\.kwtc-act\.kwtc-attack \{/.test(CSS));
+    check('18F2. the bar is four commands: Attack, Abilities, Defend and Items; Abilities and Items open a list of their own with a way back', ['data-kwt="menu" data-menu="abilities"', 'data-kwt="defend"', 'data-kwt="menu" data-menu="items"', 'data-kwt="menu" data-menu="">← Back</button>'].every(x => J.includes(x))
+      && /function menuOf\(u\) \{\s+if \(!u\) return '';\s+if \(S\.menu\.id !== u\.id\) S\.menu = \{ id: u\.id, key: '' \};/.test(J) && /\.kwtc-cmds \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/.test(CSS) && /@media \(max-width: 640px\) \{ \.kwtc-cmds \{ grid-template-columns: repeat\(2,/.test(CSS));
+    check('18F3. Defend: says how much block it gives, is closed once the action is used, asks which way to face, and is sent as a defended end of turn', /\+\$\{guard\} block, ends the turn/.test(J) && /data-kwt="defend"\$\{st\.turn\.acted \? ' disabled' : ''\}/.test(J)
+      && /else if \(k === 'defend'\) \{ S\.defend = true; sfx\('select'\); askFacing\(\); \}/.test(J) && /const defend = !!S\.defend && !S\.state\.turn\.acted; S\.defend = false;/.test(J) && /\$\{S\.defend \? '🛡️ Defend facing this way' : 'End turn facing this way'\}/.test(J)
+      && /DEFEND: 0\.08, DEFEND_MIN: 3/.test(read('js/tactics-engine.js')) && /function endTurn\(state, face, defend\) \{/.test(read('js/tactics-engine.js')));
+    check('18F4. S opens the abilities, I the items, D defends; the number keys choose from the list that is open', /\(ev\.key === 's' \|\| ev\.key === 'S'\)/.test(J) && /\(ev\.key === 'i' \|\| ev\.key === 'I'\)/.test(J) && /\(ev\.key === 'd' \|\| ev\.key === 'D'\) && !st\.turn\.acted/.test(J) && /if \(\/\^\[1-9\]\$\/\.test\(ev\.key\) && mine && open\)/.test(J));
     check('18G. A is the Attack\'s key; a tapped citizen\'s list names their Attack first', /if \(\(ev\.key === 'a' \|\| ev\.key === 'A'\) && u && u\.side === 'player' && attackOf\(u\)\) \{ ev\.preventDefault\(\); choose\(attackOf\(u\)\.key\); \}/.test(J)
       && /<span class="kwtc-kit-a is-attack">\$\{ico\(lookAtk\)\} <b>Attack/.test(J));
     const atk = ab('g_strike', 'Strike', 1, { attack: true, dmg: 17 });
@@ -829,7 +843,7 @@ console.log('22. Counter answers only a blow; the turn card and the forecast car
     && /\.kwtc-who \{ position: absolute; left: var\(--kw-s-3\); bottom: var\(--kw-s-3\);/.test(CSS) && /if \(S\.shown !== shown\) \{ S\.shown = shown; who\.classList\.remove\('is-in'\); void who\.offsetWidth; who\.classList\.add\('is-in'\); \}/.test(J) && /@keyframes kwtc-card-in/.test(CSS));
   check('22d. it has a face, the name, the class and level (a foe: its rank), health, and the steps left this turn', /function faceHtml\(u\)/.test(J) && /\$\{faceHtml\(u\)\}<div class="kwtc-card-body">/.test(J) && /' · Lv ' \+ u\.class_level/.test(J) && /RANKS\[u\.rank\] \|\| 'Creature'/.test(J)
     && /class="kwtc-hp-l" aria-hidden="true">HP<\/span>/.test(J) && /👣 \$\{left\} of \$\{e\.moveOf\(u\)\} step/.test(J));
-  check('22e. a citizen\'s face is drawn from the villager sheet, a foe\'s is its picture where it has one, else its emoji', /root\.querySelectorAll\('\.kwtc-hero-face canvas'\)/.test(J) && /art \? `<img src="\$\{esc\(art\)\}" alt="" draggable="false">`/.test(J) && /function paint\(\) \{ paintTop\(\); paintPanel\(\); paintAsk\(\); drawFaces\(\); \}/.test(J));
+  check('22e. a citizen\'s face is drawn from the villager sheet, a foe\'s is its picture where it has one, else its emoji', /root\.querySelectorAll\('\.kwtc-hero-face canvas'\)/.test(J) && /art \? `<img src="\$\{esc\(art\)\}" alt="" draggable="false">`/.test(J) && /function paint\(\) \{ paintTop\(\); paintPanel\(\); paintAsk\(\); paintLesson\(\); drawFaces\(\); \}/.test(J));
   // The forecast.
   check('22f. what an action would do is a card over the lower right: a row for each it would touch, with the number and their health now and after', /\.kwtc-ask \{ position: absolute; right: var\(--kw-s-3\); bottom: var\(--kw-s-3\);/.test(CSS) && /class="kwtc-fore-row is-\$\{t\.side\}/.test(J)
     && /<span class="kwtc-fore-num is-dmg">−\$\{l\.dmg\}<\/span>/.test(J) && /<span class="kwtc-fore-num is-heal">\+\$\{l\.heal\}<\/span>/.test(J) && /\$\{t\.hp\}\$\{after !== t\.hp \? ` → \$\{after\}` : ''\} \/ \$\{max\}/.test(J));
@@ -841,6 +855,37 @@ console.log('22. Counter answers only a blow; the turn card and the forecast car
   check('22k. tapping still works, and the hint says both ways', /Drag one of yours to a blue tile, or tap them and then the tile\./.test(J) && /function placeTap\(x, y\)/.test(J));
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   check('22l. the stylesheet still uses tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*-?\d|!important/.test(bare));
+}
+
+console.log('23. A boss\'s second form, and bosses hard to hold');
+{
+  const J = read('js/tactics.js'), CSS = read('css/tactics.css');
+  // The rules, on the copy of the engine the browser runs.
+  const form = { name: 'Cornered', icon: '🩸', says: 'He stops playing.', set: { riposte: 0.75 } };
+  const boss = (x = {}) => man('x', { agility: 1, maxHp: 100, steady: 2, form, riposte: 0.5, abilities: [strike({ dmg: 1 }), strike({ key: 'whirl', dmg: 1, form: true })], ...x });
+  const hero = (x = {}) => man('a', { agility: 90, maxHp: 900, abilities: [strike({ dmg: 60 }), strike({ key: 'tap', dmg: 1 }), strike({ key: 'stun', dmg: 1, fx: { stun: 1 } }), strike({ key: 'shove', dmg: 1, fx: { push: 1 } }), strike({ key: 'hex', dmg: 1, fx: { weak: 3 } })], ...x });
+  let st = battle([hero()], [boss()]); put(st, 'a', 3, 4, 'n'); const X = put(st, 'x', 3, 3, 's');
+  check('23a. above half health a boss cannot use what it keeps for its second form', E.canUse(st, X, E.ability(X, 'whirl')).why === 'form' && !X.formed);
+  E.use(st, 'hex', 3, 3); E.endTurn(st); while (E.current(st).side !== 'player') E.aiTurn(st); put(st, 'x', 3, 3, 's'); put(st, 'a', 3, 4, 'n');
+  const weak = X.st.weak, ev = E.use(st, 'strike', 3, 3), f = ev.find(e => e.type === 'form');
+  check('23b. the blow that takes it to half brings the form: it is named, what ailed it is gone, its trick is sharper, the kept-back ability is its own', weak > 0 && !!f && f.name === 'Cornered' && X.formed === true && !X.st.weak && X.riposte === 0.75 && E.canUse(st, X, E.ability(X, 'whirl')).ok && E.RULES.FORM === 0.5);
+  st = battle([hero(), hero({ id: 'b', agility: 89 })], [boss({ maxHp: 5000 })]); put(st, 'a', 3, 4, 'n'); put(st, 'b', 2, 3, 'e'); const Y = put(st, 'x', 3, 3, 's');
+  const e1 = E.use(st, 'stun', 3, 3); E.endTurn(st);
+  const fore = E.forecast(st, E.current(st), E.ability(E.current(st), 'stun'), 3, 3)[0], e2 = E.use(st, 'stun', 3, 3);
+  check('23c. hard to hold: a stun takes once; the next is shrugged off, and the forecast says so beforehand', e1.some(e => e.type === 'status' && e.name === 'stun') && Y.firm.stun === 2 && fore.holds.includes('stun') && e2.some(e => e.type === 'hold' && e.what === 'stun') && Y.st.stun === 1 && E.RULES.STEADY === 2);
+  st = battle([hero(), hero({ id: 'b', agility: 89 })], [boss({ maxHp: 5000 })]); put(st, 'a', 3, 4, 'n'); put(st, 'b', 3, 5, 'n'); const Z = put(st, 'x', 3, 3, 's');
+  const s1 = E.use(st, 'shove', 3, 3); E.endTurn(st); const movedTo = Z.y; put(st, 'x', 3, 3, 's'); put(st, 'a', 2, 4); put(st, 'b', 3, 4, 'n');
+  const s2 = E.use(st, 'shove', 3, 3);
+  check('23d. and a shove: it moves the first time, and stands firm the next', s1.some(e => e.type === 'push') && movedTo === 2 && s2.some(e => e.type === 'hold' && e.what === 'push') && Z.y === 3);
+  // The screen.
+  check('23e. the change is played: the banner names it, the board shakes, the line says what it does', /else if \(ev\.type === 'form'\) \{/.test(J) && /banner\(`\$\{ev\.icon \|\| ''\} \$\{name\(ev\.id\)\.split\(','\)\[0\]\}: \$\{ev\.name\}`\);/.test(J) && /say\(`\$\{name\(ev\.id\)\} changes\. \$\{ev\.says\}`\);/.test(J) && /S\.shake = now\(\) \+ 420;/.test(J));
+  check('23f. a stun or a shove that does not take says so over the boss', /else if \(ev\.type === 'hold'\) \{ float\(v, ev\.what === 'stun' \? 'Shrugs it off' : 'Stands firm'/.test(J));
+  check('23g. the forecast says what a boss would shrug off before the action is spent', /k === 'stun' && holds\.includes\('stun'\) \? '<i>shrugs off the stun<\/i>'/.test(J) && /holds\.includes\('push'\) \? '<i>stands firm: not moved<\/i>'/.test(J));
+  check('23h. looked at, a boss shows its second form and when it comes, what it keeps back for it, and that it is hard to hold', /const formSays = u => \(u\.formed \? `Its second form, now: \$\{u\.form\.says\}` : `Its second form, \$\{formWhen\(u\)\}: \$\{u\.form\.says\}`\);/.test(J)
+    && /a\.form && !look\.formed \? ' · kept for its second form' : ''/.test(J) && /⚓ <b>Hard to hold<\/b> <i>\$\{esc\(HOLD_SAYS\)\}/.test(J) && /u\.form && u\.form\.on === 'rise' \? 'as it rises' : 'at half health'/.test(J));
+  check('23i. its card has a mark at half on the health bar until it has changed, and says when it is standing firm', /u\.form && !u\.formed && u\.form\.on !== 'rise' \? '<u class="kwtc-bar-form" aria-hidden="true"><\/u>' : ''/.test(J) && /\.kwtc-bar-form \{[^}]*left: 50%;/.test(CSS)
+    && /firmNow\(u\) \? 'Standing firm' : 'Hard to hold'/.test(J));
+  check('23j. before the first turn, the placing screen tells of the second form beside the trick', /<b>Second form, \$\{formWhen\(bossOf\(\)\)\}: \$\{esc\(bossOf\(\)\.form\.name\)\}<\/b>/.test(J));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

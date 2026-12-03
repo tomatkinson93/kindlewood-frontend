@@ -53,8 +53,11 @@
   --kw-on-bad:    #fff3ec;   /* text on a danger button */
 
   /* ── Type (§4.2): two families, five sizes ── */
-  --kw-font-title: 'Playfair Display', Georgia, serif;
-  --kw-font-body:  'Crimson Pro', Georgia, serif;
+  /* After the text faces: the device's own emoji, then Noto Color Emoji (a web font, fetched only for the
+     emoji a device lacks: newer ones drew as empty boxes on older machines). */
+  --kw-font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  --kw-font-title: 'Playfair Display', Georgia, serif, var(--kw-font-emoji);
+  --kw-font-body:  'Crimson Pro', Georgia, serif, var(--kw-font-emoji);
   --kw-fs-1: 12px;
   --kw-fs-2: 13.5px;
   --kw-fs-3: 15px;

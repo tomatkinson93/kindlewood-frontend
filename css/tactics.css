@@ -165,6 +165,9 @@
 .kwtc-bar { position: relative; height: 16px; margin: var(--kw-s-1) 0; border-radius: var(--kw-s-1); background: var(--kw-ink); overflow: hidden; }
 .kwtc-bar i { position: absolute; inset: 0 auto 0 0; background: var(--kw-good); }
 .kwtc-card.is-enemy .kwtc-bar i { background: var(--kw-bad); }
+/* A boss's second form comes at half health: a mark on its bar until it has. */
+.kwtc-bar-form { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--kw-on-bad); opacity: .8; text-decoration: none; }
+.kwtc-passive.kwtc-form.is-on, .kwtc-passive.kwtc-firm.is-on { color: var(--kw-warn); font-weight: 700; }
 .kwtc-bar em { position: relative; display: block; text-align: center; font-style: normal; font-size: var(--kw-fs-1); line-height: 16px; color: var(--kw-on-bad); }
 .kwtc-card-facts { font-size: var(--kw-fs-1); color: var(--kw-muted); }
 .kwtc-ail { margin-left: var(--kw-s-1); padding: 0 var(--kw-s-1); border-radius: var(--kw-s-1); background: var(--kw-wood-2); color: var(--kw-warn); }
@@ -182,6 +185,17 @@
 .kwtc-act.kwtc-attack .kwtc-act-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kwtc-act.kwtc-attack .kwtc-act-t i { font-style: normal; color: var(--kw-muted); }
 .kwtc-kit-a.is-attack { flex: 1 1 100%; }
+/* The bar is four commands: Attack, Abilities, Defend, Items (docs/TACTICS.md §7e). Abilities and Items open a
+   list of their own, under a heading with a way back. */
+.kwtc-cmds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--kw-s-2); }
+.kwtc-cmds .kwtc-act, .kwtc-cmds .kwtc-act.kwtc-attack { max-width: none; min-height: 58px; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "i n" "i t"; }
+.kwtc-cmds .kwtc-act-i { font-size: var(--kw-fs-5); }
+.kwtc-cmds .kwtc-act-n { color: var(--kw-gold); font-weight: 600; }
+.kwtc-cmds .kwtc-act-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kwtc-cmd:disabled { opacity: .5; cursor: default; }
+.kwtc-menu-head { flex: 1 1 100%; display: flex; align-items: center; gap: var(--kw-s-3); }
+.kwtc-menu-head b { font-family: var(--kw-font-title); color: var(--kw-gold); font-size: var(--kw-fs-3); }
+@media (max-width: 640px) { .kwtc-cmds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Schools: a tab for the citizen's own abilities and one for their second school (docs/TACTICS.md §6). */
 .kwtc-schools { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--kw-s-1); }
 .kwtc-school {
@@ -207,6 +221,14 @@
 .kwtc-ground-note { font-style: normal; color: var(--kw-muted); }
 /* A boss's trick: first in the list of what this field does, and on the boss's own list. */
 .kwtc-ground-k.is-trick { flex: 1 1 100%; }
+/* The teaching dungeon: what this fight teaches, first on the placing screen and within reach through the fight. */
+.kwtc-ground-k.is-lesson { flex: 1 1 100%; padding: var(--kw-s-2); border: 1px solid var(--kw-good); border-radius: var(--kw-radius); color: var(--kw-cream); line-height: 1.4; }
+.kwtc-ground-k.is-lesson b { color: var(--kw-good); }
+.kwtc-teach { position: absolute; left: var(--kw-s-3); top: var(--kw-s-3); max-width: min(400px, calc(100% - 240px)); pointer-events: none; }
+.kwtc-lesson { pointer-events: auto; padding: var(--kw-s-2) var(--kw-s-3); border: 1px solid var(--kw-good); border-radius: var(--kw-radius); background: var(--kw-panel); box-shadow: var(--kw-shadow); }
+.kwtc-lesson p { margin: var(--kw-s-1) 0 0; color: var(--kw-cream); font-size: var(--kw-fs-2); line-height: 1.4; }
+.kwtc-lesson-t { padding: 0; border: 0; background: none; color: var(--kw-good); font: inherit; font-weight: bold; cursor: pointer; }
+.kwtc-lesson-t i { color: var(--kw-muted); font-weight: normal; font-size: var(--kw-fs-1); text-decoration: underline; }
 .kwtc-ground-k.is-trick b, .kwtc-kit-a.is-trick b { color: var(--kw-gold); }
 /* Bound to someone in the party: lit while they stand side by side. */
 .kwtc-bond.is-on { color: var(--kw-good); }
