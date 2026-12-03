@@ -785,7 +785,7 @@ console.log('20. The board itself: ground, cover, the season, hiding, and placin
   check('20j. placing: tap one of yours then a tile, or two of yours to change places; the tiles allowed are tinted', /function placeTap\(x, y\)/.test(J) && /if \(!S\.demo && st\.status === 'placing'\) return placeTap\(x, y\);/.test(J) && /for \(const z of e\.zone\(st\)\) add\(z\.x, z\.y, TINT\.move\);/.test(J) && /change places/.test(J));
   check('20k. nothing is sent until Start, which is the battle\'s first choice and carries where everyone stands', /const at = placesOf\(st\), ev = e\.place\(st, \{\}\);/.test(J) && /send\(\{ t: 'place', at \}\);/.test(J) && /data-kwt="place-go"/.test(J) && /data-kwt="place-reset"/.test(J));
   check('20l. a battle that begins with placing waits for it; put back by the server, it waits again', /if \(st\.status === 'placing'\) \{ S\.busy = false; S\.mode = 'idle'; S\.sel = null; paint\(\);/.test(J) && /if \(E\(\)\.over\(S\.state\)\) return finish\(\);/.test(J) && /season: setup\.season, w: setup\.w, h: setup\.h, lair: setup\.lair, place: setup\.place,/.test(J));
-  check('20m. the placing panel lists the party, the season and the ground of this field', /class="kwtc-place"/.test(J) && /data-kwt="place-pick"/.test(J) && /class="kwtc-ground"/.test(J) && /\.kwtc-place-who \{/.test(CSS) && /\.kwtc-ground \{/.test(CSS));
+  check('20m. the placing panel lists the party, the season and the ground of this field', /class="kwtc-place"/.test(J) && /data-kwt="place-pick"/.test(J) && /class="kwtc-notes" role="group" aria-label="About this fight"/.test(J) && /\.kwtc-place-who \{/.test(CSS) && /\.kwtc-notes \{/.test(CSS));
   check('20n. Dev Tools can ask for a season', /sel\('season', o\.seasons/.test(J) && /season: p\.season \|\| undefined/.test(J));
 }
 
@@ -823,7 +823,7 @@ console.log('21. Fields by land, walking in several goes, shots from above, and 
   check('21h. a citizen may walk again after acting: the tiles left are tinted, and tapping one walks there', /if \(S\.mode === 'idle' && e\.movesLeft\(st\) > 0 && !S\.info\)/.test(J) && /const node = e\.reach\(st, u\)\.get\(x \+ ',' \+ y\);/.test(J) && !/st\.turn\.moved \? null : e\.reach/.test(J));
   check('21i. the hint counts the steps left; Undo takes back the last walk while it can be', /Blue tiles: \$\{left\} step\$\{left === 1 \? '' : 's'\} left to walk\./.test(J) && /\$\{e\.canUndo\(st\) \? `<button type="button" class="kw-btn quiet" data-kwt="undo">/.test(J));
   check('21j. a lair is named in the title and has its own floor, props and dark behind it', /const lairOf = \(\) =>/.test(J) && /flag:\s+\{ top:/.test(J) && /earth:\s+\{ top:/.test(J) && /if \(t\.t === 'pillar'\)/.test(J) && /else if \(t\.t === 'root'\)/.test(J) && /SKY\[st\.dark \? 'dark' : st\.map\.lair \? 'lair' : 'open'\]/.test(J));
-  check('21k. the boss\'s trick is said before the fight, on its card, and in its list', /class="kwtc-ground-k is-trick"/.test(J) && /Its trick: \$\{esc\(look\.trick\.says/.test(J) && /tr \? `<span class="kwtc-passive" title="\$\{esc\(tr\.says/.test(J) && /\.kwtc-ground-k\.is-trick b, \.kwtc-kit-a\.is-trick b/.test(CSS));
+  check('21k. the boss\'s trick is said before the fight, on its card, and in its list', /if \(boss\) out\.push\(noteHtml\(boss\.trick\.icon \|\| '👑', boss\.trick\.name, `\$\{boss\.name\}: \$\{boss\.trick\.name\}`, boss\.trick\.says \|\| '', 'is-boss'\)\);/.test(J) && /Its trick: \$\{esc\(look\.trick\.says/.test(J) && /tr \? `<span class="kwtc-passive" title="\$\{esc\(tr\.says/.test(J) && /\.kwtc-ground-k\.is-trick b, \.kwtc-kit-a\.is-trick b/.test(CSS));
   check('21l. a forecast says how much a shot gains from above, and when a trick halves it or the foe will rise', /from above \(\+\$\{l\.above \|\| 15\}%\)/.test(J) && /from below her \(half\)/.test(J) && /on the shell \(half\)/.test(J) && /falls, and rises again/.test(J));
   check('21m. the tricks are shown as they happen: rising, a boulder that stays, a citizen dragged', /ev\.type === 'rise'/.test(J) && /ev\.type === 'rubble'/.test(J) && /if \(ev\.pull\) \{ float\(v, 'Dragged!'/.test(J) && /else if \(k === 'pull'\) bits\.push\('drags them to it'\); else if \(k === 'rubble'\) bits\.push\('leaves a rock'\);/.test(J));
   check('21n. in the dark the hint says why an ability reaches less, and a lantern\'s bearer is marked as a light', /It is dark: \$\{st\.dark\} tiles at most/.test(J) && /🏮 Light<\/span>/.test(J));
@@ -885,7 +885,7 @@ console.log('23. A boss\'s second form, and bosses hard to hold');
     && /a\.form && !look\.formed \? ' · kept for its second form' : ''/.test(J) && /⚓ <b>Hard to hold<\/b> <i>\$\{esc\(HOLD_SAYS\)\}/.test(J) && /u\.form && u\.form\.on === 'rise' \? 'as it rises' : 'at half health'/.test(J));
   check('23i. its card has a mark at half on the health bar until it has changed, and says when it is standing firm', /u\.form && !u\.formed && u\.form\.on !== 'rise' \? '<u class="kwtc-bar-form" aria-hidden="true"><\/u>' : ''/.test(J) && /\.kwtc-bar-form \{[^}]*left: 50%;/.test(CSS)
     && /firmNow\(u\) \? 'Standing firm' : 'Hard to hold'/.test(J));
-  check('23j. before the first turn, the placing screen tells of the second form beside the trick', /<b>Second form, \$\{formWhen\(bossOf\(\)\)\}: \$\{esc\(bossOf\(\)\.form\.name\)\}<\/b>/.test(J));
+  check('23j. before the first turn, the placing screen tells of the second form and of hard to hold beside the trick', /noteHtml\(boss\.form\.icon \|\| '🌓', 'Second form', `Second form, \$\{formWhen\(boss\)\}: \$\{boss\.form\.name\}`, boss\.form\.says \|\| '', 'is-boss'\)/.test(J) && /noteHtml\('⚓', 'Hard to hold', 'Hard to hold', HOLD_SAYS, 'is-boss'\)/.test(J));
 }
 
 console.log('24. Block that lasts, and the defences that are not block');
@@ -926,6 +926,33 @@ console.log('24. Block that lasts, and the defences that are not block');
   check('24i. each says in words what it does, on the ability and in the forecast', /function guardText\(k, n, o\)/.test(J) && /else if \(guardText\(k, a\.fx\[k\], a\)\) bits\.push\(guardText\(k, a\.fx\[k\], a\)\);/.test(J) && /<b>\$\{esc\(l\.coverer\.name\)\} steps in<\/b> and takes it for \$\{esc\(l\.name\)\}/.test(J)
     && /<b>dodged<\/b>: it misses, and nothing it carries sticks/.test(J) && /warded \(−\$\{l\.warded\}%\)/.test(J));
   check('24j. a card says who covers the unit and whose oath it is under; the statuses show their turns', /function coverChip\(u\)/.test(J) && /🤝 Covered by \$\{esc\(by\.name\.split\(' '\)\[0\]\)\}/.test(J) && /ward: \['Warded', '🔰'\], dodge: \['Ready to dodge', '💨'\], share: \['Hurt shared', '🤞'\], regen: \['Mending', '💗'\]/.test(J));
+}
+
+console.log('25. The placing screen: icons that say their piece, not lines of text');
+{
+  const J = read('js/tactics.js'), CSS = read('css/tactics.css');
+  const src = J.slice(J.indexOf('  const noteHtml = '), J.indexOf('  // Hard to hold (the engine\'s rule of that name)'));
+  const esc = x => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const mk = (boss, carried) => new Function('esc', 'bossOf', 'S', 'formWhen', 'HOLD_SAYS', 'KIND', 'COVER_SAYS', src + '; return { noteHtml, notesHtml };')(esc, () => boss, { setup: { carried } }, () => 'at half health', 'A stun or a shove works once.', { tree: ['Tree', '🌳', 'cover'], rock: ['Rock', '🪨', 'cover'], mire: ['Mire', '🟤', 'two steps to walk into'] }, 'cover: whoever stands beside one takes a quarter less from shots that come from its side');
+  const units = [{ name: 'Rook Oakenshade', citizen_id: 1, bond_info: [{ id: 2, name: 'Violet Amberleaf', kind_name: 'Partners' }] }, { name: 'Violet Amberleaf', citizen_id: 2, bond_info: [{ id: 1, name: 'Rook Oakenshade', kind_name: 'Partners' }, { id: 3, name: 'Violet Brightburrow', kind_name: 'Close friend' }] }, { name: 'Violet Brightburrow', citizen_id: 3, bond_info: [{ id: 2, name: 'Violet Amberleaf', kind_name: 'Close friend' }] }];
+  const boss = { name: 'Old <Greyfeather>', trick: { name: 'Night Eyes', icon: '🌙', says: 'His hollow is dark.' }, form: { name: 'Moonless', icon: '🌑', says: 'The dark closes in.' }, steady: 2 };
+  const N = mk(boss, [{ icon: '🥀', name: 'Slighted', says: 'Foes hit a little harder.', kind: 'curse' }, { icon: '🌿', name: 'The Wood\'s Favour', says: 'Endurance +2.', kind: 'blessing' }]);
+  const h = N.notesHtml({ units }, ['tree', 'rock'], ['mire']);
+  const notes = h.match(/<button type="button" class="kwtc-note[^>]*>/g) || [];
+  check('25a. what to know about a fight is a row of icons with a word or two each: bonds, each thing carried, the trick, the second form, hard to hold, cover, the ground, high ground', notes.length === 9 && /class="kwtc-notes" role="group" aria-label="About this fight"/.test(h)
+    && /<span class="kwtc-note-l">Bonds ×2<\/span>/.test(h) && /<span class="kwtc-note-l">Slighted<\/span>/.test(h) && /<span class="kwtc-note-l">Night Eyes<\/span>/.test(h) && /<span class="kwtc-note-l">Second form<\/span>/.test(h) && /<span class="kwtc-note-l">Hard to hold<\/span>/.test(h)
+    && /<span class="kwtc-note-l">Cover<\/span>/.test(h) && /<span class="kwtc-note-l">Mire<\/span>/.test(h) && /<span class="kwtc-note-l">High ground<\/span>/.test(h), String(notes.length));
+  check('25b. each has a bubble that says the rest, and the same words for a screen reader', (h.match(/class="kwtc-note-tip" role="tooltip"/g) || []).length === 9 && /aria-label="Second form, at half health: Moonless: The dark closes in\."/.test(h) && /<b>🌑 Second form, at half health: Moonless<\/b>The dark closes in\./.test(h)
+    && /Old &lt;Greyfeather&gt;: Night Eyes/.test(h) && !/<Greyfeather>/.test(h));
+  check('25c. two of a party with the same first name are told apart in the bonds\' bubble', /Rook and Violet Amberleaf \(partners\), Violet Amberleaf and Violet Brightburrow \(close friend\)\. Side by side, each takes a tenth less from every hit\./.test(h));
+  check('25d. a curse carried into the fight is marked as one; a blessing as carried', /class="kwtc-note is-curse" aria-label="Slighted \(a curse\): Carried into this fight\. Foes hit a little harder\."/.test(h) && /class="kwtc-note is-carried" aria-label="The Wood&#39;s Favour \(a blessing\)|class="kwtc-note is-carried" aria-label="The Wood's Favour \(a blessing\)/.test(h));
+  const plain = mk(null, []).notesHtml({ units: [{ name: 'Ash', citizen_id: 1 }] }, [], []);
+  check('25e. a fight with no boss, no bonds and nothing carried has only the ground\'s notes', (plain.match(/class="kwtc-note/g) || []).filter(x => !/tip/.test(x)).length >= 1 && !/is-boss|is-curse|Bonds/.test(plain) && /High ground/.test(plain));
+  check('25f. a note says its piece in a box over the board (the panel scrolls and would cut a bubble off) while it is hovered over or focused; a tap focuses it', /\.kwtc-note-tip \{ display: none; \}/.test(CSS) && /\.kwtc-tipbox \{ position: absolute; right: var\(--kw-s-3\); bottom: var\(--kw-s-3\);/.test(CSS) && /\.kwtc-tipbox\.is-on \{ visibility: visible; opacity: 1; \}/.test(CSS)
+    && /<div class="kwtc-tipbox" aria-hidden="true"><\/div>/.test(J) && /el\.addEventListener\('mouseover', ev => \{ const n = !fromTouch\(ev\) && ev\.target\.closest && ev\.target\.closest\('\.kwtc-note'\); if \(n\) tipFor\(n\); \}\);/.test(J) && /el\.addEventListener\('click', ev => \{ const n = ev\.target\.closest && ev\.target\.closest\('\.kwtc-note'\); tipFor\(n \|\| null\);/.test(J) && /el\.addEventListener\('focusin'/.test(J) && /el\.addEventListener\('focusout'/.test(J));
+  check('25g. the placing panel uses them in place of the lines, and keeps the teaching dungeon\'s lesson in words', /\+ lessonHtml\(\) \+ notesHtml\(st, cover, kinds\)/.test(J) && !/<b>Carried into this fight<\/b>/.test(J));
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  check('25h. the stylesheet still uses tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*-?\d|!important/.test(bare));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

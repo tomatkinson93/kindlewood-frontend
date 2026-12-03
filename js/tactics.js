@@ -96,6 +96,25 @@
   // The teaching dungeon (the server's lib/dungeon_quests.js LESSON): what this fight teaches, in a few lines.
   const lessonOf = () => (S.setup && S.setup.lesson && S.setup.lesson.title ? S.setup.lesson : null);
   const lessonHtml = () => { const l = lessonOf(); return l ? `<span class="kwtc-ground-k is-lesson">📖 <b>${esc(l.title)}</b> ${esc(l.text)}</span>` : ''; };
+  // One note of the placing screen: an icon and a word or two; its bubble says the rest. cls: 'is-curse', 'is-boss' …
+  const noteHtml = (icon, label, title, text, cls) => `<button type="button" class="kwtc-note${cls ? ' ' + cls : ''}" aria-label="${esc(title)}: ${esc(text)}"><span class="kwtc-note-i" aria-hidden="true">${esc(icon)}</span><span class="kwtc-note-l">${esc(label)}</span>`
+    + `<span class="kwtc-note-tip" role="tooltip"><b>${esc(icon)} ${esc(title)}</b>${esc(text)}</span></button>`;
+  // The notes of a fight: bonds, what the run carries, the boss's trick, its second form and that it is hard to hold,
+  // and the ground of this field. cover, kinds: the cover and the other kinds of ground the field has.
+  function notesHtml(st, cover, kinds) {
+    const out = [], boss = bossOf(), names = st.units.map(o => o.name.split(' ')[0]), short = o => (names.filter(n => n === o.split(' ')[0]).length > 1 ? o : o.split(' ')[0]);
+    const seen = new Set(), pairs = [];
+    for (const o of st.units) for (const b of o.bond_info || []) { const key = [o.citizen_id, b.id].sort().join(':'); if (!seen.has(key)) { seen.add(key); pairs.push(`${short(o.name)} and ${short(b.name)} (${b.kind_name.toLowerCase()})`); } }
+    if (pairs.length) out.push(noteHtml('🤝', `Bonds ×${pairs.length}`, 'Bonds', `${pairs.join(', ')}. Side by side, each takes a tenth less from every hit.`, 'is-bond'));
+    for (const c of S.setup.carried || []) out.push(noteHtml(c.icon || '🎒', c.name, `${c.name}${c.kind === 'curse' ? ' (a curse)' : c.kind === 'blessing' ? ' (a blessing)' : ''}`, `Carried into this fight. ${c.says || ''}`, c.kind === 'curse' ? 'is-curse' : 'is-carried'));
+    if (boss) out.push(noteHtml(boss.trick.icon || '👑', boss.trick.name, `${boss.name}: ${boss.trick.name}`, boss.trick.says || '', 'is-boss'));
+    if (boss && boss.form) out.push(noteHtml(boss.form.icon || '🌓', 'Second form', `Second form, ${formWhen(boss)}: ${boss.form.name}`, boss.form.says || '', 'is-boss'));
+    if (boss && boss.steady) out.push(noteHtml('⚓', 'Hard to hold', 'Hard to hold', HOLD_SAYS, 'is-boss'));
+    if (cover.length) out.push(noteHtml(KIND[cover[0]][1], 'Cover', cover.map(k => KIND[k][0]).join(', '), COVER_SAYS.replace(/^cover: /, '').replace(/^./, m => m.toUpperCase()) + '.'));
+    for (const k of kinds) out.push(noteHtml(KIND[k][1], KIND[k][0], KIND[k][0], KIND[k][2].replace(/^./, m => m.toUpperCase()) + '.'));
+    out.push(noteHtml('⛰', 'High ground', 'High ground', 'A blow from above does 15% more; a shot 15% more for each level, and it reaches further.'));
+    return `<div class="kwtc-notes" role="group" aria-label="About this fight">${out.join('')}</div>`;
+  }
   // Hard to hold (the engine's rule of that name): what it is, and how things stand with this one right now.
   const HOLD_SAYS = 'A stun or a shove works once, then not again until it has begun two turns of its own. Stuns do not add up on it.';
   const firmNow = u => { const f = (u && u.firm) || {}, n = k => (f[k] || 0) > 0, stunned = ((u && u.st && u.st.stun) || 0) > 0;
@@ -1032,7 +1051,7 @@
       + `<div class="kwtc-order" aria-label="Who acts next"></div>`
       + `<button type="button" class="kw-btn quiet kwtc-x" data-kwt="close" aria-label="Leave the battle">✕</button></header>`
       + `<div class="kwtc-board"><canvas class="kwtc-canvas" tabindex="0" aria-label="The battlefield. Arrow keys move the cursor, Enter chooses, Escape cancels."></canvas>`
-      + `<div class="kwtc-banner" aria-hidden="true"></div><div class="kwtc-who" aria-live="polite"></div><div class="kwtc-ask"></div><div class="kwtc-teach"></div>`
+      + `<div class="kwtc-banner" aria-hidden="true"></div><div class="kwtc-who" aria-live="polite"></div><div class="kwtc-ask"></div><div class="kwtc-teach"></div><div class="kwtc-tipbox" aria-hidden="true"></div>`
       + `<div class="kwtc-turnview"><button type="button" class="kw-btn" data-kwt="zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button><button type="button" class="kw-btn" data-kwt="zoom-in" aria-label="Zoom in" title="Zoom in (+)">＋</button>`
       + `<button type="button" class="kw-btn" data-kwt="rot-l" aria-label="Turn the view left" title="Turn the view (Q)">⟲</button><button type="button" class="kw-btn" data-kwt="rot-r" aria-label="Turn the view right" title="Turn the view (R)">⟳</button></div>`
       + `<div class="kwtc-end" hidden></div></div>`
@@ -1204,10 +1223,9 @@
       const cover = Object.keys(e.COVER).filter(has), coverLine = cover.length ? `<span class="kwtc-ground-k">${cover.map(k => `${KIND[k][1]} <b>${esc(KIND[k][0])}</b>`).join(', ')} ${esc(COVER_SAYS)}</span>` : '';
       acts.innerHTML = `<div class="kwtc-place" role="group" aria-label="Your party">` + st.units.filter(o => o.side === 'player').map(o =>
           `<button type="button" class="kwtc-place-who${sel === o ? ' is-on' : ''}" data-kwt="place-pick" data-id="${esc(o.id)}" aria-pressed="${sel === o}"><span class="kwtc-dot" style="--kwtc-class:${CLASS_COLOUR[o.cls] || CLASS_COLOUR.villager}"></span>${esc(o.name)}${o.down ? ' <i>(down)</i>' : ''}</button>`).join('') + `</div>`
-        + `<div class="kwtc-ground">` + lessonHtml() + (() => { const seen = new Set(), pairs = []; for (const o of st.units) for (const b of o.bond_info || []) { const key = [o.citizen_id, b.id].sort().join(':'); if (!seen.has(key)) { seen.add(key); pairs.push(`${esc(o.name.split(' ')[0])} and ${esc(b.name.split(' ')[0])} (${esc(b.kind_name.toLowerCase())})`); } }
-          return pairs.length ? `<span class="kwtc-ground-k is-trick">🤝 <b>Bonds</b> ${pairs.join(', ')}: side by side, each takes a tenth less from every hit</span>` : ''; })() + ((S.setup.carried || []).length ? `<span class="kwtc-ground-k is-trick">🎒 <b>Carried into this fight</b> ${S.setup.carried.map(c => `<span title="${esc(c.says)}">${esc(c.icon)} ${esc(c.name)}</span>`).join(', ')}</span>` : '') + (bossOf() ? `<span class="kwtc-ground-k is-trick">${esc(bossOf().trick.icon || '')} <b>${esc(bossOf().name)}: ${esc(bossOf().trick.name)}</b> ${esc(bossOf().trick.says)}</span>` : '')
-          + (bossOf() && bossOf().form ? `<span class="kwtc-ground-k is-trick">${esc(bossOf().form.icon || '')} <b>Second form, ${formWhen(bossOf())}: ${esc(bossOf().form.name)}</b> ${esc(bossOf().form.says)} ⚓ ${esc(HOLD_SAYS)}</span>` : '') + coverLine + kinds.map(k => `<span class="kwtc-ground-k">${KIND[k][1]} <b>${esc(KIND[k][0])}</b> ${esc(KIND[k][2])}</span>`).join('')
-        + `<span class="kwtc-ground-k">⛰ <b>High ground</b> a blow from above does 15% more; a shot 15% more for each level, and it reaches further</span></div>`
+        // What to know about this fight, as a row of icons: each says its piece when hovered over, tabbed to or tapped
+        // (the owner, 2026-12-03: the lines of text here were overwhelming). The teaching dungeon's lesson stays in words.
+        + lessonHtml() + notesHtml(st, cover, kinds)
         + `<div class="kwtc-turn"><button type="button" class="kw-btn quiet" data-kwt="place-reset"${S.busy ? ' disabled' : ''}>↶ As suggested</button><button type="button" class="kw-btn primary" data-kwt="place-go"${S.busy ? ' disabled' : ''}>⚔ Start the battle</button></div>`;
       hint.innerHTML = sel ? `<div><b>${esc(sel.name)}</b>: tap a blue tile to stand there, or another of your party to change places with them.</div>`
         : `<div><b>Place your party.</b> Drag one of yours to a blue tile, or tap them and then the tile. The foes stand where they will start: tap one to see what it can do.</div>`;
@@ -1813,6 +1831,19 @@
     if (S.demo) { el.classList.add('is-demo'); el.removeAttribute('aria-modal'); el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'A battle on the board, playing by itself'); }
     (o.mount || doc.body).appendChild(el);
     S.el = el; S.canvas = el.querySelector('canvas'); S.ctx = S.canvas.getContext('2d'); S.open = true;
+    // A note of the placing screen says its piece in a box over the board (the panel scrolls, and would cut a bubble
+    // of its own off): shown while the note is hovered over or focused; a tap focuses it, and a tap elsewhere ends it.
+    const tipFor = (note) => { const box = el.querySelector('.kwtc-tipbox'), tip = note && note.querySelector('.kwtc-note-tip'); if (box) { box.innerHTML = tip ? tip.innerHTML : ''; box.classList.toggle('is-on', !!tip); } };
+    // (A touch makes mouse events of its own afterwards, and they can land on another note: those are not listened to.)
+    let touched = 0;
+    el.addEventListener('touchstart', () => { touched = Date.now(); }, { passive: true, capture: true });
+    const fromTouch = ev => !!(ev.sourceCapabilities && ev.sourceCapabilities.firesTouchEvents) || Date.now() - touched < 1200;
+    el.addEventListener('mouseover', ev => { const n = !fromTouch(ev) && ev.target.closest && ev.target.closest('.kwtc-note'); if (n) tipFor(n); });
+    el.addEventListener('mouseout', ev => { const n = !fromTouch(ev) && ev.target.closest && ev.target.closest('.kwtc-note'); if (n && !(ev.relatedTarget && n.contains(ev.relatedTarget))) tipFor(doc.activeElement && doc.activeElement.classList && doc.activeElement.classList.contains('kwtc-note') ? doc.activeElement : null); });
+    el.addEventListener('focusin', ev => { const n = ev.target.closest && ev.target.closest('.kwtc-note'); if (n) tipFor(n); });
+    el.addEventListener('focusout', ev => { if (ev.target.closest && ev.target.closest('.kwtc-note')) tipFor(null); });
+    // A tap on a note shows it (a tap on anything else of the screen puts it away).
+    el.addEventListener('click', ev => { const n = ev.target.closest && ev.target.closest('.kwtc-note'); tipFor(n || null); if (n && n.focus) n.focus(); }, true);
     el.addEventListener('click', ev => {
       const b = ev.target.closest('[data-kwt]');
       if (!b || b.disabled) return;

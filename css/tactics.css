@@ -221,6 +221,21 @@
 .kwtc-place-who i { font-style: normal; color: var(--kw-muted); }
 .kwtc-place-who.is-on { border-color: var(--kw-gold); color: var(--kw-gold); }
 .kwtc-place-who:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+/* The placing screen's notes: a row of icons, each with a bubble that says its piece when hovered over, focused or tapped. */
+.kwtc-notes { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--kw-s-1); }
+.kwtc-note { display: inline-flex; align-items: center; gap: var(--kw-s-1); min-height: 30px; padding: 2px var(--kw-s-2); border: 1px solid var(--kw-line); border-radius: var(--kw-radius); background: var(--kw-hover); color: var(--kw-cream); font: inherit; font-size: var(--kw-fs-1); cursor: help; }
+.kwtc-note-i { font-size: var(--kw-fs-3); line-height: 1; font-family: var(--kw-font-emoji); }
+.kwtc-note.is-boss { border-color: var(--kw-gold-dim); color: var(--kw-gold); }
+.kwtc-note.is-curse { border-color: var(--kw-bad); color: var(--kw-bad); }
+.kwtc-note.is-carried { border-color: var(--kw-good); }
+.kwtc-note:hover, .kwtc-note:focus { border-color: var(--kw-gold); outline: none; }
+.kwtc-note:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+/* The bubble's words are kept in the note (for a screen reader, with its label) and shown in a box over the board. */
+.kwtc-note-tip { display: none; }
+.kwtc-tipbox { position: absolute; right: var(--kw-s-3); bottom: var(--kw-s-3); max-width: min(440px, calc(54% - var(--kw-s-3))); padding: var(--kw-s-2) var(--kw-s-3); border: 1px solid var(--kw-gold-dim); border-radius: var(--kw-radius); background: var(--kw-panel); box-shadow: var(--kw-shadow);
+  color: var(--kw-cream); font-size: var(--kw-fs-2); line-height: 1.4; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .12s; }
+.kwtc-tipbox.is-on { visibility: visible; opacity: 1; }
+.kwtc-tipbox b { display: block; margin-bottom: 2px; color: var(--kw-gold); }
 .kwtc-ground { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--kw-s-1) var(--kw-s-3); font-size: var(--kw-fs-1); color: var(--kw-muted); }
 .kwtc-ground-k b { color: var(--kw-cream); }
 .kwtc-ground-note { font-style: normal; color: var(--kw-muted); }
