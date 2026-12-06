@@ -269,7 +269,7 @@ console.log('9. The server keeps the battle');
 console.log('10. A steady screen, and things that fly');
 {
   const J = read('js/tactics.js'), CSS = read('css/tactics.css');
-  check('10a. the panel is one fixed height, so the board above it never moves', /\.kwtc-panel \{ height: 196px; align-content: start; overflow-y: auto; \}/.test(CSS) && /\.kwtc-panel \{ height: 316px; \}/.test(CSS));
+  check('10a. the panel is one fixed height while a battle is fought (a taller one while the party is placed), so the board above it does not move from turn to turn', /\.kwtc-panel \{ height: 140px; align-content: start; overflow-y: auto; \}/.test(CSS) && /\.kwtc\.is-placing \.kwtc-panel \{ height: 196px; \}/.test(CSS) && /\.kwtc-panel \{ height: 236px; \}/.test(CSS) && /S\.el\.classList\.toggle\('is-placing', placing\);/.test(J));
   check('10b. what an action would do, and its Confirm, float over the board; the hint below is one steady line with no buttons', /function paintAsk\(\)/.test(J) && /\.kwtc-ask \{ position: absolute;/.test(CSS)
     && !/hint\.innerHTML = [^;]*data-kwt="confirm"/.test(J));
   check('10c. moving the pointer redraws only that floating box, and only when it changes', /if \(\(t && t\.x\) !== \(was && was\.x\) \|\| \(t && t\.y\) !== \(was && was\.y\)\) paintAsk\(\);/.test(J) && /if \(box\._html === html\) return;/.test(J));
@@ -314,7 +314,7 @@ console.log('12. The foes of the board, and art that can be dropped in');
   check('12c. what flies has a painter, and so has what it lands as', (flies.match(/[a-z_]+(?=:)/g) || []).every(k => new RegExp(`\\b${k}\\(c, f, p, k`).test(paints))
     && [...new Set((lands.match(/'[a-z_]+'/g) || []).map(x => x.slice(1, -1)))].every(k => new RegExp(`\\b${k}\\(c, f, p, k`).test(paints)));
   check('12d. the sound follows the look: a stone or a dart sounds as an arrow, a spell as magic, a blade as a blade', /const SOUND_OF = \{ arrow: 'arrow', stone: 'arrow', dart: 'arrow',/.test(J) && /return SOUND_OF\[look\] \|\| \(u\.side === 'enemy' \? 'bite' : 'melee'\);/.test(J));
-  check('12e. an ability shows its own picture when assets/tactics/icons has one (a foe\'s: the one for its look), else its emoji', /const file = ASSETS\.icons && \(ASSETS\.icons\[a\.key\] \|\| \(a\.look && ASSETS\.icons\['look_' \+ a\.look\]\)\);/.test(J) && /<span class="kwtc-act-i" aria-hidden="true">\$\{ico\(x\)\}<\/span>/.test(J)
+  check('12e. an ability shows its own picture when assets/tactics/icons has one (a foe\'s: the one for its look), else its emoji', /const file = ASSETS\.icons && \(ASSETS\.icons\[a\.key\] \|\| \(a\.look && ASSETS\.icons\['look_' \+ a\.look\]\)\);/.test(J) && /<span class="kwtc-slot-i" aria-hidden="true">\$\{ico\(x\)\}<\/span>/.test(J)
     && /\.kwtc-ic \{ width: 1\.35em; height: 1\.35em;/.test(CSS) && /list\('assets\/tactics\/icons', \/\^\[a-z0-9_\]\+\\\.png\$\/\)/.test(P));
   check('12f. Dev Tools can ask for one band\'s showcase fight', /sel\('band', o\.bands \|\|/.test(J) && /band: p\.band \|\| undefined/.test(J));
   let manifest = null; try { manifest = JSON.parse(read('assets/tactics/manifest.json')); } catch (e) { /* none */ }
@@ -405,9 +405,9 @@ console.log('14. After the battle: the word, the party, experience and injuries'
 console.log('15. The class ladder on the screen, and a check on what is live');
 {
   const J = read('js/tactics.js'), CSS = read('css/tactics.css'), D = read('js/dungeons.js');
-  check('15a. the next ability the class will teach sits at the end of the citizen\'s own row, greyed, saying the level that brings it', /\(u\.next && menu === 'abilities' && !tab\.off \? \[u\.next\] : \[\]\)\.map\(x => `<div class="kwtc-act is-locked"/.test(J) && /learned at level \$\{x\.at\}/.test(J)
-    && /\.kwtc-act\.is-locked \{ opacity: \.45; cursor: default; border-style: dashed; \}/.test(CSS));
-  check('15b. it is no button: it cannot be chosen, and the number keys count the abilities of the open school', !/class="kwtc-act is-locked"[^>]*data-kwt/.test(J) && /const lt = listTab\(u\), a = lt && lt\.list\[Number\(ev\.key\) - 1\];/.test(J));
+  check('15a. the next ability the class will teach sits at the end of the citizen\'s own row, greyed, saying the level that brings it', /\(u\.next && tab && !tab\.off \? `<div class="kwtc-slot is-locked"/.test(J) && /learned at \$\{esc\(u\.label \|\| 'class'\)\} level \$\{u\.next\.at\}/.test(J)
+    && /\.kwtc-slot\.is-locked \{ opacity: \.5; cursor: default; border-style: dashed; \}/.test(CSS));
+  check('15b. it is no button: it cannot be chosen, and the number keys count the abilities of the open school', !/class="kwtc-slot is-locked"[^>]*data-kwt/.test(J) && /const lt = listTab\(u\), a = lt && lt\.list\[Number\(ev\.key\) - 1\];/.test(J));
   check('15c. tapping anyone shows what they brought, school by school, and greyed the next they will learn', /tabsOf\(look\)\.map\(t =>/.test(J) && /\(look\.next \? `<span class="kwtc-kit-a is-locked">🔒 <b>\$\{esc\(look\.next\.name\)\}<\/b> <i>at level \$\{look\.next\.at\}<\/i><\/span>` : ''\)/.test(J));
   check('15d. on the victory screen a level gained says what it taught, once the bar has reached that level', /for \(const x of \(r\.learned \|\| \[\]\)\.filter\(x => x\.at <= level && !li\.querySelector\(`\.kwtc-learned\[data-key="\$\{x\.key\}"\]`\)\)\)/.test(J)
     && /<span class="kwtc-learned" data-key="\$\{esc\(x\.key\)\}">Learned: /.test(J));
@@ -575,11 +575,11 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
     S2.tab.c2 = 'second';
     check('18q2. their own tab is open until the player opens the other; a foe\'s abilities are one unnamed list', fn.tabOf({ id: 'c9', school: 'arms', abilities: own }).key === 'own' && fn.tabOf(u2).key === 'second'
       && fn.tabsOf({ id: 'e1', abilities: [{ key: 'bite' }] }).length === 1 && Object.keys(fn.SCHOOLS).join() === 'basics,arms,archery,wild,hearth,field,lore');
-    check('18q3. the action bar shows the tabs only when there are two, and the open school\'s abilities; 0 swaps school', /menu === 'abilities' && skills\.length > 1 \? `<div class="kwtc-schools" role="tablist"/.test(J) && /\+ tab\.list\.map\(\(x, i\) => \{/.test(J)
-      && /data-kwt="school" data-school="\$\{t\.key\}"/.test(J) && /k === 'school'/.test(J) && /if \(ev\.key === '0' && mine && open === 'abilities' && tabsOf\(u\)\.filter\(t => !t\.pack\)\.length > 1\)/.test(J) && /\$\{t\.off \? ' <em>¾<\/em>' : ''\}/.test(J));
-    check('18q5. the open tab is the one marked (by its key: the tabs are made afresh each time)', /class="kwtc-school\$\{t\.key === tab\.key \? ' is-on' : ''\}"/.test(J) && /aria-selected="\$\{t\.key === tab\.key\}"/.test(J));
-    check('18q4. an ability from the second school is marked on its button and in the list shown for a tapped citizen', /\$\{x\.off \? ' is-off' : ''\}" data-kwt="ability"/.test(J) && /second school, three-quarters strength/.test(J)
-      && /\.kwtc-act\.is-off \{/.test(CSS) && /\.kwtc-school\.is-on \{/.test(CSS));
+    check('18q3. the action bar shows the tabs only when there are two, and the open school\'s abilities; 0 swaps school', /const tabsRow = skills\.length > 1 \? `<div class="kwtc-schools" role="tablist"/.test(J) && /tab\.list\.map\(\(x, i\) => slot\(x, i < 9 \? i \+ 1 : '', schoolName\(tab\)\)\)/.test(J)
+      && /data-kwt="school" data-school="\$\{t\.key\}"/.test(J) && /k === 'school'/.test(J) && /if \(ev\.key === '0' && mine && !open && tabsOf\(u\)\.filter\(t => !t\.pack\)\.length > 1\)/.test(J) && /\$\{t\.off \? ' <em>¾<\/em>' : ''\}/.test(J));
+    check('18q5. the open tab is the one marked (by its key: the tabs are made afresh each time)', /class="kwtc-school\$\{tab && t\.key === tab\.key \? ' is-on' : ''\}"/.test(J) && /aria-selected="\$\{!!tab && t\.key === tab\.key\}"/.test(J));
+    check('18q4. an ability from the second school is marked on its slot and in the list shown for a tapped citizen', /\$\{x\.off \? ' is-off' : ''\}\$\{!can\.ok \? ' is-spent' : none \? ' is-idle' : ''\}" data-kwt="ability"/.test(J) && /second school, three-quarters strength/.test(J)
+      && /\.kwtc-slot\.is-off \{/.test(CSS) && /\.kwtc-school\.is-on \{/.test(CSS));
   }
   // Mastery (stage B): an ability used enough in battle is ✦ for that citizen.
   {
@@ -587,7 +587,7 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
     const mh = K._pageHtml(mPage);
     check('18u. the Abilities tab shows how near each ability is to mastery, and a ✦ on one that is mastered', /Strike <span class="kwab-star"[^>]*>✦<\/span>/.test(mh) && /✦ Mastered: 20% stronger/.test(mh) && /10 of 25 uses to ✦/.test(mh) && /style="width:40%"/.test(mh) && /twice a battle/.test(mh) && !/0 times a battle|25 times a battle|10 times a battle/.test(mh)
       && !/kwab-mastery/.test(K._pageHtml(guard())) && !/uses to ✦/.test(K._pageHtml(guard({ mastery: { uses: 25, edge: 1.2 } })).split('Still to learn')[1].split('Second school')[0]));
-    check('18v. in battle a mastered ability wears a ✦ on its button and in a tapped citizen\'s list', /\$\{x\.star \? ' <b class="kwtc-star" title="Mastered: a fifth stronger">✦<\/b>' : ''\}/.test(J) && /\$\{a\.star \? ' ✦' : ''\}/.test(J) && /\.kwtc-star \{/.test(CSS));
+    check('18v. in battle a mastered ability wears a ✦ on its slot and in a tapped citizen\'s list', /\$\{x\.star \? '<b class="kwtc-star" title="Mastered: a fifth stronger">✦<\/b>' : ''\}/.test(J) && /\$\{a\.star \? ' ✦' : ''\}/.test(J) && /\.kwtc-star \{/.test(CSS));
     check('18w. the end screen says what was mastered with this battle, under the citizen, won or lost', /if \(!A\.mastered && b\.mastered && b\.mastered\.length && \(!won \|\| A\.xp\)\)/.test(J) && /Mastered: \$\{esc\(m\.icon \|\| ''\)\} <b>\$\{esc\(m\.name\)\} ✦<\/b> <i>a fifth stronger from now on<\/i>/.test(J)
       && /b\.mastered = d\.mastered && d\.mastered\.length \? d\.mastered : kept\.mastered;/.test(J));
     check('18x. Help says what mastery is', /used about 25 times in battle is <b>mastered<\/b> \(✦\): a fifth stronger/.test(read('js/help.js')));
@@ -618,14 +618,15 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
     const unit = { id: 'c1', school: 'arms', second: { school: 'hearth' }, abilities: [{ key: 'g_strike', school: 'arms', attack: true }, { key: 'g_shield', school: 'arms' }, { key: 'h_kindle', school: 'hearth', off: true }] };
     check('18E. a citizen\'s Attack is found apart from their abilities, and is in no tab', fn.attackOf(unit).key === 'g_strike' && fn.tabsOf(unit)[0].list.map(a => a.key).join() === 'g_shield' && fn.tabsOf(unit)[1].list.map(a => a.key).join() === 'h_kindle'
       && fn.attackOf({ abilities: [{ key: 'bite' }] }) === null && fn.attackOf(null) === null);
-    check('18F. the action bar has an Attack button on a row of its own, above the schools and whichever is open, with what it is and does', /class="kwtc-act kwtc-attack\$\{a === atk \? ' is-on' : ''\}" data-kwt="ability" data-key="\$\{esc\(atk\.key\)\}"/.test(J)
-      && /<span class="kwtc-act-n">Attack\$\{atk\.star/.test(J) && /\$\{atk\.name\}: \$\{why \|\| effectText\(atk\)\}/.test(J) && /const cmds = `<div class="kwtc-attack-row kwtc-cmds" role="group" aria-label="What to do this turn">` \+ attackBtn/.test(J) && /acts\.innerHTML = \(!menu \|\| !tab \? cmds : listHead \+/.test(J) && /\.kwtc-attack-row \{ flex: 1 1 100%;/.test(CSS) && /\.kwtc-act\.kwtc-attack \{/.test(CSS));
-    check('18F2. the bar is four commands: Attack, Abilities, Defend and Items; Abilities and Items open a list of their own with a way back', ['data-kwt="menu" data-menu="abilities"', 'data-kwt="defend"', 'data-kwt="menu" data-menu="items"', 'data-kwt="menu" data-menu="">← Back</button>'].every(x => J.includes(x))
-      && /function menuOf\(u\) \{\s+if \(!u\) return '';\s+if \(S\.menu\.id !== u\.id\) S\.menu = \{ id: u\.id, key: '' \};/.test(J) && /\.kwtc-cmds \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/.test(CSS) && /@media \(max-width: 640px\) \{ \.kwtc-cmds \{ grid-template-columns: repeat\(2,/.test(CSS));
-    check('18F3. Defend: says how much block it gives, is closed once the action is used, asks which way to face, and is sent as a defended end of turn', /\+\$\{guard\} block, ends the turn/.test(J) && /data-kwt="defend"\$\{st\.turn\.acted \? ' disabled' : ''\}/.test(J)
+    check('18F. the bar begins with the Attack: a slot of its own, edged in gold, whose card says what it is and does', /class="kwtc-slot\$\{x\.attack \? ' kwtc-attack' : ''\}/.test(J)
+      && /\(atk \? slot\(atk, 'A', 'Attack'\) \+ sep : ''\)/.test(J) && /x\.attack \? `Attack: \$\{x\.name\}` : x\.name/.test(J) && /`<div class="kwtc-attack-row kwtc-cmds" role="group" aria-label="What to do this turn">`/.test(J) && /\.kwtc-slot\.kwtc-attack \{/.test(CSS));
+    check('18F2. the bar is a row of pictures: the Attack, the open school\'s abilities, Defend and the pack; the pack opens in the row\'s place with a way back; each says what it does in a card', ['data-kwt="ability" data-key=', "plain('defend', ''", "plain('menu', ' data-menu=\"items\"'", "plain('menu', ' data-menu=\"\"', '←'"].every(x => J.includes(x))
+      && /function menuOf\(u\) \{\s+if \(!u\) return '';\s+if \(S\.menu\.id !== u\.id\) S\.menu = \{ id: u\.id, key: '' \};/.test(J) && /\.kwtc-slot \{\s+position: relative; flex: none; width: 60px; height: 60px;/.test(CSS)
+      && /const tipHtml = \(icon, title, sub, text, facts\) => `<span class="kwtc-note-tip" role="tooltip">/.test(J) && /\.kwtc-tipbox\.is-act \{/.test(CSS) && /\.kwtc-slot \{ width: 46px; height: 46px; \}/.test(CSS));
+    check('18F3. Defend: says how much block it gives, is closed once the action is used, asks which way to face, and is sent as a defended end of turn', /\[`🛡 \+\$\{guard\} block`, 'ends the turn'\], !!st\.turn\.acted\)/.test(J)
       && /else if \(k === 'defend'\) \{ S\.defend = true; sfx\('select'\); askFacing\(\); \}/.test(J) && /const defend = !!S\.defend && !S\.state\.turn\.acted; S\.defend = false;/.test(J) && /\$\{S\.defend \? '🛡️ Defend facing this way' : 'End turn facing this way'\}/.test(J)
       && /DEFEND: 0\.08, DEFEND_MIN: 3/.test(read('js/tactics-engine.js')) && /function endTurn\(state, face, defend\) \{/.test(read('js/tactics-engine.js')));
-    check('18F4. S opens the abilities, I the items, D defends; the number keys choose from the list that is open', /\(ev\.key === 's' \|\| ev\.key === 'S'\)/.test(J) && /\(ev\.key === 'i' \|\| ev\.key === 'I'\)/.test(J) && /\(ev\.key === 'd' \|\| ev\.key === 'D'\) && !st\.turn\.acted/.test(J) && /if \(\/\^\[1-9\]\$\/\.test\(ev\.key\) && mine && open\)/.test(J));
+    check('18F4. 1 to 9 choose from the row (the pack\'s while it is open), I opens the pack, D defends, E ends the turn, F changes the pace', /\(ev\.key === 'i' \|\| ev\.key === 'I'\)/.test(J) && /\(ev\.key === 'd' \|\| ev\.key === 'D'\) && !st\.turn\.acted/.test(J) && /if \(\/\^\[1-9\]\$\/\.test\(ev\.key\) && mine\) \{ const lt = listTab\(u\)/.test(J) && /if \(ev\.key === 'f' \|\| ev\.key === 'F'\) \{ ev\.preventDefault\(\); nextSpeed\(\); \}/.test(J));
     check('18G. A is the Attack\'s key; a tapped citizen\'s list names their Attack first', /if \(\(ev\.key === 'a' \|\| ev\.key === 'A'\) && u && u\.side === 'player' && attackOf\(u\)\) \{ ev\.preventDefault\(\); choose\(attackOf\(u\)\.key\); \}/.test(J)
       && /<span class="kwtc-kit-a is-attack">\$\{ico\(lookAtk\)\} <b>Attack/.test(J));
     const atk = ab('g_strike', 'Strike', 1, { attack: true, dmg: 17 });
@@ -685,7 +686,7 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
     const sigPage = K._pageHtml(guard({ abilities: [ab('g_shield', 'Shield Up', 1), ab('g_shove', 'Shove', 4, { signature: true, taught_by: 'Hazel <i>' })] }));
     check('18Y. a family signature is marked on the Abilities tab, with who taught it', /Shove <span class="kwab-sig"[^>]*>⚜<\/span>/.test(sigPage) && /A family signature, taught by Hazel &lt;i&gt;: theirs for life, whatever work they take up\./.test(sigPage) && />⚜ Signature<\/span>/.test(sigPage)
       && (sigPage.match(/⚜ Signature/g) || []).length === 1);
-    check('18Z2. in battle it wears the same mark; Dev Tools can hand signatures down', /x\.signature \? ` <b class="kwtc-sig" title="Their family's signature/.test(J) && /\$\{a\.signature \? ' ⚜' : ''\}/.test(J)
+    check('18Z2. in battle it wears the same mark; Dev Tools can hand signatures down', /x\.signature \? `<b class="kwtc-sig" title="Their family's signature/.test(J) && /\$\{a\.signature \? ' ⚜' : ''\}/.test(J)
       && /data-kwt-dev="sigs">⚜ Hand down family signatures</.test(J) && /apiFetch\('\/api\/tactics\/admin\/signatures', \{ method: 'POST' \}\)/.test(J) && /their family's <b>signature<\/b> \(⚜\)/.test(read('js/help.js')));
     // Village lore (stage G).
     {
@@ -700,7 +701,7 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
         && /data-lore-teach="9"[^>]*>Teach \(200 wealth\)</.test(ally) && /✓ Taught one of yours\. They will teach again on /.test(done) && !/data-lore-teach/.test(done) && fn(9, null) === '');
       check('18Z5. the lesson is asked of the server, and the section is drawn again from its answer', /apiFetch\(`\/api\/diplomacy\/\$\{npcId\}\/teach`, \{ method: 'POST'/.test(DJ) && /box\.outerHTML = _teachingHtml\(npcId, data\.teaching\)/.test(DJ) && /\$\{_teachingHtml\(npcId, data\.teaching\)\}/.test(DJ));
       const lorePage = K._pageHtml(guard({ abilities: [ab('g_shield', 'Shield Up', 1), ab('c_rally', 'Rally', 1, { lore: true, school: 'lore', school_name: 'Village lore', taught_by: 'Mossford' })] }));
-      check('18Z6. village lore is marked on the Abilities tab and in battle, with the village that taught it', /Village lore, taught at Mossford: theirs for life/.test(lorePage) && />🏡 Village lore<\/span>/.test(lorePage) && /x\.lore \? ` <b class="kwtc-sig" title="Village lore/.test(J)
+      check('18Z6. village lore is marked on the Abilities tab and in battle, with the village that taught it', /Village lore, taught at Mossford: theirs for life/.test(lorePage) && />🏡 Village lore<\/span>/.test(lorePage) && /x\.lore \? `<b class="kwtc-sig" title="Village lore\$\{x\.taught_by \? ': taught at '/.test(J)
         && /lore: \['Village lore', '🏡'\]/.test(J) && /An <b>Allied village<\/b> will teach one of your citizens its <b>lore<\/b>/.test(read('js/help.js')));
     }
     check('18W. Help says where to study and that one passive is carried', /can <b>study<\/b> at the Watchtower/.test(read('js/help.js')) && /carries one passive at a time/.test(read('js/help.js')));
@@ -848,7 +849,7 @@ console.log('22. Counter answers only a blow; the turn card and the forecast car
   // The forecast.
   check('22f. what an action would do is a card over the lower right: a row for each it would touch, with the number and their health now and after', /\.kwtc-ask \{ position: absolute; right: var\(--kw-s-3\); bottom: var\(--kw-s-3\);/.test(CSS) && /class="kwtc-fore-row is-\$\{t\.side\}/.test(J)
     && /<span class="kwtc-fore-num is-dmg">−\$\{l\.dmg\}<\/span>/.test(J) && /<span class="kwtc-fore-num is-heal">\+\$\{l\.heal\}<\/span>/.test(J) && /\$\{t\.hp\}\$\{after !== t\.hp \? ` → \$\{after\}` : ''\} \/ \$\{max\}/.test(J));
-  check('22g. the bar shows the stretch that would be lost or gained, and the reasons stay in words beneath', /<s style="left:\$\{pct\(lo\)\}%;width:\$\{pct\(hi\) - pct\(lo\)\}%"><\/s>/.test(J) && /class="kwtc-fore-why">\$\{bits\.join\(', '\)\}<\/div>/.test(J) && /\.kwtc-bar s \{/.test(CSS) && /\.kwtc-fore-row\.is-mend \.kwtc-bar s/.test(CSS));
+  check('22g. the bar shows the stretch that would be lost or gained, and the reasons stay in words beneath, each on its own line, with what comes after', /<s style="left:\$\{pct\(lo\)\}%;width:\$\{pct\(hi\) - pct\(lo\)\}%"><\/s>/.test(J) && /class="kwtc-fore-why">\$\{bits\.map\(x => `<span>\$\{x\}<\/span>`\)\.join\(''\)\}\$\{thenLine\(u, a, t, after\)\}<\/div>/.test(J) && /\.kwtc-bar s \{/.test(CSS) && /\.kwtc-fore-row\.is-mend \.kwtc-bar s/.test(CSS) && /function thenLine\(u, a, t, after\)/.test(J));
   check('22h. the view buttons moved to the top right, out of the forecast\'s way', /\.kwtc-turnview \{ position: absolute; right: var\(--kw-s-3\); top: var\(--kw-s-3\);/.test(CSS));
   // Dragging.
   check('22i. placing: a press on one of yours picks them up, and they follow the pointer tile by tile; the board does not slide', /if \(mine\) P\.unit = \{ id: mine\.id, moved: false \};/.test(J) && /placeDragTo\(P\.unit\.id, g\);/.test(J) && /function placeDragTo\(id, tile\)/.test(J) && /const ok = tile && e\.zone\(st\)\.some\(z => z\.x === tile\.x && z\.y === tile\.y\);/.test(J));
@@ -950,8 +951,8 @@ console.log('25. The placing screen: icons that say their piece, not lines of te
   check('25d. a curse carried into the fight is marked as one; a blessing as carried', /class="kwtc-note is-curse" aria-label="Slighted \(a curse\): Carried into this fight\. Foes hit a little harder\."/.test(h) && /class="kwtc-note is-carried" aria-label="The Wood&#39;s Favour \(a blessing\)|class="kwtc-note is-carried" aria-label="The Wood's Favour \(a blessing\)/.test(h));
   const plain = mk(null, []).notesHtml({ units: [{ name: 'Ash', citizen_id: 1 }] }, [], []);
   check('25e. a fight with no boss, no bonds and nothing carried has only the ground\'s notes', (plain.match(/class="kwtc-note/g) || []).filter(x => !/tip/.test(x)).length >= 1 && !/is-boss|is-curse|Bonds/.test(plain) && /High ground/.test(plain));
-  check('25f. a note says its piece in a box over the board (the panel scrolls and would cut a bubble off) while it is hovered over or focused; a tap focuses it', /\.kwtc-note-tip \{ display: none; \}/.test(CSS) && /\.kwtc-tipbox \{ position: absolute; right: var\(--kw-s-3\); bottom: var\(--kw-s-3\);/.test(CSS) && /\.kwtc-tipbox\.is-on \{ visibility: visible; opacity: 1; \}/.test(CSS)
-    && /<div class="kwtc-tipbox" aria-hidden="true"><\/div>/.test(J) && /el\.addEventListener\('mouseover', ev => \{ const n = !fromTouch\(ev\) && ev\.target\.closest && ev\.target\.closest\('\.kwtc-note'\); if \(n\) tipFor\(n\); \}\);/.test(J) && /el\.addEventListener\('click', ev => \{ const n = ev\.target\.closest && ev\.target\.closest\('\.kwtc-note'\); tipFor\(n \|\| null\);/.test(J) && /el\.addEventListener\('focusin'/.test(J) && /el\.addEventListener\('focusout'/.test(J));
+  check('25f. a note says its piece in a box over the board (the panel scrolls and would cut a bubble off) while it is hovered over or focused; a tap shows it', /\.kwtc-note-tip \{ display: none; \}/.test(CSS) && /\.kwtc-tipbox \{ position: absolute; right: var\(--kw-s-3\); bottom: var\(--kw-s-3\);/.test(CSS) && /\.kwtc-tipbox\.is-on \{ visibility: visible; opacity: 1; \}/.test(CSS)
+    && /<div class="kwtc-tipbox" aria-hidden="true"><\/div>/.test(J) && /el\.addEventListener\('mouseover', ev => \{ const n = !fromTouch\(ev\) && ev\.target\.closest && ev\.target\.closest\('\.kwtc-note, \.kwtc-slot'\); if \(n\) tipFor\(n\); \}\);/.test(J) && /tipFor\(slot && fromTouch\(ev\) \? null : n \|\| null\);/.test(J) && /el\.addEventListener\('focusin'/.test(J) && /el\.addEventListener\('focusout'/.test(J));
   check('25g. the placing panel uses them in place of the lines, and keeps the teaching dungeon\'s lesson in words', /\+ lessonHtml\(\) \+ notesHtml\(st, cover, kinds\)/.test(J) && !/<b>Carried into this fight<\/b>/.test(J));
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   check('25h. the stylesheet still uses tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*-?\d|!important/.test(bare));
@@ -1017,6 +1018,28 @@ console.log('27. The board: ground, light, what a turn shows, bars, a hit');
   check('27i. light: warm from the upper left by day, a pool round a fire and round whoever carries a light at night, the corners darker', /if \(sky\.time === 'day' && sky\.weather === 'clear'\)/.test(J) && /c\.globalCompositeOperation = 'soft-light';/.test(J) && /for \(const u of st\.units\) if \(u\.light && !u\.down && S\.view\[u\.id\]\)/.test(J) && /The corners fall away a little/.test(J));
   check('27j. a hit: a large outlined number, sparks, and for a heavy one a jolt, a push of the view and a breath of stillness', /const hurt = \/\^−\\d\/\.test\(f\.text\)/.test(J) && /sparks\(c, f, p, k\) \{/.test(J) && /S\.punch = now\(\) \+ 260; await wait\(70\);/.test(J));
   check('27k. none of it moves for someone who asked for less motion', /const punch = S\.punch && t < S\.punch && !still\(\)/.test(J) && /blink = still\(\) \? 1 :/.test(J) && /off = still\(\) \? 0 :/.test(J) && /hurt && !still\(\) \?/.test(J));
+}
+
+// ── 28. The screen round the board: faces in the row, the goal, what just happened, the pace ───────────
+console.log('28. The screen round the board');
+{
+  const J = read('js/tactics.js'), CSS = read('css/tactics.css');
+  check('28a. who acts next is a row of faces: a citizen\'s drawn from the villager sheet and ringed in their class\'s colour, the one acting larger, a mark where the next round begins', /class="kwtc-chip is-\$\{u\.side\}\$\{i === 0 \? ' is-now' : ''\}\$\{face \? ' has-face' : ''\}\$\{u\.side === 'player' \? ' kwtc-hero-face' : ''\}" data-kwt="who"/.test(J)
+    && /<span class="kwtc-next" title="The next round begins here"/.test(J) && /\.kwtc-chip\.is-now, \.kwtc-chip\.kwtc-hero-face\.is-now \{ width: 46px; height: 46px;/.test(CSS) && /<b class="kwtc-chip-cls" aria-hidden="true">/.test(J));
+  check('28b. a face in the row is a button: it shows that unit\'s card', /else if \(k === 'who'\) \{ const w = E\(\)\.unit\(S\.state, b\.getAttribute\('data-id'\)\)/.test(J) && /aria-label="\$\{esc\(u\.name\)\}\$\{i === 0 \? ', acting now' : ''\}"/.test(J));
+  // The goal, as the page writes it.
+  const src = J.slice(J.indexOf('  function goalHtml(st) {'), J.indexOf('  function paintTop() {'));
+  const esc = x => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const mk = boss => new Function('esc', 'bossOf', src + '; return goalHtml;')(esc, () => boss);
+  const foes = [{ side: 'enemy', down: true, name: 'A' }, { side: 'enemy', name: 'B' }, { side: 'enemy', name: 'Redtooth, Chieftain', trick: {} }, { side: 'player', name: 'Ash' }];
+  const plain = mk(null)({ units: foes }), withBoss = mk(foes[2])({ units: foes });
+  check('28c. the goal is on the board with how far along it is: every foe down, counted; a boss is named', /Defeat them all <b>1 of 3<\/b>/.test(plain) && /Bring down Redtooth and its band <b>1 of 3<\/b>/.test(withBoss) && /<div class="kwtc-goal"><\/div>/.test(J) && /\.kwtc-goal \{ position: absolute;/.test(CSS));
+  check('28d. the last three things that happened are in words over the board (hidden from a screen reader, which has the live line), and not on a phone', /S\.lines = \(S\.lines \|\| \[\]\)\.filter\(l => l !== text\)\.concat\(\[text\]\)\.slice\(-3\);/.test(J) && /<div class="kwtc-feed" aria-hidden="true"><\/div>/.test(J) && /class="kwtc-log kw-sr" role="status" aria-live="polite"/.test(J) && /\.kwtc-feed \{ display: none; \}/.test(CSS));
+  check('28e. the pace: once, twice or three times as fast, kept between battles; waits and walks are divided by it, and less motion still wins', /const SPEED_MARK = \{ 1: '1×', 2: '2×', 3: '3×' \};/.test(J) && /localStorage\.setItem\('kwt_speed', String\(S\.speed\)\)/.test(J) && /still\(\) \? Math\.min\(ms, 60\) : ms \/ speedOf\(\)/.test(J) && /ms = ms \/ speedOf\(\);/.test(J) && /data-kwt="speed"/.test(J));
+  check('28f. the steps left this turn are pips on the card, with the count for a screen reader', /<span class="kwtc-steps" role="img" aria-label="👣 \$\{left\} of \$\{e\.moveOf\(u\)\} step/.test(J) && /\.kwtc-steps i\.is-on \{ background: var\(--kw-block\); \}/.test(CSS));
+  check('28g. a slot that cannot be used is not disabled (so it can still be pointed at and tabbed to, and says why): it is marked, and choosing it does nothing', /\$\{can\.ok \? '' : ' aria-disabled="true"'\}/.test(J) && /if \(!a \|\| !e\.canUse\(st, u, a\)\.ok\) return;/.test(J) && /'🚫 ' \+ why/.test(J));
+  check('28h. on a touch screen a tapped slot shows no card: the hint under the bar says what it does and how far', /reachText\(a\)\]\.filter\(Boolean\)\.join\(' · '\)/.test(J) && /tipFor\(slot && fromTouch\(ev\) \? null : n \|\| null\)/.test(J));
+  check('28i. the stylesheet keeps to tokens: no colour written out, no layer by number, nothing forced', !/#[0-9a-fA-F]{3,8}\b/.test(CSS) && !/rgba?\(/.test(CSS) && !/z-index:\s*\d/.test(CSS) && !/!important/.test(CSS));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

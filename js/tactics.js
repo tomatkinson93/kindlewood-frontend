@@ -1198,10 +1198,11 @@
   }
 
   // ── Showing what the engine did ───────────────────────────────────────────
-  const wait = ms => new Promise(r => global.setTimeout(r, still() ? Math.min(ms, 60) : ms));
+  const wait = ms => new Promise(r => global.setTimeout(r, still() ? Math.min(ms, 60) : ms / speedOf()));
   function tween(v, to, ms) {
     return new Promise(resolve => {
       if (still() || ms <= 0) { Object.assign(v, to); return resolve(); }
+      ms = ms / speedOf();
       const from = {}, t0 = now();
       for (const key of Object.keys(to)) from[key] = v[key] || 0;
       const step = () => {
@@ -1229,7 +1230,14 @@
     global.clearTimeout(S.banner);
     S.banner = global.setTimeout(() => b.classList.remove('is-on'), 1100);
   }
-  const say = text => { const h = S.el && S.el.querySelector('.kwtc-log'); if (h) h.textContent = text; };
+  // What just happened, in words: the latest for a screen reader (the live region), and the last three over the board.
+  const say = text => {
+    const h = S.el && S.el.querySelector('.kwtc-log'); if (h) h.textContent = text;
+    const f = S.el && S.el.querySelector('.kwtc-feed');
+    if (!f || !text || S.demo) return;
+    S.lines = (S.lines || []).filter(l => l !== text).concat([text]).slice(-3);
+    f.innerHTML = S.lines.map(l => `<p>${esc(l)}</p>`).join('');
+  };
   async function play(events) {
     const e = E(), name = id => (e.unit(S.state, id) || {}).name || '', epoch = S.epoch;
     for (const ev of events || []) {
@@ -1346,21 +1354,47 @@
       + `<div class="kwtc-order" aria-label="Who acts next"></div>`
       + `<button type="button" class="kw-btn quiet kwtc-x" data-kwt="close" aria-label="Leave the battle">✕</button></header>`
       + `<div class="kwtc-board"><canvas class="kwtc-canvas" tabindex="0" aria-label="The battlefield. Arrow keys move the cursor, Enter chooses, Escape cancels."></canvas>`
-      + `<div class="kwtc-banner" aria-hidden="true"></div><div class="kwtc-who" aria-live="polite"></div><div class="kwtc-ask"></div><div class="kwtc-teach"></div><div class="kwtc-tipbox" aria-hidden="true"></div>`
+      + `<div class="kwtc-banner" aria-hidden="true"></div><div class="kwtc-who" aria-live="polite"></div><div class="kwtc-ask"></div><div class="kwtc-goal"></div><div class="kwtc-teach"></div><div class="kwtc-feed" aria-hidden="true"></div><div class="kwtc-tipbox" aria-hidden="true"></div>`
       + `<div class="kwtc-turnview"><button type="button" class="kw-btn" data-kwt="zoom-out" aria-label="Zoom out" title="Zoom out (−)">−</button><button type="button" class="kw-btn" data-kwt="zoom-in" aria-label="Zoom in" title="Zoom in (+)">＋</button>`
-      + `<button type="button" class="kw-btn" data-kwt="rot-l" aria-label="Turn the view left" title="Turn the view (Q)">⟲</button><button type="button" class="kw-btn" data-kwt="rot-r" aria-label="Turn the view right" title="Turn the view (R)">⟳</button></div>`
+      + `<button type="button" class="kw-btn" data-kwt="rot-l" aria-label="Turn the view left" title="Turn the view (Q)">⟲</button><button type="button" class="kw-btn" data-kwt="rot-r" aria-label="Turn the view right" title="Turn the view (R)">⟳</button>`
+      + `<button type="button" class="kw-btn kwtc-speed" data-kwt="speed" aria-label="How fast turns are played: ${speedOf()} times" title="How fast turns are played (F)">${SPEED_MARK[speedOf()]}</button></div>`
       + `<div class="kwtc-end" hidden></div></div>`
       + `<footer class="kwtc-panel"><div class="kwtc-acts"></div><div class="kwtc-hint"></div><div class="kwtc-log kw-sr" role="status" aria-live="polite"></div></footer>`;
+  }
+  // How fast turns are played: 1, 2 or 3 times (kept between battles). Waits and walks are divided by it.
+  const SPEED_MARK = { 1: '1×', 2: '2×', 3: '3×' };
+  function speedOf() {
+    if (S.speed == null) { let v = 1; try { v = Number(global.localStorage.getItem('kwt_speed')) || 1; } catch (e) { /* private window */ } S.speed = v >= 1 && v <= 3 ? Math.round(v) : 1; }
+    return S.speed;
+  }
+  function nextSpeed() {
+    S.speed = speedOf() % 3 + 1;
+    try { global.localStorage.setItem('kwt_speed', String(S.speed)); } catch (e) { /* private window */ }
+    const b = S.el && S.el.querySelector('.kwtc-speed');
+    if (b) { b.textContent = SPEED_MARK[S.speed]; b.setAttribute('aria-label', `How fast turns are played: ${S.speed} times`); }
+    say(`Turns are played ${S.speed === 1 ? 'at their own pace' : S.speed === 2 ? 'twice as fast' : 'three times as fast'}.`);
+  }
+  // What winning takes, and how far along it is: every foe down (the engine's rule), counted.
+  function goalHtml(st) {
+    const foes = st.units.filter(u => u.side === 'enemy'), down = foes.filter(u => u.down).length, boss = bossOf();
+    return `<span class="kwtc-goal-chip" title="The battle is won when every foe is down."><span aria-hidden="true">🎯</span> ${boss ? `Bring down ${esc(boss.name.split(',')[0])}${foes.length > 1 ? ' and its band' : ''}` : 'Defeat them all'} <b>${down} of ${foes.length}</b></span>`;
   }
   function paintTop() {
     const e = E(), st = S.state, box = S.el && S.el.querySelector('.kwtc-order');
     if (!box || !st) return;
-    const ids = st.order.slice(st.index).concat(e.computeOrder(st)).filter((id, i, all) => { const u = e.unit(st, id); return u && !u.down; }).slice(0, 9);
+    // Who is left to act this round, then the round after: a mark stands between them.
+    const alive = id => { const u = e.unit(st, id); return u && !u.down; };
+    const now = st.order.slice(st.index).filter(alive), ids = now.concat(e.computeOrder(st).filter(alive)).slice(0, 9);
     box.innerHTML = `<span class="kwtc-round">Round ${st.round}</span>` + ids.map((id, i) => {
       const u = e.unit(st, id);
       const face = u.side === 'enemy' ? faceOf(u) : null;
-      return `<span class="kwtc-chip is-${u.side}${i === 0 ? ' is-now' : ''}${face ? ' has-face' : ''}" title="${esc(u.name)}">${face ? `<img src="${esc(face)}" alt="" draggable="false">` : esc(u.icon || '•')}</span>`;
+      // A citizen's face is drawn from the villager sheet (drawFaces), ringed in their class's colour, with the class's mark at its foot.
+      return (i === now.length && i > 0 ? '<span class="kwtc-next" title="The next round begins here" aria-hidden="true"></span>' : '')
+        + `<button type="button" class="kwtc-chip is-${u.side}${i === 0 ? ' is-now' : ''}${face ? ' has-face' : ''}${u.side === 'player' ? ' kwtc-hero-face' : ''}" data-kwt="who" data-id="${esc(u.id)}" style="--kwtc-class:${CLASS_COLOUR[u.cls] || CLASS_COLOUR.creature}" title="${esc(u.name)}" aria-label="${esc(u.name)}${i === 0 ? ', acting now' : ''}">`
+        + (face ? `<img src="${esc(face)}" alt="" draggable="false">` : u.side === 'player' ? `<i aria-hidden="true">${esc(u.icon || '•')}</i><canvas width="88" height="88" aria-hidden="true"></canvas><b class="kwtc-chip-cls" aria-hidden="true">${esc(u.icon || '')}</b>` : esc(u.icon || '•')) + `</button>`;
     }).join('');
+    const goal = S.el.querySelector('.kwtc-goal'), gh = st.status === 'active' || st.status === 'placing' ? goalHtml(st) : '';
+    if (goal && goal.innerHTML !== gh) goal.innerHTML = gh;
   }
   const reachText = a => (a.shape === 'around' ? (a.radius >= 20 ? 'the whole party' : `all within ${a.radius}`) : !a.min && a.max === 1 && a.target !== 'enemy' ? 'self or beside' : a.target === 'self' || !a.max ? 'self' : a.min === a.max ? `reach ${a.max}` : `reach ${Math.max(1, a.min)}–${a.max}`);
   function effectText(a) {
@@ -1422,7 +1456,15 @@
     return `<div class="kwtc-card is-${u.side}">${faceHtml(u)}<div class="kwtc-card-body"><div class="kwtc-card-name"><b>${esc(u.name)}</b> <span>${esc(whoLine(u))}</span></div>`
       + (u.block > 0 ? `<div class="kwtc-hp kwtc-blockrow"><span class="kwtc-hp-l" aria-hidden="true">🛡</span><div class="kwtc-bar kwtc-bar-block" role="img" aria-label="Block ${u.block}: it soaks hits, and what is left is halved each turn" title="Block soaks hits until it is used up. What is left is halved at the start of each of their turns."><i style="width:${Math.max(4, Math.min(100, Math.round(100 * u.block / u.maxHp)))}%"></i><em>${u.block}</em></div></div>` : '')
       + `<div class="kwtc-hp"><span class="kwtc-hp-l" aria-hidden="true">HP</span><div class="kwtc-bar" role="img" aria-label="Health ${u.hp} of ${u.maxHp}${u.form && !u.formed && u.form.on !== 'rise' ? ', its second form at half' : ''}"><i style="width:${Math.round(100 * u.hp / u.maxHp)}%"></i>${u.form && !u.formed && u.form.on !== 'rise' ? '<u class="kwtc-bar-form" aria-hidden="true"></u>' : ''}<em>${u.hp} / ${u.maxHp}</em></div></div>`
-      + `<div class="kwtc-card-facts">${now ? `👣 ${left} of ${e.moveOf(u)} step${e.moveOf(u) === 1 ? '' : 's'} left` : `Move ${e.moveOf(u)}`} · Jump ${u.jump || 1}${u.armour ? ' · Armour ' + u.armour : ''} ${ails}${coverChip(u)}${u.hidden ? `<span class="kwtc-ail" title="${esc(KIND.leaves[2])}">🍂 Hidden</span>` : ''}</div>${gearLine(u)}</div></div>`;
+      + `<div class="kwtc-card-facts">${now ? `<span class="kwtc-steps" role="img" aria-label="👣 ${left} of ${e.moveOf(u)} step${e.moveOf(u) === 1 ? '' : 's'} left" title="${left} of ${e.moveOf(u)} step${e.moveOf(u) === 1 ? '' : 's'} left">Steps ${Array.from({ length: e.moveOf(u) }, (_, i) => `<i${i < left ? ' class="is-on"' : ''}></i>`).join('')}</span>` : `Move ${e.moveOf(u)}`} · Jump ${u.jump || 1}${u.armour ? ' · Armour ' + u.armour : ''} ${ails}${coverChip(u)}${u.hidden ? `<span class="kwtc-ail" title="${esc(KIND.leaves[2])}">🍂 Hidden</span>` : ''}</div>${gearLine(u)}</div></div>`;
+  }
+  // What comes after a blow, as far as can be said: the foe falls, or it is left standing and near enough to answer.
+  function thenLine(u, a, t, after) {
+    if (!a.dmg || t.side === u.side) return '';
+    if (after <= 0) return '<span class="kwtc-fore-then">Then: it falls.</span>';
+    const e = E(), far = e.dist(t.x, t.y, u.x, u.y), stunned = (t.st.stun || 0) > 0 || (a.fx && a.fx.stun), arm = Math.max(1, ...(t.abilities || []).filter(x => x.dmg && !x.item).map(x => x.max || 1));
+    if (stunned) return '';
+    return `<span class="kwtc-fore-then">Then: ${far <= e.moveOf(t) + arm ? `it can still reach ${esc(u.name.split(' ')[0])}` : `it is too far to answer ${esc(u.name.split(' ')[0])} next turn`}.</span>`;
   }
   function forecastHtml(u, a, tile) {
     const lines = E().forecast(S.state, u, a, tile.x, tile.y);
@@ -1446,7 +1488,7 @@
       return `<div class="kwtc-fore-row is-${t.side}${after < t.hp ? ' is-hurt' : after > t.hp ? ' is-mend' : ''}">${faceHtml(t)}<div class="kwtc-fore-body">`
         + `<div class="kwtc-fore-top"><b>${esc(t.name)}</b>${num}</div>`
         + `<div class="kwtc-hp"><span class="kwtc-hp-l" aria-hidden="true">HP</span><div class="kwtc-bar" role="img" aria-label="Health ${t.hp} of ${max}, ${after} after"><i style="width:${pct(lo)}%"></i><s style="left:${pct(lo)}%;width:${pct(hi) - pct(lo)}%"></s><em>${t.hp}${after !== t.hp ? ` → ${after}` : ''} / ${max}</em></div></div>`
-        + `<div class="kwtc-fore-why">${bits.join(', ')}</div></div></div>`;
+        + `<div class="kwtc-fore-why">${bits.map(x => `<span>${x}</span>`).join('')}${thenLine(u, a, t, after)}</div></div></div>`;
     }).join('') + `</div>`;
   }
   // ── Schools (docs/TACTICS.md §6) ────────────────────────────────────────
@@ -1469,12 +1511,11 @@
   const attackOf = u => ((u && u.abilities) || []).find(a => a.attack) || null;
   // The tab that is open for this unit (its own, until the player opens the other).
   function tabOf(u) { const tabs = tabsOf(u); return tabs.find(t => t.key === S.tab[u.id]) || tabs[0]; }
-  // Which of the bar's lists is open for this unit: '' (the four commands), 'abilities' or 'items'. It closes when the turn changes hands.
+  // Whether the pack is open in the bar's place for this unit: '' (the Attack and their abilities) or 'items'. It closes when the turn changes hands.
   function menuOf(u) {
     if (!u) return '';
     if (S.menu.id !== u.id) S.menu = { id: u.id, key: '' };
-    const k = S.menu.key;
-    return k === 'items' ? (tabsOf(u).some(t => t.pack) ? 'items' : '') : k === 'abilities' ? 'abilities' : '';
+    return S.menu.key === 'items' && tabsOf(u).some(t => t.pack) ? 'items' : '';
   }
   // The tab whose abilities that list shows: the pack, or the open school (their own until the other is chosen).
   function listTab(u) {
@@ -1487,6 +1528,7 @@
     if (!S.el || !S.state) return;
     const e = E(), st = S.state, u = e.current(st), who = S.el.querySelector('.kwtc-who'), acts = S.el.querySelector('.kwtc-acts'), hint = S.el.querySelector('.kwtc-hint');
     const placing = st.status === 'placing';
+    S.el.classList.toggle('is-placing', placing);      // the placing screen has more to say: its panel is taller
     if (!u && !placing) { who.innerHTML = ''; acts.innerHTML = ''; hint.textContent = ''; return; }
     const look = S.info && !S.info.down ? S.info : (u || (S.sel && e.unit(st, S.sel)) || null);
     const sea = placeOf();
@@ -1536,46 +1578,54 @@
       return;
     }
     const a = S.mode === 'target' ? e.ability(u, S.ability) : null;
-    // The bar is four commands (the owner, 2026-12-01): Attack, Abilities, Defend and Items. Abilities and Items
-    // each open a list of their own, with a way back, so a citizen with many abilities does not fill the screen.
     const tabs = tabsOf(u), atk = attackOf(u), menu = menuOf(u), tab = listTab(u);
     const skills = tabs.filter(t => !t.pack), pack = tabs.find(t => t.pack) || null;
-    // The Attack: the first of the four, always there. Its key is A.
-    const attackBtn = !atk ? '' : (() => {
-      const can = e.canUse(st, u, atk), none = can.ok && !e.targetTiles(st, u, atk).length, why = !can.ok ? 'done' : none ? 'no one in reach' : '';
-      return `<button type="button" class="kwtc-act kwtc-attack${a === atk ? ' is-on' : ''}" data-kwt="ability" data-key="${esc(atk.key)}"${can.ok ? '' : ' disabled'} aria-pressed="${a === atk}" title="${esc(atk.desc || '')}">`
-        + `<span class="kwtc-act-i" aria-hidden="true">${ico(atk)}</span><span class="kwtc-act-n">Attack${atk.star ? ' <b class="kwtc-star" title="Mastered: a fifth stronger">✦</b>' : ''}</span>`
-        + `<span class="kwtc-act-t">${esc(`${atk.name}: ${why || effectText(atk)}`)} <i>${esc(reachText(atk))}</i></span><kbd aria-hidden="true">A</kbd></button>`;
-    })();
-    const nSkills = skills.reduce((n, t) => n + t.list.length, 0), nPack = pack ? pack.list.reduce((n, x) => n + ((st.pool || {})[x.pool] || 0), 0) : 0;
+    // The bar is a row of pictures (the owner, 2026-12-06: "icons with hotkeys, a tooltip card"): the Attack, the
+    // abilities of the open school, Defend, the pack, then End turn. Each says what it does in a card over the board
+    // when pointed at, tabbed to or tapped (the same box as the placing screen's notes), so the bar is one row and the
+    // board has the room. The pack opens in the row's place, with a way back.
+    const nPack = pack ? pack.list.reduce((n, x) => n + ((st.pool || {})[x.pool] || 0), 0) : 0;
     const guard = Math.max(e.RULES.DEFEND_MIN, Math.round((u.maxHp || 0) * e.RULES.DEFEND));
-    const cmds = `<div class="kwtc-attack-row kwtc-cmds" role="group" aria-label="What to do this turn">` + attackBtn
-      + `<button type="button" class="kwtc-act kwtc-cmd" data-kwt="menu" data-menu="abilities"${nSkills ? '' : ' disabled'} title="What their class has taught them"><span class="kwtc-act-i" aria-hidden="true">✨</span><span class="kwtc-act-n">Abilities</span><span class="kwtc-act-t">${nSkills ? `${nSkills} to choose from` : 'none yet'}</span><kbd aria-hidden="true">S</kbd></button>`
-      + `<button type="button" class="kwtc-act kwtc-cmd" data-kwt="defend"${st.turn.acted ? ' disabled' : ''} title="End the turn on guard: a little block, which soaks hits and is halved each turn. It is the turn's action."><span class="kwtc-act-i" aria-hidden="true">🛡️</span><span class="kwtc-act-n">Defend</span><span class="kwtc-act-t">${st.turn.acted ? 'the action is used' : `+${guard} block, ends the turn`}</span><kbd aria-hidden="true">D</kbd></button>`
-      + `<button type="button" class="kwtc-act kwtc-cmd" data-kwt="menu" data-menu="items"${pack ? '' : ' disabled'} title="What the party carries: using one takes this citizen's action, and the pack is shared"><span class="kwtc-act-i" aria-hidden="true">🎒</span><span class="kwtc-act-n">Items</span><span class="kwtc-act-t">${pack ? `${nPack} in the pack` : 'nothing packed'}</span><kbd aria-hidden="true">I</kbd></button>`
-      + `</div>`;
-    const listHead = `<div class="kwtc-menu-head"><button type="button" class="kw-btn quiet" data-kwt="menu" data-menu="">← Back</button><b>${menu === 'items' ? '🎒 Items' : '✨ Abilities'}</b></div>`;
-    acts.innerHTML = (!menu || !tab ? cmds : listHead + (menu === 'abilities' && skills.length > 1 ? `<div class="kwtc-schools" role="tablist" aria-label="Schools of abilities">` + skills.map(t =>
-        `<button type="button" role="tab" class="kwtc-school${t.key === tab.key ? ' is-on' : ''}" data-kwt="school" data-school="${t.key}" aria-selected="${t.key === tab.key}" title="${t.pack ? 'What the party carries: using one takes this citizen\'s action, and the pack is shared' : t.off ? 'From an old career: these work at three-quarters strength' : 'What this class has taught'}">`
-        + `<span aria-hidden="true">${t.icon}</span> ${esc(t.name)} <i>${t.list.length}</i>${t.off ? ' <em>¾</em>' : ''}</button>`).join('') + `<kbd aria-hidden="true">0</kbd></div>` : '')
-      + tab.list.map((x, i) => {
-      const can = e.canUse(st, u, x), none = can.ok && !e.targetTiles(st, u, x).length;
-      const why = !can.ok ? (can.why === 'cooldown' ? `ready in ${can.turns}` : can.why === 'spent' ? 'used up' : 'done') : none ? 'no one in reach' : '';
-      return `<button type="button" class="kwtc-act${a === x ? ' is-on' : ''}${x.quick ? ' is-quick' : ''}${x.off ? ' is-off' : ''}" data-kwt="ability" data-key="${esc(x.key)}"${can.ok ? '' : ' disabled'} aria-pressed="${a === x}" title="${esc(x.desc || '')}">`
-        + `<span class="kwtc-act-i" aria-hidden="true">${ico(x)}</span><span class="kwtc-act-n">${esc(x.name)}${x.pool ? ` <i class="kwtc-left">×${(st.pool || {})[x.pool] || 0}</i>` : ''}${x.signature ? ` <b class="kwtc-sig" title="Their family's signature${x.taught_by ? ': taught by ' + esc(x.taught_by) : ''}">⚜</b>` : ''}${x.lore ? ` <b class="kwtc-sig" title="Village lore${x.taught_by ? ': taught at ' + esc(x.taught_by) : ''}">🏡</b>` : ''}${x.star ? ' <b class="kwtc-star" title="Mastered: a fifth stronger">✦</b>' : ''}</span>`
-        + `<span class="kwtc-act-t">${esc(why || effectText(x))}</span><span class="kwtc-act-r">${esc(reachText(x))}${x.quick ? ' · quick' : ''}${x.pool ? ` · ${(st.pool || {})[x.pool] || 0} left` : ''}${x.uses != null ? ` · ${x.uses - (u.used[x.key] || 0)} left` : ''}</span><kbd aria-hidden="true">${i + 1}</kbd></button>`;
-    }).join('')
-      // The next ability this citizen's class will teach, at the end of their own row: greyed, with the level that brings it.
-      + (u.next && menu === 'abilities' && !tab.off ? [u.next] : []).map(x => `<div class="kwtc-act is-locked" aria-label="${esc(x.name)}: learned at ${esc(u.label || 'class')} level ${x.at}">`
-        + `<span class="kwtc-act-i" aria-hidden="true">🔒</span><span class="kwtc-act-n">${esc(x.name)}</span><span class="kwtc-act-t">learned at level ${x.at}</span><span class="kwtc-act-r">${esc(u.label || '')} level ${u.class_level || 1} now</span></div>`).join(''))
+    const tipHtml = (icon, title, sub, text, facts) => `<span class="kwtc-note-tip" role="tooltip"><b>${icon} ${esc(title)}${sub ? ` <i>${esc(sub)}</i>` : ''}</b>${esc(text)}${facts.length ? `<span class="kwtc-tip-facts">${facts.map(f => `<span>${esc(f)}</span>`).join('')}</span>` : ''}</span>`;
+    const slot = (x, key, school) => {
+      const can = e.canUse(st, u, x), none = can.ok && !e.targetTiles(st, u, x).length, left = x.pool ? (st.pool || {})[x.pool] || 0 : x.uses != null ? x.uses - (u.used[x.key] || 0) : null;
+      const why = !can.ok ? (can.why === 'cooldown' ? `ready in ${can.turns}` : can.why === 'spent' ? 'used up' : 'done this turn') : none ? 'no one in reach' : '';
+      const facts = [effectText(x) ? '🎯 ' + effectText(x) : '', '↔ ' + reachText(x), x.quick ? '⚡ quick: does not end the turn' : '', x.cooldown ? `⏳ ${why && can.why === 'cooldown' ? why : 'every ' + (x.cooldown + 1) + ' turns'}` : '', left != null ? `× ${left} left` : '', why && can.why !== 'cooldown' ? '🚫 ' + why : ''].filter(Boolean);
+      const marks = `${x.signature ? `<b class="kwtc-sig" title="Their family's signature${x.taught_by ? ': taught by ' + esc(x.taught_by) : ''}">⚜</b>` : ''}${x.lore ? `<b class="kwtc-sig" title="Village lore${x.taught_by ? ': taught at ' + esc(x.taught_by) : ''}">🏡</b>` : ''}${x.star ? '<b class="kwtc-star" title="Mastered: a fifth stronger">✦</b>' : ''}`;
+      return `<button type="button" class="kwtc-slot${x.attack ? ' kwtc-attack' : ''}${a === x ? ' is-on' : ''}${x.quick ? ' is-quick' : ''}${x.off ? ' is-off' : ''}${!can.ok ? ' is-spent' : none ? ' is-idle' : ''}" data-kwt="ability" data-key="${esc(x.key)}" aria-pressed="${a === x}"${can.ok ? '' : ' aria-disabled="true"'} aria-label="${esc(`${x.attack ? 'Attack: ' : ''}${x.name}. ${why || effectText(x)}. ${reachText(x)}`)}">`
+        + `<span class="kwtc-slot-i" aria-hidden="true">${ico(x)}</span><kbd aria-hidden="true">${key}</kbd>`
+        + (!can.ok && can.why === 'cooldown' ? `<em class="kwtc-cd" aria-hidden="true">${can.turns}</em>` : '') + (left != null ? `<i class="kwtc-left">×${left}</i>` : '') + (marks ? `<span class="kwtc-slot-m">${marks}</span>` : '')
+        + tipHtml(ico(x), x.attack ? `Attack: ${x.name}` : x.name, school, x.desc || effectText(x), facts) + `</button>`;
+    };
+    const plain = (kwt, extra, icon, key, title, text, facts, off, badge) => `<button type="button" class="kwtc-slot kwtc-cmd${off ? ' is-spent' : ''}" data-kwt="${kwt}"${extra}${off ? ' aria-disabled="true"' : ''} aria-label="${esc(title)}: ${esc(text)}">`
+      + `<span class="kwtc-slot-i" aria-hidden="true">${icon}</span>${key ? `<kbd aria-hidden="true">${key}</kbd>` : ''}${badge || ''}` + tipHtml(icon, title, '', text, facts) + `</button>`;
+    const schoolName = t => (t ? t.name + (t.off ? ' (¾)' : '') : '');
+    const tabsRow = skills.length > 1 ? `<div class="kwtc-schools" role="tablist" aria-label="Schools of abilities">` + skills.map(t =>
+        `<button type="button" role="tab" class="kwtc-school${tab && t.key === tab.key ? ' is-on' : ''}" data-kwt="school" data-school="${t.key}" aria-selected="${!!tab && t.key === tab.key}" title="${t.off ? 'From an old career: these work at three-quarters strength' : 'What their class has taught them'}">`
+        + `<span aria-hidden="true">${t.icon}</span> <span class="kwtc-school-n">${esc(t.name)}</span> <i>${t.list.length}</i>${t.off ? ' <em>¾</em>' : ''}</button>`).join('') + `<kbd aria-hidden="true">0</kbd></div>` : '';
+    const sep = '<span class="kwtc-sep" aria-hidden="true"></span>';
+    const cmds = menu === 'items' && tab
+      ? `<div class="kwtc-attack-row kwtc-cmds is-pack" role="group" aria-label="The party's pack">`
+        + plain('menu', ' data-menu=""', '←', 'I', 'Back', 'Back to their abilities.', [], false) + sep
+        + tab.list.map((x, i) => slot(x, i + 1, 'Pack')).join('') + `</div>`
+      : `<div class="kwtc-attack-row kwtc-cmds" role="group" aria-label="What to do this turn">`
+        + (atk ? slot(atk, 'A', 'Attack') + sep : '')
+        + (tab ? tab.list.map((x, i) => slot(x, i < 9 ? i + 1 : '', schoolName(tab))).join('') : '')
+        // The next ability this citizen's class will teach, at the end of their own row: greyed, with the level that brings it.
+        + (u.next && tab && !tab.off ? `<div class="kwtc-slot is-locked" aria-label="${esc(u.next.name)}: learned at ${esc(u.label || 'class')} level ${u.next.at}" title="${esc(u.next.name)}: learned at ${esc(u.label || 'class')} level ${u.next.at}"><span class="kwtc-slot-i" aria-hidden="true">🔒</span><em class="kwtc-cd is-at" aria-hidden="true">Lv ${u.next.at}</em></div>` : '')
+        + sep
+        + plain('defend', '', '🛡️', 'D', 'Defend', 'End the turn on guard: a little block, which soaks hits and is halved each turn. It is the turn\'s action.', [`🛡 +${guard} block`, 'ends the turn'], !!st.turn.acted)
+        + plain('menu', ' data-menu="items"', '🎒', 'I', 'Items', pack ? 'What the party carries. Using one takes this citizen\'s action, and the pack is shared.' : 'Nothing was packed for this fight.', pack ? [`${nPack} left in the pack`] : [], !pack, pack ? `<i class="kwtc-left">×${nPack}</i>` : '')
+        + `</div>`;
+    acts.innerHTML = tabsRow + cmds
       + `<div class="kwtc-turn">${e.canUndo(st) ? `<button type="button" class="kw-btn quiet" data-kwt="undo">↶ Undo move</button>` : ''}`
       + (a || S.pick ? `<button type="button" class="kw-btn quiet" data-kwt="cancel">Cancel</button>`
         : `<button type="button" class="kw-btn quiet" data-kwt="auto" title="The party fights the rest of the battle by itself">Let them fight</button>`)
-      + `<button type="button" class="kw-btn" data-kwt="end">End turn</button></div>`;
+      + `<button type="button" class="kw-btn primary kwtc-endturn" data-kwt="end">End turn <kbd aria-hidden="true">E</kbd></button></div>`;
     // One steady line of guidance. What an action would do, and the buttons that confirm it, float over
     // the board (paintAsk), so this panel keeps its height and the board never jumps.
     const dim = a && st.dark && (a.max || 0) > st.dark && !e.lit(st, u, u);
-    hint.innerHTML = a ? `<div><b>${esc(a.name)}</b>: ${esc(a.desc || effectText(a))} ${a.target === 'self' || a.shape === 'around' ? 'Confirm to use it.' : 'Choose a marked target.'}${dim ? ` <i class="kwtc-ground-note">🌙 It is dark: ${st.dark} tiles at most, unless a lantern is carried beside them.</i>` : ''}</div>`
+    hint.innerHTML = a ? `<div><b>${esc(a.name)}</b>: ${esc(a.desc || effectText(a))} <i class="kwtc-ground-note">${esc([a.desc ? effectText(a) : '', reachText(a)].filter(Boolean).join(' · '))}.</i> ${a.target === 'self' || a.shape === 'around' ? 'Confirm to use it.' : 'Choose a marked target.'}${dim ? ` <i class="kwtc-ground-note">🌙 It is dark: ${st.dark} tiles at most, unless a lantern is carried beside them.</i>` : ''}</div>`
       : `<div>${esc(u.name)}'s turn. ${stepsText(st)} ${st.turn.acted ? 'The action is used.' : 'Choose an action below.'}</div>`;
   }
   // The teaching dungeon: through the fight the lesson is a card over the top left of the board, open until it is put
@@ -2101,7 +2151,7 @@
   function begin(setup) {
     const e = E();
     S.lessonShut = null;
-    S.setup = setup; S.view = {}; S.floats = []; S.fx = []; S.cast = null; S.shake = 0; S.punch = 0; S.intent = null; S.rot = 0; G.zoom = 1; G.px = 0; G.py = 0; S.faceAim = null; S.mode = 'idle'; S.ability = null; S.pick = null; S.info = null; S.hover = null; S.busy = false; S.ended = 0; S.round = 1;
+    S.setup = setup; S.view = {}; S.floats = []; S.fx = []; S.cast = null; S.shake = 0; S.punch = 0; S.intent = null; S.lines = []; S.rot = 0; G.zoom = 1; G.px = 0; G.py = 0; S.faceAim = null; S.mode = 'idle'; S.ability = null; S.pick = null; S.info = null; S.hover = null; S.busy = false; S.ended = 0; S.round = 1;
     // A battle picked up again is played back to where it was; a new one starts with the creatures yet to move.
     const done = Array.isArray(setup.actions) ? setup.actions : [];
     S.state = done.length ? e.replay(setup, done).state : e.createBattle({ seed: setup.seed, land: setup.land, season: setup.season, sky: setup.sky, w: setup.w, h: setup.h, lair: setup.lair, place: setup.place, pool: setup.pool, party: setup.party, enemies: setup.enemies });
@@ -2128,17 +2178,19 @@
     S.el = el; S.canvas = el.querySelector('canvas'); S.ctx = S.canvas.getContext('2d'); S.open = true;
     // A note of the placing screen says its piece in a box over the board (the panel scrolls, and would cut a bubble
     // of its own off): shown while the note is hovered over or focused; a tap focuses it, and a tap elsewhere ends it.
-    const tipFor = (note) => { const box = el.querySelector('.kwtc-tipbox'), tip = note && note.querySelector('.kwtc-note-tip'); if (box) { box.innerHTML = tip ? tip.innerHTML : ''; box.classList.toggle('is-on', !!tip); } };
+    const tipFor = (note) => { const box = el.querySelector('.kwtc-tipbox'), tip = note && note.querySelector('.kwtc-note-tip'); if (box) { box.innerHTML = tip ? tip.innerHTML : ''; box.classList.toggle('is-on', !!tip); box.classList.toggle('is-act', !!tip && note.classList.contains('kwtc-slot')); } };
     // (A touch makes mouse events of its own afterwards, and they can land on another note: those are not listened to.)
     let touched = 0;
     el.addEventListener('touchstart', () => { touched = Date.now(); }, { passive: true, capture: true });
     const fromTouch = ev => !!(ev.sourceCapabilities && ev.sourceCapabilities.firesTouchEvents) || Date.now() - touched < 1200;
-    el.addEventListener('mouseover', ev => { const n = !fromTouch(ev) && ev.target.closest && ev.target.closest('.kwtc-note'); if (n) tipFor(n); });
-    el.addEventListener('mouseout', ev => { const n = !fromTouch(ev) && ev.target.closest && ev.target.closest('.kwtc-note'); if (n && !(ev.relatedTarget && n.contains(ev.relatedTarget))) tipFor(doc.activeElement && doc.activeElement.classList && doc.activeElement.classList.contains('kwtc-note') ? doc.activeElement : null); });
-    el.addEventListener('focusin', ev => { const n = ev.target.closest && ev.target.closest('.kwtc-note'); if (n) tipFor(n); });
-    el.addEventListener('focusout', ev => { if (ev.target.closest && ev.target.closest('.kwtc-note')) tipFor(null); });
+    el.addEventListener('mouseover', ev => { const n = !fromTouch(ev) && ev.target.closest && ev.target.closest('.kwtc-note, .kwtc-slot'); if (n) tipFor(n); });
+    el.addEventListener('mouseout', ev => { const n = !fromTouch(ev) && ev.target.closest && ev.target.closest('.kwtc-note, .kwtc-slot'); if (n && !(ev.relatedTarget && n.contains(ev.relatedTarget))) tipFor(doc.activeElement && doc.activeElement.classList && doc.activeElement.classList.contains('kwtc-note') ? doc.activeElement : null); });
+    el.addEventListener('focusin', ev => { const n = ev.target.closest && ev.target.closest('.kwtc-note, .kwtc-slot'); if (n) tipFor(n); });
+    el.addEventListener('focusout', ev => { if (ev.target.closest && ev.target.closest('.kwtc-note, .kwtc-slot')) tipFor(null); });
     // A tap on a note shows it (a tap on anything else of the screen puts it away).
-    el.addEventListener('click', ev => { const n = ev.target.closest && ev.target.closest('.kwtc-note'); tipFor(n || null); if (n && n.focus) n.focus(); }, true);
+    // A tap shows a note's words. A slot of the bar tapped with a finger shows no card: the bar is painted afresh as it
+    // is chosen, the hint under it says the same, and the board on a phone is too small to cover.
+    el.addEventListener('click', ev => { const n = ev.target.closest && ev.target.closest('.kwtc-note, .kwtc-slot'), slot = n && n.classList.contains('kwtc-slot'); tipFor(slot && fromTouch(ev) ? null : n || null); if (n && n.focus && !slot) n.focus(); }, true);
     el.addEventListener('click', ev => {
       const b = ev.target.closest('[data-kwt]');
       if (!b || b.disabled) return;
@@ -2155,6 +2207,8 @@
       else if (k === 'menu') { const cur = E().current(S.state); if (cur) { S.menu = { id: cur.id, key: b.getAttribute('data-menu') || '' }; S.ability = null; if (S.mode === 'target') S.mode = 'idle'; sfx('select'); paint(); } }
       else if (k === 'undo') { if (E().undoMove(S.state)) { send({ t: 'undo' }); syncView(); S.pick = null; S.mode = 'idle'; S.faceAim = null; paint(); } }
       else if (k === 'auto') autoFinish();
+      else if (k === 'speed') nextSpeed();
+      else if (k === 'who') { const w = E().unit(S.state, b.getAttribute('data-id')), cur = E().current(S.state); if (w) { S.info = w === cur ? null : w; if (S.mode === 'target') { S.mode = 'idle'; S.ability = null; S.pick = null; } paint(); } }
       else if (k === 'lesson') { S.lessonShut = !lessonShut(); paintLesson(); }
       else if (k === 'confirm') { sfx('confirm'); commit(); }
       else if (k === 'cancel' || k === 'back') cancel();
@@ -2269,15 +2323,15 @@
     const u = e.current(st);
     // A: the Attack. 1 to 9: the abilities of the open school; 0: the other school.
     if ((ev.key === 'a' || ev.key === 'A') && u && u.side === 'player' && attackOf(u)) { ev.preventDefault(); choose(attackOf(u).key); }
-    // S: the abilities; I: the items; D: defend. With a list open, 1 to 9 are its abilities and 0 the other school.
+    // 1 to 9: the abilities in the row (the pack's, while it is open); 0: the other school; I: the pack; D: defend.
     const mine = u && u.side === 'player' && !S.busy && S.mode !== 'face', open = mine ? menuOf(u) : '';
     const setMenu = key => { S.menu = { id: u.id, key }; S.ability = null; if (S.mode === 'target') S.mode = 'idle'; paint(); };
-    if (mine && (ev.key === 's' || ev.key === 'S') && tabsOf(u).some(t => !t.pack && t.list.length)) { ev.preventDefault(); setMenu(open === 'abilities' ? '' : 'abilities'); }
     if (mine && (ev.key === 'i' || ev.key === 'I') && tabsOf(u).some(t => t.pack)) { ev.preventDefault(); setMenu(open === 'items' ? '' : 'items'); }
     if (mine && (ev.key === 'd' || ev.key === 'D') && !st.turn.acted) { ev.preventDefault(); S.defend = true; askFacing(); }
-    if (/^[1-9]$/.test(ev.key) && mine && open) { const lt = listTab(u), a = lt && lt.list[Number(ev.key) - 1]; if (a) { ev.preventDefault(); choose(a.key); } }
-    if (ev.key === '0' && mine && open === 'abilities' && tabsOf(u).filter(t => !t.pack).length > 1) { ev.preventDefault(); const ts = tabsOf(u).filter(t => !t.pack), at = listTab(u); S.tab[u.id] = ts[(ts.findIndex(t => t.key === at.key) + 1) % ts.length].key; paintPanel(); }
+    if (/^[1-9]$/.test(ev.key) && mine) { const lt = listTab(u), a = lt && lt.list[Number(ev.key) - 1]; if (a) { ev.preventDefault(); choose(a.key); } }
+    if (ev.key === '0' && mine && !open && tabsOf(u).filter(t => !t.pack).length > 1) { ev.preventDefault(); const ts = tabsOf(u).filter(t => !t.pack), at = listTab(u); S.tab[u.id] = ts[(ts.findIndex(t => t.key === at.key) + 1) % ts.length].key; paintPanel(); }
     if ((ev.key === 'e' || ev.key === 'E') && u && u.side === 'player') { ev.preventDefault(); S.defend = false; askFacing(); }
+    if (ev.key === 'f' || ev.key === 'F') { ev.preventDefault(); nextSpeed(); }
   }
   function close(quiet) {
     if (!S.open && !S.el) return;
