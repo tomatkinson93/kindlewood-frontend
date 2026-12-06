@@ -69,6 +69,7 @@ function wanted() {
     for (const f of j.music || []) add('assets/audio/tactics/music/' + bare(f));
     for (const f of Object.values(j.icons || {})) add('assets/tactics/icons/' + bare(f));
     for (const f of Object.values(j.status || {})) add('assets/tactics/status/' + bare(f));
+    for (const k of ['tiles', 'props', 'backdrops', 'portraits', 'fx', 'ui']) for (const a of Object.values(j[k] || {})) if (a && a.file) add(`assets/tactics/${k}/` + bare(a.file));      // the battle's own art
     add('assets/tactics/demo.json');      // the battles the jukebox page shows
     for (const c of Object.values(j.creatures || {})) for (const k of ['file', 'face']) if (c[k]) add('assets/sprites/creatures/' + bare(c[k]));
     for (const c of Object.values(j.creatures || {})) for (const k of ['walk', 'idle']) if (c[k] && c[k].file) add('assets/sprites/creatures/' + bare(c[k].file));
