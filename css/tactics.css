@@ -50,6 +50,7 @@
 .kwtc-banner.is-on { opacity: 1; }
 .kwtc-turnview { position: absolute; right: var(--kw-s-3); top: var(--kw-s-3); display: flex; gap: var(--kw-s-2); }
 .kwtc-turnview .kw-btn { min-width: var(--kw-touch); min-height: var(--kw-touch); font-size: var(--kw-fs-4); line-height: 1; }
+.kwtc-turnview .kwtc-speed { font-family: var(--kw-font-title); font-size: var(--kw-fs-3); font-variant-numeric: tabular-nums; }
 /* Which way to face: four arrows set out as they point on the board. */
 .kwtc-faces { display: flex; gap: var(--kw-s-2); }      /* a row of four here; two by two on a phone (below) */
 .kwtc-face { min-width: 64px; min-height: 48px; font-size: var(--kw-fs-5); line-height: 1; }
@@ -137,7 +138,8 @@
 @keyframes kwtc-card-in { from { transform: translateX(-28px); opacity: 0; } to { transform: none; opacity: 1; } }
 /* The panel is one fixed height in every mode, so the board above it never moves (it used to grow and
    shrink with the text, and the board jumped and flashed). Anything longer scrolls inside it. */
-.kwtc-panel { height: 196px; align-content: start; overflow-y: auto; }
+.kwtc-panel { height: 140px; align-content: start; overflow-y: auto; }
+.kwtc.is-placing .kwtc-panel { height: 196px; }
 .kwtc-hint { overflow: hidden; }
 /* What an action would do, and its Confirm, float over the top of the board. */
 .kwtc-ask { position: absolute; right: var(--kw-s-3); bottom: var(--kw-s-3); width: min(360px, 50%); display: flex; justify-content: flex-end; pointer-events: none; }
@@ -168,38 +170,56 @@
 /* A boss's second form comes at half health: a mark on its bar until it has. */
 .kwtc-bar-form { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--kw-on-bad); opacity: .8; text-decoration: none; }
 .kwtc-passive.kwtc-form.is-on, .kwtc-passive.kwtc-firm.is-on { color: var(--kw-warn); font-weight: 700; }
+/* Block: a blue bar over the health bar, with its number. */
+.kwtc-blockrow .kwtc-bar-block { height: 10px; margin-bottom: 0; }
+.kwtc-bar-block i { background: var(--kw-block); }
+.kwtc-card.is-enemy .kwtc-bar.kwtc-bar-block i { background: var(--kw-block); }
+.kwtc-bar-block em { line-height: 10px; font-size: var(--kw-fs-1); }
 .kwtc-bar em { position: relative; display: block; text-align: center; font-style: normal; font-size: var(--kw-fs-1); line-height: 16px; color: var(--kw-on-bad); }
 .kwtc-card-facts { font-size: var(--kw-fs-1); color: var(--kw-muted); }
 .kwtc-ail { margin-left: var(--kw-s-1); padding: 0 var(--kw-s-1); border-radius: var(--kw-s-1); background: var(--kw-wood-2); color: var(--kw-warn); }
 
-.kwtc-act {
-  position: relative; flex: 1 1 150px; max-width: 220px; min-height: 58px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "i n" "i t" "i r"; column-gap: var(--kw-s-2);
-  align-items: center; text-align: left; padding: var(--kw-s-1) var(--kw-s-2); border-radius: var(--kw-radius); border: 1px solid var(--kw-line-2);
+.kwtc-kit-a.is-attack { flex: 1 1 100%; }
+/* An ability's own picture (assets/tactics/icons), in place of its emoji, at about the emoji's size. */
+.kwtc-ic { width: 1.35em; height: 1.35em; vertical-align: -0.3em; }
+/* The bar: a row of pictures (docs/TACTICS.md §7i). The Attack, the abilities of the open school, Defend, the pack;
+   End turn at its end. What each does is said in a card over the board (the tip box) when pointed at, tabbed to or tapped. */
+.kwtc-attack-row { display: flex; }
+.kwtc-cmds { flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: var(--kw-s-2); min-width: 0; }
+.kwtc-slot {
+  position: relative; flex: none; width: 60px; height: 60px; display: grid; place-items: center; padding: 0; border-radius: var(--kw-radius); border: 1px solid var(--kw-line-2);
   background: var(--kw-wood-2); color: var(--kw-cream); font: inherit; cursor: pointer;
 }
-/* The Attack: a row of its own above the schools, one line, edged in gold. */
-.kwtc-attack-row { flex: 1 1 100%; display: flex; }
-.kwtc-act.kwtc-attack { flex: 1 1 auto; max-width: 420px; min-height: var(--kw-touch); grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "i n t"; column-gap: var(--kw-s-2); border-color: var(--kw-gold-deep); }
-.kwtc-act.kwtc-attack .kwtc-act-i { font-size: var(--kw-fs-4); }
-.kwtc-act.kwtc-attack .kwtc-act-n { color: var(--kw-gold); font-weight: 600; }
-.kwtc-act.kwtc-attack .kwtc-act-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kwtc-act.kwtc-attack .kwtc-act-t i { font-style: normal; color: var(--kw-muted); }
-.kwtc-kit-a.is-attack { flex: 1 1 100%; }
-/* The bar is four commands: Attack, Abilities, Defend, Items (docs/TACTICS.md §7e). Abilities and Items open a
-   list of their own, under a heading with a way back. */
-.kwtc-cmds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--kw-s-2); }
-.kwtc-cmds .kwtc-act, .kwtc-cmds .kwtc-act.kwtc-attack { max-width: none; min-height: 58px; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "i n" "i t"; }
-.kwtc-cmds .kwtc-act-i { font-size: var(--kw-fs-5); }
-.kwtc-cmds .kwtc-act-n { color: var(--kw-gold); font-weight: 600; }
-.kwtc-cmds .kwtc-act-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kwtc-cmd:disabled { opacity: .5; cursor: default; }
-.kwtc-menu-head { flex: 1 1 100%; display: flex; align-items: center; gap: var(--kw-s-3); }
-.kwtc-menu-head b { font-family: var(--kw-font-title); color: var(--kw-gold); font-size: var(--kw-fs-3); }
-@media (max-width: 640px) { .kwtc-cmds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kwtc-slot-i { font-size: var(--kw-fs-5); line-height: 1; font-family: var(--kw-font-emoji); }
+.kwtc-slot-i .kwtc-ic { width: 46px; height: 46px; vertical-align: middle; }
+.kwtc-slot kbd { position: absolute; top: 1px; left: var(--kw-s-1); font: inherit; font-size: var(--kw-fs-1); line-height: 1.2; color: var(--kw-gold-dim); }
+.kwtc-slot.kwtc-attack { border-color: var(--kw-gold-deep); }
+.kwtc-slot:hover { background: var(--kw-border); }
+.kwtc-slot:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+.kwtc-slot.is-on { border-color: var(--kw-focus); background: var(--kw-border); box-shadow: 0 0 0 2px var(--kw-gold-deep); }
+.kwtc-slot.is-quick { border-style: dashed; }
+/* An ability from the second school: it works at three-quarters strength. */
+.kwtc-slot.is-off { border-color: var(--kw-gold-dim); }
+/* Not to be used just now (done this turn, cooling, used up, nobody in reach): dimmed, and its card says why. */
+.kwtc-slot.is-spent { cursor: default; }
+.kwtc-slot.is-spent .kwtc-slot-i { opacity: .4; filter: grayscale(.8); }
+/* Ready, but nobody is in its reach from here. */
+.kwtc-slot.is-idle .kwtc-slot-i { opacity: .7; }
+/* An ability not learned yet: in its place in the row, greyed, with the class level that brings it. */
+.kwtc-slot.is-locked { opacity: .5; cursor: default; border-style: dashed; }
+/* Cooling: the turns left, over the picture. */
+.kwtc-cd { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: var(--kw-scrim); font-style: normal; font-family: var(--kw-font-title); font-size: var(--kw-fs-5); font-weight: 700; color: var(--kw-cream); }
+.kwtc-cd.is-at { background: none; align-items: end; padding-bottom: 2px; font-size: var(--kw-fs-1); font-weight: 400; }
+.kwtc-slot .kwtc-left { position: absolute; right: 3px; bottom: 1px; font-size: var(--kw-fs-1); line-height: 1.2; }
+.kwtc-slot-m { position: absolute; right: 3px; top: 1px; font-size: var(--kw-fs-1); line-height: 1.2; }
+.kwtc-sep { flex: none; width: 1px; align-self: stretch; margin: var(--kw-s-1) 0; background: var(--kw-line); }
+.kwtc-endturn kbd { font: inherit; font-size: var(--kw-fs-1); opacity: .7; }
 /* Schools: a tab for the citizen's own abilities and one for their second school (docs/TACTICS.md §6). */
-.kwtc-schools { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--kw-s-1); }
+.kwtc-schools { flex: none; display: grid; grid-template-columns: auto auto; align-items: center; gap: 2px var(--kw-s-1); }
+.kwtc-schools .kwtc-school { grid-column: 1; }
+.kwtc-schools kbd { grid-column: 2; grid-row: 1 / span 2; }
 .kwtc-school {
-  min-height: 32px; padding: var(--kw-s-1) var(--kw-s-3); border-radius: var(--kw-radius) var(--kw-radius) 0 0; border: 1px solid var(--kw-line); border-bottom: 2px solid transparent;
+  min-height: 28px; padding: 2px var(--kw-s-2); text-align: left; white-space: nowrap; border-radius: var(--kw-radius); border: 1px solid var(--kw-line); border-bottom: 2px solid transparent;
   background: transparent; color: var(--kw-muted); font: inherit; font-size: var(--kw-fs-2); cursor: pointer;
 }
 .kwtc-school i { font-style: normal; opacity: .7; }
@@ -216,6 +236,22 @@
 .kwtc-place-who i { font-style: normal; color: var(--kw-muted); }
 .kwtc-place-who.is-on { border-color: var(--kw-gold); color: var(--kw-gold); }
 .kwtc-place-who:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+/* The placing screen's notes: a row of icons, each with a bubble that says its piece when hovered over, focused or tapped. */
+.kwtc-notes { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--kw-s-1); }
+.kwtc-note { display: inline-flex; align-items: center; gap: var(--kw-s-1); min-height: 30px; padding: 2px var(--kw-s-2); border: 1px solid var(--kw-line); border-radius: var(--kw-radius); background: var(--kw-hover); color: var(--kw-cream); font: inherit; font-size: var(--kw-fs-1); cursor: help; }
+.kwtc-note-i { font-size: var(--kw-fs-3); line-height: 1; font-family: var(--kw-font-emoji); }
+.kwtc-note.is-boss { border-color: var(--kw-gold-dim); color: var(--kw-gold); }
+.kwtc-note.is-curse { border-color: var(--kw-bad); color: var(--kw-bad); }
+.kwtc-note.is-carried { border-color: var(--kw-good); }
+.kwtc-note.is-place { border-color: var(--kw-block); }
+.kwtc-note:hover, .kwtc-note:focus { border-color: var(--kw-gold); outline: none; }
+.kwtc-note:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+/* The bubble's words are kept in the note (for a screen reader, with its label) and shown in a box over the board. */
+.kwtc-note-tip { display: none; }
+.kwtc-tipbox { position: absolute; right: var(--kw-s-3); bottom: var(--kw-s-3); max-width: min(440px, calc(54% - var(--kw-s-3))); padding: var(--kw-s-2) var(--kw-s-3); border: 1px solid var(--kw-gold-dim); border-radius: var(--kw-radius); background: var(--kw-panel); box-shadow: var(--kw-shadow);
+  color: var(--kw-cream); font-size: var(--kw-fs-2); line-height: 1.4; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .12s; }
+.kwtc-tipbox.is-on { visibility: visible; opacity: 1; }
+.kwtc-tipbox b { display: block; margin-bottom: 2px; color: var(--kw-gold); }
 .kwtc-ground { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--kw-s-1) var(--kw-s-3); font-size: var(--kw-fs-1); color: var(--kw-muted); }
 .kwtc-ground-k b { color: var(--kw-cream); }
 .kwtc-ground-note { font-style: normal; color: var(--kw-muted); }
@@ -234,28 +270,11 @@
 .kwtc-bond.is-on { color: var(--kw-good); }
 /* A supply from the party's pack: how many are left. */
 .kwtc-left { font-style: normal; color: var(--kw-gold); }
-/* An ability from the second school: it works at three-quarters strength. */
-.kwtc-act.is-off { border-color: var(--kw-gold-dim); }
 .kwtc-kit-s { flex: 1 1 100%; color: var(--kw-gold); font-size: var(--kw-fs-2); }
 .kwtc-kit-a.is-off b { color: var(--kw-warn); }
-.kwtc-act:hover:not(:disabled) { background: var(--kw-border); }
-.kwtc-act:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
-.kwtc-act:disabled { opacity: .5; cursor: default; }
-.kwtc-act.is-on { border-color: var(--kw-focus); box-shadow: 0 0 0 2px var(--kw-line-2); }
-/* An ability not learned yet: in its place in the row, greyed, saying the class level that brings it. */
-.kwtc-act.is-locked { opacity: .45; cursor: default; border-style: dashed; }
-.kwtc-act.is-locked:hover { background: var(--kw-wood-2); }
 .kwtc-kit-a.is-locked { opacity: .55; }
-.kwtc-act.is-quick { border-style: dashed; }
-.kwtc-act-i { grid-area: i; font-size: var(--kw-fs-5); line-height: 1; }
-/* An ability's own picture (assets/tactics/icons), in place of its emoji, at about the emoji's size. */
-.kwtc-ic { width: 1.35em; height: 1.35em; vertical-align: -0.3em; }
-.kwtc-act-i .kwtc-ic { width: 40px; height: 40px; vertical-align: middle; }      /* on an ability's button the picture has room to be read */
-.kwtc-act-n { grid-area: n; font-family: var(--kw-font-title); font-size: var(--kw-fs-2); color: var(--kw-gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kwtc-act-t { grid-area: t; font-size: var(--kw-fs-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kwtc-act-r { grid-area: r; font-size: var(--kw-fs-1); color: var(--kw-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kwtc-act kbd { position: absolute; top: 2px; right: var(--kw-s-1); font: inherit; font-size: var(--kw-fs-1); color: var(--kw-gold-dim); }
-.kwtc-turn { flex: 1 1 100%; display: flex; gap: var(--kw-s-2); justify-content: flex-end; }
+.kwtc-turn { flex: 1 1 auto; display: flex; align-items: center; gap: var(--kw-s-2); justify-content: flex-end; }
+.kwtc-place ~ .kwtc-turn, .kwtc-faces ~ .kwtc-turn { flex-basis: 100%; }
 /* The panel scrolls when a citizen has many abilities: End turn stays in reach at its foot. */
 .kwtc-panel .kwtc-turn { position: sticky; bottom: 0; padding: var(--kw-s-1) 0; background: var(--kw-panel); }
 .kwtc-confirm { display: flex; flex-wrap: wrap; gap: var(--kw-s-2); margin-top: var(--kw-s-1); }
@@ -271,7 +290,7 @@
 .kwtc-fore-num { flex: none; font-family: var(--kw-font-title); font-size: var(--kw-fs-4); font-weight: 700; line-height: 1; }
 .kwtc-fore-num.is-dmg { color: var(--kw-bad); }
 .kwtc-fore-num.is-heal { color: var(--kw-good); }
-.kwtc-fore-num.is-block { color: var(--kw-bluff); }
+.kwtc-fore-num.is-block { color: var(--kw-block); }
 .kwtc-fore-why { font-size: var(--kw-fs-1); color: var(--kw-muted); }
 /* The stretch of the bar that would be lost (or gained). */
 .kwtc-bar s { position: absolute; top: 0; bottom: 0; text-decoration: none; background: var(--kw-warn); animation: kwtc-ghost 1s ease-in-out infinite alternate; }
@@ -283,14 +302,57 @@
 .kwtc-kit-a b { color: var(--kw-gold); }
 .kwtc-kit-a i { color: var(--kw-muted); }
 
+/* Who acts next: faces. A citizen's is drawn from the villager sheet and ringed in their class's colour, with the
+   class's mark at its foot; the one acting now is larger; a line stands where the next round begins. */
+.kwtc-chip { padding: 0; font-family: inherit; color: inherit; cursor: pointer; width: 34px; height: 34px; }
+.kwtc-chip:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
+.kwtc-chip.kwtc-hero-face { width: 34px; height: 34px; overflow: visible; border-color: var(--kwtc-class, var(--kw-gold-deep)); font-size: var(--kw-fs-3); }
+.kwtc-chip.kwtc-hero-face canvas, .kwtc-chip.kwtc-hero-face img { border-radius: 50%; }
+.kwtc-chip-cls { position: absolute; right: -5px; bottom: -5px; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; background: var(--kw-ink); border: 1px solid var(--kwtc-class, var(--kw-gold-dim)); font-size: 10px; line-height: 1; font-weight: 400; font-family: var(--kw-font-emoji); }
+.kwtc-chip.is-now, .kwtc-chip.kwtc-hero-face.is-now { width: 46px; height: 46px; border-color: var(--kw-focus); box-shadow: 0 0 0 2px var(--kw-gold-deep); }
+.kwtc-order { gap: var(--kw-s-2); overflow: visible; }
+.kwtc-next { flex: none; width: 2px; height: 28px; border-radius: 1px; background: var(--kw-line-2); }
+/* What winning takes, and how far along it is. */
+.kwtc-goal { position: absolute; left: var(--kw-s-3); top: var(--kw-s-3); pointer-events: none; }
+.kwtc-goal-chip { pointer-events: auto; display: inline-flex; align-items: center; gap: var(--kw-s-2); padding: 2px var(--kw-s-3); border-radius: var(--kw-radius); border: 1px solid var(--kw-gold-dim); background: var(--kw-panel); box-shadow: var(--kw-shadow); font-size: var(--kw-fs-2); color: var(--kw-cream); }
+.kwtc-goal-chip b { color: var(--kw-gold); font-variant-numeric: tabular-nums; }
+.kwtc-teach { top: calc(var(--kw-s-3) + 38px); }
+/* The last few things that happened, in words, under the view's buttons. */
+.kwtc-feed { position: absolute; right: var(--kw-s-3); top: calc(var(--kw-s-3) + var(--kw-touch) + var(--kw-s-2)); width: min(320px, 32%); display: grid; gap: 2px; justify-items: end; pointer-events: none; opacity: .92; }
+.kwtc-feed p { margin: 0; max-width: 100%; padding: 2px var(--kw-s-2); border-radius: var(--kw-s-1); background: var(--kw-panel); font-size: var(--kw-fs-1); line-height: 1.35; color: var(--kw-muted); }
+.kwtc-feed p:last-child { color: var(--kw-cream); border-left: 2px solid var(--kw-gold-deep); }
+.kwtc.is-demo .kwtc-goal, .kwtc.is-demo .kwtc-feed, .kwtc.is-over .kwtc-goal, .kwtc.is-over .kwtc-feed, .kwtc.is-placing .kwtc-feed { display: none; }
+/* What a slot of the bar does: the tip box, in the middle over the bar. */
+.kwtc-tipbox.is-act { right: auto; left: 50%; transform: translateX(-50%); width: min(420px, 38%); max-width: none; border-top: 2px solid var(--kw-gold-deep); }
+.kwtc-tipbox b i { font-style: normal; font-weight: 400; font-size: var(--kw-fs-1); color: var(--kw-muted); }
+.kwtc-tipbox b .kwtc-ic { width: 1.7em; height: 1.7em; }
+.kwtc-tip-facts { display: flex; flex-wrap: wrap; gap: 2px var(--kw-s-3); margin-top: var(--kw-s-1); padding-top: var(--kw-s-1); border-top: 1px solid var(--kw-line); font-size: var(--kw-fs-1); color: var(--kw-muted); }
+@media (max-width: 1100px) { .kwtc-tipbox.is-act { left: var(--kw-s-3); right: auto; bottom: auto; top: calc(var(--kw-s-3) + 38px); transform: none; width: auto; max-width: min(440px, calc(100% - 2 * var(--kw-s-3))); } }
+/* A skin for the panels and the slots, where art for one has been made (assets/tactics/ui; docs/TACTICS_ASSETS.md §8.6):
+   a nine-slice picture in place of the plain border and fill. */
+.kwtc.has-skin-panel .kwtc-card, .kwtc.has-skin-panel .kwtc-ask-box, .kwtc.has-skin-panel .kwtc-tipbox, .kwtc.has-skin-panel .kwtc-goal-chip { border: 14px solid transparent; border-image: var(--kwtc-skin-panel) 32 fill / 14px; background: none; padding: var(--kw-s-1) var(--kw-s-2); }
+.kwtc.has-skin-slot .kwtc-slot { border: 8px solid transparent; border-image: var(--kwtc-skin-slot) 16 fill / 8px; background: none; }
+/* Steps left this turn, as pips. */
+.kwtc-steps { display: inline-flex; align-items: center; gap: 3px; }
+.kwtc-steps i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--kw-block); }
+.kwtc-steps i.is-on { background: var(--kw-block); }
+/* What an action would do: each reason on a line of its own, and what comes after. */
+.kwtc-fore-why span { display: block; }
+.kwtc-fore-then { margin-top: 2px; padding-top: 2px; border-top: 1px dashed var(--kw-line); color: var(--kw-cream); }
+
 /* A phone: the card and the buttons stack, three buttons a row, no key hints. */
 @media (max-width: 640px) {
-  .kwtc-act.is-locked { display: none; }
   .kwtc-top { gap: var(--kw-s-2); padding: var(--kw-s-1) var(--kw-s-2); }
   .kwtc-title b { font-size: var(--kw-fs-3); max-width: 34vw; }
   .kwtc-title span { display: none; }
   .kwtc-chip { width: 26px; height: 26px; font-size: var(--kw-fs-2); }
-  .kwtc-chip.is-now { width: 32px; height: 32px; }
+  .kwtc-chip.kwtc-hero-face { width: 26px; height: 26px; }
+  .kwtc-chip.is-now, .kwtc-chip.kwtc-hero-face.is-now { width: 34px; height: 34px; }
+  .kwtc-chip-cls, .kwtc-next { display: none; }
+  .kwtc-order { gap: var(--kw-s-1); overflow: hidden; justify-content: flex-start; padding: 2px; }
+  .kwtc-feed { display: none; }
+  .kwtc-goal { left: var(--kw-s-2); top: var(--kw-s-2); }
+  .kwtc-goal-chip { font-size: var(--kw-fs-1); padding: 1px var(--kw-s-2); }
   .kwtc-round { display: none; }
   .kwtc-panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: "acts" "hint"; padding: var(--kw-s-2); gap: var(--kw-s-2); }
   .kwtc-card { padding: var(--kw-s-1) var(--kw-s-2); gap: var(--kw-s-2); }
@@ -303,12 +365,19 @@
   .kwtc-fore-why { display: none; }
   .kwtc-fore-num { font-size: var(--kw-fs-3); }
   .kwtc-turnview { flex-direction: column; right: var(--kw-s-2); top: var(--kw-s-2); gap: var(--kw-s-1); }
-  .kwtc-act { flex: 1 1 30%; max-width: none; min-height: var(--kw-touch); grid-template-areas: "i n" "i t"; padding: var(--kw-s-1); column-gap: var(--kw-s-1); }
-  .kwtc-act-r, .kwtc-act kbd { display: none; }
-  .kwtc-act-i { font-size: var(--kw-fs-4); }
   .kwtc-turn .kw-btn, .kwtc-confirm .kw-btn { min-height: var(--kw-touch); }
   .kwtc-hint { min-height: 0; height: 56px; }
-  .kwtc-panel { height: 316px; }
+  .kwtc-panel { height: 236px; }
+  .kwtc.is-placing .kwtc-panel { height: 316px; }
+  .kwtc-slot { width: 46px; height: 46px; }
+  .kwtc-slot-i { font-size: var(--kw-fs-4); }
+  .kwtc-slot-i .kwtc-ic { width: 36px; height: 36px; }
+  .kwtc-slot kbd, .kwtc-endturn kbd, .kwtc-schools kbd { display: none; }
+  .kwtc-cmds { gap: var(--kw-s-1); }
+  .kwtc-slot.is-locked { display: none; }
+  .kwtc-schools { flex: 1 1 100%; display: flex; }
+  .kwtc-turn { flex-basis: 100%; }
+  .kwtc-cd { font-size: var(--kw-fs-4); }
   .kwtc-faces { display: grid; grid-template-areas: "tl tr" "bl br"; }
   .kwtc-ask { right: var(--kw-s-2); bottom: var(--kw-s-2); width: 48%; }
   .kwtc-ask-box { padding: var(--kw-s-1) var(--kw-s-2); }
@@ -320,7 +389,13 @@
   .kwtc-title b { font-size: var(--kw-fs-2); max-width: 26vw; }
   .kwtc-title span, .kwtc-round { display: none; }
   .kwtc-chip { width: 24px; height: 24px; font-size: var(--kw-fs-1); }
-  .kwtc-chip.is-now { width: 28px; height: 28px; font-size: var(--kw-fs-2); }
+  .kwtc-chip.kwtc-hero-face { width: 24px; height: 24px; }
+  .kwtc-chip.is-now, .kwtc-chip.kwtc-hero-face.is-now { width: 28px; height: 28px; font-size: var(--kw-fs-2); }
+  .kwtc-chip-cls, .kwtc-next, .kwtc-feed { display: none; }
+  .kwtc-slot { width: 44px; height: 44px; }
+  .kwtc-slot-i .kwtc-ic { width: 34px; height: 34px; }
+  .kwtc-slot kbd { display: none; }
+  .kwtc-goal-chip { font-size: var(--kw-fs-1); padding: 1px var(--kw-s-2); }
   .kwtc-panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: "acts" "hint"; align-content: start; height: auto; min-height: 0; overflow-y: auto; padding: var(--kw-s-2); gap: var(--kw-s-1); border-top: 0; border-left: 1px solid var(--kw-line); }
   .kwtc-faces { display: grid; grid-template-areas: "tl tr" "bl br"; }
   .kwtc-card { padding: 2px var(--kw-s-2); gap: var(--kw-s-2); }
@@ -328,9 +403,6 @@
   .kwtc-who { left: var(--kw-s-2); bottom: var(--kw-s-2); width: 44%; }
   .kwtc-hero-face.kwtc-mug { width: 36px; height: 36px; font-size: var(--kw-fs-3); }
   .kwtc-ask { right: var(--kw-s-2); bottom: var(--kw-s-2); width: 52%; }
-  .kwtc-act { flex: 1 1 45%; max-width: none; min-height: var(--kw-touch); grid-template-areas: "i n" "i t"; padding: 2px var(--kw-s-1); column-gap: var(--kw-s-1); }
-  .kwtc-act-r, .kwtc-act kbd { display: none; }
-  .kwtc-act-i { font-size: var(--kw-fs-4); }
   .kwtc-turn .kw-btn, .kwtc-confirm .kw-btn { min-height: var(--kw-touch); }
   .kwtc-hint { min-height: 0; font-size: var(--kw-fs-1); }
   .kwtc-turnview { right: var(--kw-s-2); top: var(--kw-s-2); gap: var(--kw-s-1); }
