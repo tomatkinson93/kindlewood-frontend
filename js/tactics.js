@@ -349,10 +349,12 @@
   // own. `pick` gives the picture for this tile: the season's own if there is one ("tree-autumn"), else the plain
   // one; and among numbered variants ("tree_2") the same one for the same tile every time.
   const VARIANTS = {};
-  function pick(set, base, season, x, y) {
+  // `own`: the season gives this piece a look of its own (autumn's grass, a bare winter tree), so a picture made for
+  // summer is not used then: the season's own picture, or the drawn one.
+  function pick(set, base, season, x, y, own) {
     const all = ASSETS[set];
     if (!ASSETS.got || !all) return null;
-    for (const b of season ? [base + '-' + season, base] : [base]) {
+    for (const b of season ? (own ? [base + '-' + season] : [base + '-' + season, base]) : [base]) {
       const id = set + ':' + b, list = VARIANTS[id] || (VARIANTS[id] = Object.keys(all).filter(k => k === b || (k.startsWith(b + '_') && /^\d+$/.test(k.slice(b.length + 1)))).sort());
       if (!list.length) continue;
       const a = all[list[hash(x, y) % list.length]], img = sheet(`/assets/tactics/${set}/${a.file}`);
@@ -439,7 +441,7 @@
     diamond(c, p, k); c.fill();
     // A picture of this ground, where one has been made (assets/tactics/tiles): it fills the top, and the light, the
     // shade and the rims below are drawn over it as they are over the plain colour.
-    const tex = pick('tiles', kind, season, x, y);
+    const tex = pick('tiles', kind, season, x, y, season !== 'spring' && !!(SEASON_GROUND[season] && SEASON_GROUND[season][kind]));
     if (tex) { c.save(); diamond(c, p, k); c.clip(); c.drawImage(tex.img, p.x - hw, p.y, 2 * hw, 2 * hh); c.restore(); diamond(c, p, k); }
     // Lit from the upper left: a little lighter there, a little darker away from it.
     const lg = c.createLinearGradient(p.x - hw, p.y, p.x + hw, p.y + 2 * hh); lg.addColorStop(0, 'rgba(255,250,220,0.10)'); lg.addColorStop(1, 'rgba(10,20,30,0.10)'); c.fillStyle = lg; c.fill();
@@ -525,7 +527,8 @@
       c.save(); c.translate(0, sy); c.scale(1, 0.48); c.translate(0, -sy); c.fillStyle = sh; c.beginPath(); c.arc(sx, sy, sr, 0, 6.3); c.fill(); c.restore(); }
     // Its own picture, where one has been made (assets/tactics/props): drawn at half its size (it is made for a tile
     // 128 wide), its foot at the tile's middle; a strip of frames plays.
-    const art = pick('props', t.t, t.t === 'tree' || t.t === 'bramble' ? seasonOf() : null, x, y);
+    const leafy = t.t === 'tree' || t.t === 'bramble', sn = leafy ? seasonOf() : null;
+    const art = pick('props', t.t, sn, x, y, sn === 'autumn' || sn === 'winter');
     if (art) {
       const n = art.a.frames || 1, fw = art.a.w / n, sc = k / 2, fr = n > 1 && !still() ? Math.floor(now() / 110) % n : 0;
       if (t.hp != null && t.hp < (t.t === 'barrel' ? E().RULES.BARREL_HP : E().RULES.CRATE_HP)) c.globalAlpha = 0.8;      // the worse for a blow already taken

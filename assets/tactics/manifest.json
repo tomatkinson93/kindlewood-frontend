@@ -479,8 +479,125 @@
     "vulnerable": "vulnerable.png?v=98dd36c6",
     "weak": "weak.png?v=5d5fcfd3"
   },
-  "tiles": {},
-  "props": {},
+  "tiles": {
+    "earth": {
+      "file": "earth.png?v=acf43021",
+      "w": 128,
+      "h": 64
+    },
+    "grass": {
+      "file": "grass.png?v=10407231",
+      "w": 128,
+      "h": 64
+    },
+    "grass_2": {
+      "file": "grass_2.png?v=b02d6799",
+      "w": 128,
+      "h": 64
+    },
+    "grass_3": {
+      "file": "grass_3.png?v=8b7164ec",
+      "w": 128,
+      "h": 64
+    },
+    "grass_4": {
+      "file": "grass_4.png?v=82466728",
+      "w": 128,
+      "h": 64
+    },
+    "grass_5": {
+      "file": "grass_5.png?v=f77dfc8e",
+      "w": 128,
+      "h": 64
+    },
+    "grass_6": {
+      "file": "grass_6.png?v=148e23bf",
+      "w": 128,
+      "h": 64
+    },
+    "grass_7": {
+      "file": "grass_7.png?v=e520deed",
+      "w": 128,
+      "h": 64
+    },
+    "grass_8": {
+      "file": "grass_8.png?v=1d64cb75",
+      "w": 128,
+      "h": 64
+    },
+    "mud": {
+      "file": "mud.png?v=55995452",
+      "w": 128,
+      "h": 64
+    },
+    "mud_2": {
+      "file": "mud_2.png?v=324a27f4",
+      "w": 128,
+      "h": 64
+    },
+    "stone": {
+      "file": "stone.png?v=211b344b",
+      "w": 128,
+      "h": 64
+    },
+    "stone_2": {
+      "file": "stone_2.png?v=50cba19d",
+      "w": 128,
+      "h": 64
+    },
+    "stone_3": {
+      "file": "stone_3.png?v=d5dfc064",
+      "w": 128,
+      "h": 64
+    },
+    "water": {
+      "file": "water.png?v=58f1a7db",
+      "w": 128,
+      "h": 64
+    },
+    "water_2": {
+      "file": "water_2.png?v=450f3638",
+      "w": 128,
+      "h": 64
+    },
+    "water_3": {
+      "file": "water_3.png?v=f8384a2b",
+      "w": 128,
+      "h": 64
+    }
+  },
+  "props": {
+    "pillar": {
+      "file": "pillar.png?v=f6490fb4",
+      "w": 96,
+      "h": 92,
+      "frames": 1
+    },
+    "rock": {
+      "file": "rock.png?v=6fc3b657",
+      "w": 104,
+      "h": 72,
+      "frames": 1
+    },
+    "rock_2": {
+      "file": "rock_2.png?v=a64fe05d",
+      "w": 108,
+      "h": 74,
+      "frames": 1
+    },
+    "tree": {
+      "file": "tree.png?v=90c69626",
+      "w": 150,
+      "h": 153,
+      "frames": 1
+    },
+    "tree_2": {
+      "file": "tree_2.png?v=c2713371",
+      "w": 126,
+      "h": 157,
+      "frames": 1
+    }
+  },
   "backdrops": {},
   "portraits": {},
   "fx": {},
