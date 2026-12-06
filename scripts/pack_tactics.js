@@ -10,6 +10,12 @@
 //   assets/audio/tactics/<name>.mp3 (or .ogg, .wav)
 //   assets/audio/tactics/music/<place>-<title>.mp3
 //   assets/tactics/status/<status>.png
+//   assets/tactics/tiles/<ground>.png        the top of a kind of ground (also <ground>_2.png …, <ground>-<season>.png)
+//   assets/tactics/props/<thing>.png         a tree, a rock, a tent … (variants and seasons the same way; <thing>_strip6.png is six frames)
+//   assets/tactics/backdrops/<land>.png      the picture behind the board (also <land>-night.png, <land>-dusk.png)
+//   assets/tactics/portraits/<class>.png     a citizen's face by class (also <species>_<class>.png)
+//   assets/tactics/fx/<effect>.png           a strip of square frames
+//   assets/tactics/ui/panel.png, slot.png    nine-slice skins
 // and writes assets/tactics/manifest.json, which js/tactics.js loads. Whatever
 // is not listed keeps its stand-in (a creature's icon, an older sound, the
 // card battles' music), so a half-finished set of files is fine.
@@ -61,7 +67,20 @@ function build() {
   for (const f of list('assets/tactics/icons', /^[a-z0-9_]+\.png$/)) icons[f.replace(/\.png$/, '')] = stamped('assets/tactics/icons', f);
   const status = {};
   for (const f of list('assets/tactics/status', /^[a-z0-9_]+\.png$/)) status[f.replace(/\.png$/, '')] = stamped('assets/tactics/status', f);
-  return { creatures, sounds, icons, status, tracks: tracks(), music: list('assets/audio/tactics/music', /\.(mp3|ogg)$/).map(f => stamped('assets/audio/tactics/music', f)) };
+  // Art for the board (docs/TACTICS_ASSETS.md §8): each with its size, so the game can place it; a strip says how many frames.
+  const sized = (dir, re, more) => {
+    const out = {};
+    for (const f of list(dir, re)) {
+      const z = pngSize(path.join(ROOT, dir, f)) || { w: 0, h: 0 }, strip = /_strip(\d+)\.png$/.exec(f);
+      out[f.replace(/(_strip\d+)?\.png$/, '')] = Object.assign({ file: stamped(dir, f), w: z.w, h: z.h }, more ? more(z, strip) : {});
+    }
+    return out;
+  };
+  const NAME = /^[a-z]+(-[a-z]+)?(_\d+)?(_strip\d+)?\.png$/;
+  const tiles = sized('assets/tactics/tiles', NAME), backdrops = sized('assets/tactics/backdrops', NAME), portraits = sized('assets/tactics/portraits', /^[a-z]+(_[a-z]+)?\.png$/), ui = sized('assets/tactics/ui', /^[a-z]+\.png$/);
+  const props = sized('assets/tactics/props', NAME, (z, strip) => ({ frames: strip ? Number(strip[1]) : 1 }));
+  const fx = sized('assets/tactics/fx', /^[a-z_]+\.png$/, z => ({ frames: z.h ? Math.max(1, Math.round(z.w / z.h)) : 1 }));
+  return { creatures, sounds, icons, status, tiles, props, backdrops, portraits, fx, ui, tracks: tracks(), music: list('assets/audio/tactics/music', /\.(mp3|ogg)$/).map(f => stamped('assets/audio/tactics/music', f)) };
 }
 if (require.main === module) {
   const out = build();

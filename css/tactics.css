@@ -307,7 +307,7 @@
 .kwtc-chip { padding: 0; font-family: inherit; color: inherit; cursor: pointer; width: 34px; height: 34px; }
 .kwtc-chip:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 2px; }
 .kwtc-chip.kwtc-hero-face { width: 34px; height: 34px; overflow: visible; border-color: var(--kwtc-class, var(--kw-gold-deep)); font-size: var(--kw-fs-3); }
-.kwtc-chip.kwtc-hero-face canvas { border-radius: 50%; }
+.kwtc-chip.kwtc-hero-face canvas, .kwtc-chip.kwtc-hero-face img { border-radius: 50%; }
 .kwtc-chip-cls { position: absolute; right: -5px; bottom: -5px; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; background: var(--kw-ink); border: 1px solid var(--kwtc-class, var(--kw-gold-dim)); font-size: 10px; line-height: 1; font-weight: 400; font-family: var(--kw-font-emoji); }
 .kwtc-chip.is-now, .kwtc-chip.kwtc-hero-face.is-now { width: 46px; height: 46px; border-color: var(--kw-focus); box-shadow: 0 0 0 2px var(--kw-gold-deep); }
 .kwtc-order { gap: var(--kw-s-2); overflow: visible; }
@@ -328,6 +328,10 @@
 .kwtc-tipbox b .kwtc-ic { width: 1.7em; height: 1.7em; }
 .kwtc-tip-facts { display: flex; flex-wrap: wrap; gap: 2px var(--kw-s-3); margin-top: var(--kw-s-1); padding-top: var(--kw-s-1); border-top: 1px solid var(--kw-line); font-size: var(--kw-fs-1); color: var(--kw-muted); }
 @media (max-width: 1100px) { .kwtc-tipbox.is-act { left: var(--kw-s-3); right: auto; bottom: auto; top: calc(var(--kw-s-3) + 38px); transform: none; width: auto; max-width: min(440px, calc(100% - 2 * var(--kw-s-3))); } }
+/* A skin for the panels and the slots, where art for one has been made (assets/tactics/ui; docs/TACTICS_ASSETS.md §8.6):
+   a nine-slice picture in place of the plain border and fill. */
+.kwtc.has-skin-panel .kwtc-card, .kwtc.has-skin-panel .kwtc-ask-box, .kwtc.has-skin-panel .kwtc-tipbox, .kwtc.has-skin-panel .kwtc-goal-chip { border: 14px solid transparent; border-image: var(--kwtc-skin-panel) 32 fill / 14px; background: none; padding: var(--kw-s-1) var(--kw-s-2); }
+.kwtc.has-skin-slot .kwtc-slot { border: 8px solid transparent; border-image: var(--kwtc-skin-slot) 16 fill / 8px; background: none; }
 /* Steps left this turn, as pips. */
 .kwtc-steps { display: inline-flex; align-items: center; gap: 3px; }
 .kwtc-steps i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--kw-block); }

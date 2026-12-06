@@ -479,6 +479,12 @@
     "vulnerable": "vulnerable.png?v=98dd36c6",
     "weak": "weak.png?v=5d5fcfd3"
   },
+  "tiles": {},
+  "props": {},
+  "backdrops": {},
+  "portraits": {},
+  "fx": {},
+  "ui": {},
   "tracks": [
     {
       "key": "boss-no-way-but-through",

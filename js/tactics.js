@@ -271,12 +271,12 @@
   // Written by scripts/pack_tactics.js from the files in assets/sprites/
   // creatures and assets/audio/tactics. Whatever is missing has a stand-in:
   // a creature's icon, an older sound, the card battles' music.
-  const ASSETS = { loaded: false, creatures: {}, sounds: {}, music: [], icons: {}, status: {}, tracks: [] };
+  const ASSETS = { loaded: false, got: false, creatures: {}, sounds: {}, music: [], icons: {}, status: {}, tracks: [], tiles: {}, props: {}, backdrops: {}, portraits: {}, fx: {}, ui: {} };
   function loadAssets() {
     if (ASSETS.loaded || typeof global.fetch !== 'function') return Promise.resolve(ASSETS);
     ASSETS.loaded = true;
     return global.fetch('/assets/tactics/manifest.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => {
-      if (j) { ASSETS.creatures = j.creatures || {}; ASSETS.sounds = j.sounds || {}; ASSETS.music = j.music || []; ASSETS.icons = j.icons || {}; ASSETS.status = j.status || {}; ASSETS.tracks = j.tracks || []; }
+      if (j) { ASSETS.creatures = j.creatures || {}; ASSETS.sounds = j.sounds || {}; ASSETS.music = j.music || []; ASSETS.icons = j.icons || {}; ASSETS.status = j.status || {}; ASSETS.tracks = j.tracks || []; for (const k of ['tiles', 'props', 'backdrops', 'portraits', 'fx', 'ui']) ASSETS[k] = j[k] || {}; ASSETS.got = true; }
       return ASSETS;
     });
   }
@@ -344,6 +344,34 @@
     if (!IMG[url]) { const i = new global.Image(); i.src = url; IMG[url] = i; }
     return IMG[url].complete && IMG[url].naturalWidth ? IMG[url] : null;
   }
+  // Art that can be dropped in (docs/TACTICS_ASSETS.md §8; scripts/pack_tactics.js lists what is there): a picture for
+  // a kind of ground, a thing on the board, a land's backdrop, an effect. Until a file is there the board draws its
+  // own. `pick` gives the picture for this tile: the season's own if there is one ("tree-autumn"), else the plain
+  // one; and among numbered variants ("tree_2") the same one for the same tile every time.
+  const VARIANTS = {};
+  function pick(set, base, season, x, y) {
+    const all = ASSETS[set];
+    if (!ASSETS.got || !all) return null;
+    for (const b of season ? [base + '-' + season, base] : [base]) {
+      const id = set + ':' + b, list = VARIANTS[id] || (VARIANTS[id] = Object.keys(all).filter(k => k === b || (k.startsWith(b + '_') && /^\d+$/.test(k.slice(b.length + 1)))).sort());
+      if (!list.length) continue;
+      const a = all[list[hash(x, y) % list.length]], img = sheet(`/assets/tactics/${set}/${a.file}`);
+      return img ? { a, img } : null;
+    }
+    return null;
+  }
+  // A citizen's portrait, where one has been made for their class (for their kind first: "mice_guard", then "guard").
+  function portraitOf(u) {
+    const P = ASSETS.portraits || {}, sp = String((S.setup && S.setup.species) || 'mice').toLowerCase().replace(/[^a-z]/g, '');
+    const a = u && u.side === 'player' ? (P[sp + '_' + u.cls] || P[u.cls]) : null;
+    return a ? '/assets/tactics/portraits/' + a.file : null;
+  }
+  // The picture behind the board: the land's, and the hour's own where there is one ("forest-night").
+  function backdropOf(st, sky) {
+    const B = ASSETS.backdrops || {}, land = st.map.lair ? 'lair' : st.map.land, own = B[land + '-' + sky.time], a = own || B[land];
+    const img = a ? sheet('/assets/tactics/backdrops/' + a.file) : null;
+    return img ? { img, own: !!own } : null;
+  }
   function spriteOf(v, t) {
     const KV = global.KWVillagers;
     if (!KV || !KV.meta || !KV.spriteFor) return null;
@@ -409,6 +437,10 @@
     }
     c.fillStyle = g.top[hash(x, y) % g.top.length];
     diamond(c, p, k); c.fill();
+    // A picture of this ground, where one has been made (assets/tactics/tiles): it fills the top, and the light, the
+    // shade and the rims below are drawn over it as they are over the plain colour.
+    const tex = pick('tiles', kind, season, x, y);
+    if (tex) { c.save(); diamond(c, p, k); c.clip(); c.drawImage(tex.img, p.x - hw, p.y, 2 * hw, 2 * hh); c.restore(); diamond(c, p, k); }
     // Lit from the upper left: a little lighter there, a little darker away from it.
     const lg = c.createLinearGradient(p.x - hw, p.y, p.x + hw, p.y + 2 * hh); lg.addColorStop(0, 'rgba(255,250,220,0.10)'); lg.addColorStop(1, 'rgba(10,20,30,0.10)'); c.fillStyle = lg; c.fill();
     // Where higher ground stands behind it, its foot is in shade.
@@ -457,7 +489,7 @@
       for (let i = 1; i <= 5; i++) { const q = spot(i, 1), q2 = spot(i + 5, 1); c.beginPath(); c.moveTo(q.x, q.y); c.quadraticCurveTo((q.x + q2.x) / 2, Math.min(q.y, q2.y) - 9 * k, q2.x, q2.y); c.stroke(); }
       c.fillStyle = '#8a2f3c'; for (let i = 1; i <= 4; i++) { const q = spot(i + 11, 1.5); c.beginPath(); c.arc(q.x, q.y - 4 * k, q.r, 0, 6.3); c.fill(); }
       c.lineWidth = 1; c.lineCap = 'butt';
-    } else if (t.t === kind && !GROUND_PLAIN[kind]) {
+    } else if (t.t === kind && !GROUND_PLAIN[kind] && !tex) {
       // Open ground has a little life of its own: tufts and a flower on grass, pebbles on stone, reeds on mud.
       const hsh = hash(x * 7 + 3, y * 13 + 5);
       if (kind === 'grass' && season !== 'winter') {
@@ -491,6 +523,15 @@
     { const tallp = t.t === 'tree' ? 1.7 : t.t === 'pillar' || t.t === 'tent' ? 1.3 : 1, sx = cx + 10 * k * tallp, sy = cy + 4 * k * tallp, sr = 20 * k * tallp;
       const sh = c.createRadialGradient(sx, sy, 1, sx, sy, sr); sh.addColorStop(0, 'rgba(10,18,8,0.40)'); sh.addColorStop(1, 'rgba(10,18,8,0)');
       c.save(); c.translate(0, sy); c.scale(1, 0.48); c.translate(0, -sy); c.fillStyle = sh; c.beginPath(); c.arc(sx, sy, sr, 0, 6.3); c.fill(); c.restore(); }
+    // Its own picture, where one has been made (assets/tactics/props): drawn at half its size (it is made for a tile
+    // 128 wide), its foot at the tile's middle; a strip of frames plays.
+    const art = pick('props', t.t, t.t === 'tree' || t.t === 'bramble' ? seasonOf() : null, x, y);
+    if (art) {
+      const n = art.a.frames || 1, fw = art.a.w / n, sc = k / 2, fr = n > 1 && !still() ? Math.floor(now() / 110) % n : 0;
+      if (t.hp != null && t.hp < (t.t === 'barrel' ? E().RULES.BARREL_HP : E().RULES.CRATE_HP)) c.globalAlpha = 0.8;      // the worse for a blow already taken
+      c.drawImage(art.img, fr * fw, 0, fw, art.a.h, cx - fw * sc / 2, cy + 9 * k - art.a.h * sc, fw * sc, art.a.h * sc); c.globalAlpha = 1;
+      return;
+    }
     if (t.t === 'tent') {              // a ridge tent: two slopes of canvas, a dark door
       c.fillStyle = '#b89a6a'; c.beginPath(); c.moveTo(cx - 17 * k, cy + 3 * k); c.lineTo(cx - 2 * k, cy - 24 * k); c.lineTo(cx + 6 * k, cy + 7 * k); c.closePath(); c.fill();
       c.fillStyle = '#8f744b'; c.beginPath(); c.moveTo(cx - 2 * k, cy - 24 * k); c.lineTo(cx + 17 * k, cy - 1 * k); c.lineTo(cx + 6 * k, cy + 7 * k); c.closePath(); c.fill();
@@ -883,6 +924,15 @@
     const sko = skyOf(), sk = SKY[st.map.lair ? (st.dark ? 'dark' : 'lair') : sko.time === 'night' ? 'night' : sko.weather !== 'clear' ? sko.weather : (SKY[sko.time] ? sko.time : 'open')];
     sky.addColorStop(0, sk[0]); sky.addColorStop(0.55, sk[1]); sky.addColorStop(1, sk[2]);
     c.fillStyle = sky; c.fillRect(0, 0, G.w, G.h);
+    // The land's own picture behind the board, where one has been made (assets/tactics/backdrops): it covers the
+    // screen, and without one of its own for the hour or the weather it is tinted towards them.
+    const bd = backdropOf(st, sko);
+    if (bd) {
+      const r = Math.max(G.w / bd.img.naturalWidth, G.h / bd.img.naturalHeight), bw = bd.img.naturalWidth * r, bh = bd.img.naturalHeight * r;
+      c.drawImage(bd.img, (G.w - bw) / 2, (G.h - bh) / 2, bw, bh);
+      const wash = !bd.own && sko.time === 'night' ? 'rgba(8,12,44,0.62)' : !bd.own && sko.time === 'dusk' ? 'rgba(150,70,40,0.26)' : sko.weather !== 'clear' ? 'rgba(96,106,116,0.38)' : null;
+      if (wash) { c.fillStyle = wash; c.fillRect(0, 0, G.w, G.h); }
+    }
     if (jolt) c.translate(Math.sin(t / 14) * 3 * jolt * G.scale, Math.cos(t / 11) * 2 * jolt * G.scale);      // a heavy blow jolts the board
     // …and the view pushes in a touch, about the middle, and eases back.
     const punch = S.punch && t < S.punch && !still() ? Math.sin(Math.PI * (S.punch - t) / 260) * 0.018 : 0;
@@ -1185,8 +1235,11 @@
   function drawFx(c, t) {
     S.fx = S.fx.filter(f => t - f.t0 < f.ms);
     for (const f of S.fx) {
-      const paint = PAINT[f.kind];
-      if (paint) paint(c, f, Math.max(0, Math.min(1, (t - f.t0) / f.ms)), G.scale);
+      const paint = PAINT[f.kind], p = Math.max(0, Math.min(1, (t - f.t0) / f.ms));
+      // A drawn effect, where one has been made (assets/tactics/fx): a strip of square frames, played once over the place.
+      const art = !f.to && ASSETS.fx[f.kind], img = art ? sheet('/assets/tactics/fx/' + art.file) : null;
+      if (img) { const n = Math.max(1, art.frames || 1), fw = art.w / n, o = above(f.at, 22), side = 96 * G.scale; c.drawImage(img, Math.min(n - 1, Math.floor(p * n)) * fw, 0, fw, art.h, o.x - side / 2, o.y - side / 2, side, side); }
+      else if (paint) paint(c, f, p, G.scale);
     }
   }
   // Something leaves the user for a place and is waited for; then what it does on arriving.
@@ -1234,7 +1287,7 @@
   const say = text => {
     const h = S.el && S.el.querySelector('.kwtc-log'); if (h) h.textContent = text;
     const f = S.el && S.el.querySelector('.kwtc-feed');
-    if (!f || !text || S.demo) return;
+    if (!f || !text || S.demo || (S.state && S.state.status === 'placing')) return;      // the placing screen says its own piece
     S.lines = (S.lines || []).filter(l => l !== text).concat([text]).slice(-3);
     f.innerHTML = S.lines.map(l => `<p>${esc(l)}</p>`).join('');
   };
@@ -1382,13 +1435,18 @@
   function paintTop() {
     const e = E(), st = S.state, box = S.el && S.el.querySelector('.kwtc-order');
     if (!box || !st) return;
+    // A skin for the panels and the bar's slots, where one has been made (assets/tactics/ui): the stylesheet uses it.
+    for (const part of ['panel', 'slot']) {
+      const a = (ASSETS.ui || {})[part], on = !!a;
+      if (S.el.classList.contains('has-skin-' + part) !== on) { S.el.classList.toggle('has-skin-' + part, on); if (on) S.el.style.setProperty('--kwtc-skin-' + part, `url("/assets/tactics/ui/${a.file}")`); }
+    }
     // Who is left to act this round, then the round after: a mark stands between them.
     const alive = id => { const u = e.unit(st, id); return u && !u.down; };
     const now = st.order.slice(st.index).filter(alive), ids = now.concat(e.computeOrder(st).filter(alive)).slice(0, 9);
     box.innerHTML = `<span class="kwtc-round">Round ${st.round}</span>` + ids.map((id, i) => {
       const u = e.unit(st, id);
-      const face = u.side === 'enemy' ? faceOf(u) : null;
-      // A citizen's face is drawn from the villager sheet (drawFaces), ringed in their class's colour, with the class's mark at its foot.
+      const face = u.side === 'enemy' ? faceOf(u) : portraitOf(u);
+      // A citizen's face is their class's portrait where one has been made (assets/tactics/portraits); else it is drawn from the villager sheet (drawFaces), ringed in their class's colour, with the class's mark at its foot.
       return (i === now.length && i > 0 ? '<span class="kwtc-next" title="The next round begins here" aria-hidden="true"></span>' : '')
         + `<button type="button" class="kwtc-chip is-${u.side}${i === 0 ? ' is-now' : ''}${face ? ' has-face' : ''}${u.side === 'player' ? ' kwtc-hero-face' : ''}" data-kwt="who" data-id="${esc(u.id)}" style="--kwtc-class:${CLASS_COLOUR[u.cls] || CLASS_COLOUR.creature}" title="${esc(u.name)}" aria-label="${esc(u.name)}${i === 0 ? ', acting now' : ''}">`
         + (face ? `<img src="${esc(face)}" alt="" draggable="false">` : u.side === 'player' ? `<i aria-hidden="true">${esc(u.icon || '•')}</i><canvas width="88" height="88" aria-hidden="true"></canvas><b class="kwtc-chip-cls" aria-hidden="true">${esc(u.icon || '')}</b>` : esc(u.icon || '•')) + `</button>`;
@@ -1437,7 +1495,7 @@
   // A face for a card: a citizen's head from the villager sheet (drawFaces fills the canvas; their class's emoji until
   // then), a foe's picture where there is one, else its emoji. Ringed in the class's colour.
   function faceHtml(u) {
-    const art = u.side === 'enemy' ? faceOf(u) : null;
+    const art = u.side === 'enemy' ? faceOf(u) : portraitOf(u);
     return `<span class="kwtc-hero-face kwtc-mug${art ? ' has-img' : ''}${u.side === 'enemy' ? ' is-foe' : ''}" style="--kwtc-class:${CLASS_COLOUR[u.cls] || CLASS_COLOUR.creature}" aria-hidden="true">`
       + (art ? `<img src="${esc(art)}" alt="" draggable="false">` : `<i>${esc(u.icon || '•')}</i>${u.side === 'player' ? '<canvas width="88" height="88"></canvas>' : ''}`) + `</span>`;
   }

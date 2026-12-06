@@ -479,7 +479,7 @@ console.log('17. Foes with art');
   check('17d. its feet are on its tile: the foot point is inside the frame, near its bottom', keys.every(k => foes[k].foot.x > foes[k].w * 0.25 && foes[k].foot.x < foes[k].w * 0.75 && foes[k].foot.y > foes[k].h * 0.85 && foes[k].foot.y <= foes[k].h));
   check('17e. the screen draws it at that size from that foot, with its health bar over its head', /const z = 0\.62 \* k \* art\.scale, hop = !art\.moving && v\.walking && !still\(\) \? Math\.abs\(Math\.sin\(t \/ 85\)\) \* 3\.5 \* k : 0;/.test(J)
     && /p\.x - art\.foot\.x \* z, p\.y \+ 3 \* k - hop - art\.foot\.y \* z \* breath, art\.w \* z, art\.h \* z \* breath\);/.test(J) && /Math\.max\(30 \* k, \(v\.tall \|\| 34 \* k\) \+ 2 \* k\)/.test(J) && /v\.tall = art\.tall \* z;/.test(J));
-  check('17f. a foe with a face shows it in the row of who acts next', /const face = u\.side === 'enemy' \? faceOf\(u\) : null;/.test(J) && /\.kwtc-chip\.has-face img \{[^}]*object-fit: cover;/.test(CSS) && keys.every(k => { const p = png('assets/sprites/creatures/' + foes[k].face); return p && p.w === 64 && p.h === 64; }));
+  check('17f. a foe with a face shows it in the row of who acts next', /const face = u\.side === 'enemy' \? faceOf\(u\) : portraitOf\(u\);/.test(J) && /\.kwtc-chip\.has-face img \{[^}]*object-fit: cover;/.test(CSS) && keys.every(k => { const p = png('assets/sprites/creatures/' + foes[k].face); return p && p.w === 64 && p.h === 64; }));
   check('17g. the source exports are kept, each with its eight rotations', keys.every(k => ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west'].every(d => fs.existsSync(path.join(ROOT, 'art/tactics/foes', k, 'rotations', d + '.png')))));
   const C3 = require(path.join(ROOT, 'scripts', 'check_live.js')).wanted();
   check('17h. the check on the live site covers every foe\'s sheet and face', keys.every(k => C3.includes('assets/sprites/creatures/' + foes[k].file) && C3.includes('assets/sprites/creatures/' + foes[k].face)));
@@ -640,7 +640,7 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
       && /a lantern helps a Guard&#39;s borrowed healing|a lantern helps a Guard's borrowed healing/.test(gp));
     check('18I2. a shield left on the back by a two-handed weapon is named as doing nothing', /On their back/.test(K._pageHtml(guard({ kinds, gear: { weapon: { name: 'Halberd', kind_name: 'Polearm', says: 'x' }, idle: { name: 'Tower Shield', icon: '🧱', says: 'On their back: no shield goes with a weapon that takes two hands.' } } }))));
     check('18J. equipping says when a shield or a two-handed weapon went back to the stores', /if \(d\.note && typeof showBuildToast === 'function'\) showBuildToast\(d\.note, 'success'\);/.test(read('js/inventory.js')));
-    check('18K. Help: everyone has an Attack; a caster\'s is feeble; two hands, no shield', /Everyone also has an <b>Attack<\/b>, on its own button/.test(read('js/help.js')) && /can only manage a feeble knock/.test(read('js/help.js')) && /take two hands, so no shield goes with them/.test(read('js/help.js')));
+    check('18K. Help: everyone has an Attack; a caster\'s is feeble; two hands, no shield', /Everyone also has an <b>Attack<\/b>, first in the bar/.test(read('js/help.js')) && /can only manage a feeble knock/.test(read('js/help.js')) && /take two hands, so no shield goes with them/.test(read('js/help.js')));
   }
   // Study and the passive slot (stage D).
   {
@@ -983,7 +983,7 @@ console.log('26. Battlefields: bigger, a landmark on each, hazard ground, things
   // The screen.
   check('26f. the new ground is drawn: planks, white water, a tangle of brambles', /bridge:\s+\{ top:/.test(J) && /rapids:\s+\{ top:/.test(J) && /else if \(t\.t === 'bridge'\) \{\s+\/\/ planks, across/.test(J) && /else if \(t\.t === 'rapids'\)/.test(J) && /else if \(t\.t === 'bramble'\)/.test(J));
   check('26g. and what stands on it: a tent, a crate and a barrel (the worse for a blow already taken), a fire that moves', /if \(t\.t === 'tent'\)/.test(J) && /else if \(t\.t === 'crate' \|\| t\.t === 'barrel'\)/.test(J) && /const worn = t\.hp != null && t\.hp </.test(J) && /else if \(t\.t === 'fire'\)/.test(J) && /if \(E\(\)\.COVER\[tile\.t\] \|\| tile\.t === 'fire'\) drawProp\(c, q\.x, q\.y, tile\);/.test(J));
-  check('26h. open ground has a little life: tufts and a flower on grass, pebbles on stone, reeds on mud', /else if \(t\.t === kind && !GROUND_PLAIN\[kind\]\)/.test(J) && /if \(kind === 'grass' && season !== 'winter'\)/.test(J) && /else if \(kind === 'stone'\)/.test(J) && /else if \(kind === 'mud'\)/.test(J));
+  check('26h. open ground has a little life: tufts and a flower on grass, pebbles on stone, reeds on mud', /else if \(t\.t === kind && !GROUND_PLAIN\[kind\] && !tex\)/.test(J) && /if \(kind === 'grass' && season !== 'winter'\)/.test(J) && /else if \(kind === 'stone'\)/.test(J) && /else if \(kind === 'mud'\)/.test(J));
   check('26i. the sky is drawn: its colour by the hour and the weather, the dark of night with each fire\'s warm pool, rain, fog, and what drifts by the season', /function drawSky\(c, t\)/.test(J) && /night: \['#0d1430'/.test(J) && /if \(sky\.weather === 'rain'\)/.test(J) && /else if \(sky\.weather === 'fog'\)/.test(J)
     && /c\.globalCompositeOperation = 'lighter';/.test(J) && /const flakes = season === 'winter'/.test(J) && /flies = sky\.time === 'night'/.test(J) && /drawSky\(c, t\);\s+\/\/ Over each head, after the light[^\n]*\n\s+for \(const v of units\) drawUnit\(c, v, t, 'hud'\);\s+drawIntent\(c, t\);\s+drawFx\(c, t\);/.test(J));
   check('26j. nothing of it moves for someone who asked for less motion', /const sky = skyOf\(\), k = G\.scale, W = G\.w, H = G\.h, season = seasonOf\(\), quiet = still\(\);/.test(J) && /if \(quiet\) return;\s+\/\/ What falls or drifts/.test(J) && /const fl = still\(\) \? 0 :/.test(J));
@@ -1040,6 +1040,33 @@ console.log('28. The screen round the board');
   check('28g. a slot that cannot be used is not disabled (so it can still be pointed at and tabbed to, and says why): it is marked, and choosing it does nothing', /\$\{can\.ok \? '' : ' aria-disabled="true"'\}/.test(J) && /if \(!a \|\| !e\.canUse\(st, u, a\)\.ok\) return;/.test(J) && /'🚫 ' \+ why/.test(J));
   check('28h. on a touch screen a tapped slot shows no card: the hint under the bar says what it does and how far', /reachText\(a\)\]\.filter\(Boolean\)\.join\(' · '\)/.test(J) && /tipFor\(slot && fromTouch\(ev\) \? null : n \|\| null\)/.test(J));
   check('28i. the stylesheet keeps to tokens: no colour written out, no layer by number, nothing forced', !/#[0-9a-fA-F]{3,8}\b/.test(CSS) && !/rgba?\(/.test(CSS) && !/z-index:\s*\d/.test(CSS) && !/!important/.test(CSS));
+}
+
+// ── 29. Art that can be dropped in: ground, things, backdrops, portraits, effects, a skin ──────────────
+console.log('29. Art that can be dropped in');
+{
+  const J = read('js/tactics.js'), CSS = read('css/tactics.css'), P = read('scripts/pack_tactics.js');
+  const fs = require('fs'), path = require('path'), os = require('os');
+  // `pick`, as the page has it: the season's own first, then the plain one; numbered variants by the tile, always the same for a tile.
+  const src = J.slice(J.indexOf('  const VARIANTS = {};'), J.indexOf('  // A citizen\'s portrait, where one has been made'));
+  const mk = (assets) => new Function('ASSETS', 'hash', 'sheet', src + '; return pick;')(assets, (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0, url => ({ url }));
+  const A = { got: true, props: { tree: { file: 'tree.png' }, tree_2: { file: 'tree_2.png' }, 'tree-autumn': { file: 'tree-autumn.png' }, treehouse: { file: 'no.png' }, rock: { file: 'rock.png' } }, tiles: {} };
+  const pick = mk(A), seen = new Set();
+  for (let x = 0; x < 12; x++) for (let y = 0; y < 12; y++) seen.add(pick('props', 'tree', 'summer', x, y).a.file);
+  check('29a. a thing with numbered variants shows one or another by the tile, the same one for the same tile; a name that only begins alike is not a variant', seen.size === 2 && seen.has('tree.png') && seen.has('tree_2.png') && pick('props', 'tree', 'summer', 3, 4).a.file === pick('props', 'tree', 'summer', 3, 4).a.file);
+  check('29b. a season\'s own picture is used in that season; what has no picture gives nothing, and the board draws its own', pick('props', 'tree', 'autumn', 1, 1).a.file === 'tree-autumn.png' && pick('props', 'rock', 'autumn', 1, 1).a.file === 'rock.png' && pick('props', 'tent', null, 1, 1) === null && pick('tiles', 'grass', 'summer', 0, 0) === null
+    && mk({ got: false, props: A.props })('props', 'tree', null, 0, 0) === null);
+  check('29c. the ground takes a picture for its top, under the light, the shade and the rims; a thing takes its own in place of the drawn one, a strip of frames playing', /const tex = pick\('tiles', kind, season, x, y\);/.test(J) && /c\.drawImage\(tex\.img, p\.x - hw, p\.y, 2 \* hw, 2 \* hh\);/.test(J) && /const art = pick\('props', t\.t,/.test(J) && /Math\.floor\(now\(\) \/ 110\) % n : 0;/.test(J) && /&& !GROUND_PLAIN\[kind\] && !tex\)/.test(J));
+  check('29d. a land\'s backdrop covers the screen behind the board; without one of its own for the hour it is tinted towards night or dusk, and greyed under rain and fog', /function backdropOf\(st, sky\)/.test(J) && /own = B\[land \+ '-' \+ sky\.time\], a = own \|\| B\[land\];/.test(J) && /const r = Math\.max\(G\.w \/ bd\.img\.naturalWidth, G\.h \/ bd\.img\.naturalHeight\)/.test(J) && /!bd\.own && sko\.time === 'night' \?/.test(J));
+  check('29e. a class\'s portrait, for the citizen\'s kind first, stands on the card, in the row of who acts next and in the forecast', /const a = u && u\.side === 'player' \? \(P\[sp \+ '_' \+ u\.cls\] \|\| P\[u\.cls\]\) : null;/.test(J) && /const art = u\.side === 'enemy' \? faceOf\(u\) : portraitOf\(u\);/.test(J) && /const face = u\.side === 'enemy' \? faceOf\(u\) : portraitOf\(u\);/.test(J));
+  check('29f. an effect that lands can be a strip of square frames; what flies stays drawn', /const art = !f\.to && ASSETS\.fx\[f\.kind\]/.test(J) && /Math\.min\(n - 1, Math\.floor\(p \* n\)\) \* fw/.test(J) && /else if \(paint\) paint\(c, f, p, G\.scale\);/.test(J));
+  check('29g. a nine-slice skin for the panels and the slots is used by the stylesheet once its file is there', /S\.el\.classList\.toggle\('has-skin-' \+ part, on\)/.test(J) && /\.kwtc\.has-skin-panel \.kwtc-card,[^{]*\{ border: 14px solid transparent; border-image: var\(--kwtc-skin-panel\) 32 fill \/ 14px;/.test(CSS) && /\.kwtc\.has-skin-slot \.kwtc-slot \{ border: 8px solid transparent; border-image: var\(--kwtc-skin-slot\) 16 fill \/ 8px;/.test(CSS));
+  // The packer, on a folder of its own: names, sizes and frames.
+  const { build } = require('../scripts/pack_tactics.js'), m = build();
+  check('29h. the manifest lists the six kinds, and whatever is in their folders (nothing has to be)', ['tiles', 'props', 'backdrops', 'portraits', 'fx', 'ui'].every(k => m[k] && typeof m[k] === 'object') && /const NAME = \/\^\[a-z\]\+\(-\[a-z\]\+\)\?\(_\\d\+\)\?\(_strip\\d\+\)\?\\\.png\$\/;/.test(P) && /frames: strip \? Number\(strip\[1\]\) : 1/.test(P) && /Math\.max\(1, Math\.round\(z\.w \/ z\.h\)\)/.test(P));
+  check('29i. the page takes the six lists from the manifest and looks for nothing before it has come', /for \(const k of \['tiles', 'props', 'backdrops', 'portraits', 'fx', 'ui'\]\) ASSETS\[k\] = j\[k\] \|\| \{\}; ASSETS\.got = true;/.test(J) && /if \(!ASSETS\.got \|\| !all\) return null;/.test(J));
+  const doc = read('docs/TACTICS_ASSETS.md');
+  check('29j. the asset guide says, for each kind, the folder, the size, the names and the tool to make it with', ['assets/tactics/tiles/', 'assets/tactics/props/', 'assets/tactics/backdrops/', 'assets/tactics/portraits/', 'assets/tactics/fx/', 'assets/tactics/ui/'].every(x => doc.includes(x)) && /### 8\.0 Where to make each piece/.test(doc) && /128 × 64/.test(doc) && /fire_strip6\.png/.test(doc));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
