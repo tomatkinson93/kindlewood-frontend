@@ -54,6 +54,8 @@
     flag:     { top: ['#7d7b86', '#85838e', '#75737e'], left: '#56545e', right: '#47454e' },
     earth:    { top: ['#6f5a40', '#776147', '#67533a'], left: '#4c3d2a', right: '#3f3222' },
   };
+  // The faces of a raised tile: [left top, right top, left bottom, right bottom]. Earth under grass, darker stone under stone.
+  const FACE = { grass: ['#7a5a3a', '#5e442c', '#3a2c1e', '#2a2016'], mud: ['#6a5a3c', '#54472e', '#352c1c', '#281f14'], stone: ['#858073', '#6c675c', '#4c483f', '#3c3932'], earth: ['#5e4a34', '#4a3a28', '#30261a', '#241c13'] };
   const GROUND_PLAIN = { flag: true, earth: true, water: true, shallows: true, snow: true, ice: true, mire: true, bridge: true, rapids: true };      // ground that takes no tufts or pebbles
   // What is behind the board: dusk over open country; in a lair, the dark of the place.
   const SKY = { open: ['#31465c', '#3a3a36', '#1d150d'], lair: ['#15131c', '#1c1a22', '#0c0a0e'], dark: ['#07070c', '#0d0c14', '#040406'],
@@ -146,7 +148,7 @@
     return '';
   }
   const INK = 'rgba(30, 20, 10, 0.28)';
-  const TINT = { move: 'rgba(90, 160, 255, 0.42)', path: 'rgba(255, 255, 255, 0.5)', range: 'rgba(255, 214, 120, 0.2)', foe: 'rgba(240, 90, 70, 0.55)', friend: 'rgba(120, 220, 140, 0.55)', danger: 'rgba(240, 90, 70, 0.26)' };
+  const TINT = { move: 'rgba(100, 180, 255, 0.24)', path: 'rgba(255, 255, 255, 0.5)', range: 'rgba(255, 214, 120, 0.2)', foe: 'rgba(240, 90, 70, 0.55)', friend: 'rgba(120, 220, 140, 0.55)', danger: 'rgba(240, 90, 70, 0.26)' };
   const TEAM = { player: '#f0cf7a', enemy: '#e0705f' };
   const CLASS_COLOUR = { guard: '#7fa3c9', archer: '#8fc070', wizard: '#b18ae0', hearthkeeper: '#f0a058', villager: '#cdb48a', creature: '#e0705f' };
   const STATUS = { weak: ['Weak', '↓'], vulnerable: ['Vulnerable', '◎'], slow: ['Slowed', '🐌'], poison: ['Poisoned', '☠'], stun: ['Stunned', '💫'], bold: ['Emboldened', '⬆'],
@@ -389,14 +391,44 @@
     const kind = GROUND[t.t] ? t.t : (S.state.map.ground || (E().LANDS[S.state.map.land] || {}).ground || 'grass');
     const g = (SEASON_GROUND[season] && SEASON_GROUND[season][kind]) || GROUND[kind];
     const p = tileXY(x, y, t.h - (t.t === 'water' ? 0.25 : t.t === 'shallows' || t.t === 'rapids' ? 0.12 : t.t === 'ice' ? 0.1 : 0)), drop = (t.h + 0.9) * G.lift * k;
-    // The two faces towards the viewer, down to the slab the board sits on.
-    c.fillStyle = g.left;
-    c.beginPath(); c.moveTo(p.x - G.tw / 2 * k, p.y + G.th / 2 * k); c.lineTo(p.x, p.y + G.th * k); c.lineTo(p.x, p.y + G.th * k + drop); c.lineTo(p.x - G.tw / 2 * k, p.y + G.th / 2 * k + drop); c.closePath(); c.fill();
-    c.fillStyle = g.right;
-    c.beginPath(); c.moveTo(p.x + G.tw / 2 * k, p.y + G.th / 2 * k); c.lineTo(p.x, p.y + G.th * k); c.lineTo(p.x, p.y + G.th * k + drop); c.lineTo(p.x + G.tw / 2 * k, p.y + G.th / 2 * k + drop); c.closePath(); c.fill();
+    // The two faces towards the viewer, down to the slab the board sits on: earth under turf (stone under stone),
+    // darker towards the bottom and to the right, in bands; and the turf hangs a little over the edge.
+    const face = FACE[kind], hw = G.tw / 2 * k, hh = G.th / 2 * k;
+    for (const side of [-1, 1]) {
+      const fx = p.x + side * hw;
+      if (face) { const fg = c.createLinearGradient(0, p.y + hh, 0, p.y + 2 * hh + drop); fg.addColorStop(0, face[side < 0 ? 0 : 1]); fg.addColorStop(1, face[side < 0 ? 2 : 3]); c.fillStyle = fg; }
+      else c.fillStyle = side < 0 ? g.left : g.right;
+      c.beginPath(); c.moveTo(fx, p.y + hh); c.lineTo(p.x, p.y + 2 * hh); c.lineTo(p.x, p.y + 2 * hh + drop); c.lineTo(fx, p.y + hh + drop); c.closePath(); c.fill();
+      if (face && drop > 14 * k) {
+        c.strokeStyle = 'rgba(20,12,6,0.28)'; c.lineWidth = 1;
+        for (let i = 1; i * 12 * k < drop - 4 * k; i++) { const yy = i * 12 * k + ((hash(x * 7 + i, y) % 5) - 2) * k; c.beginPath(); c.moveTo(fx, p.y + hh + yy); c.lineTo(p.x, p.y + 2 * hh + yy + ((hash(x, y * 5 + i) % 5) - 2) * k); c.stroke(); }
+        c.fillStyle = side < 0 ? g.left : g.right; c.beginPath(); c.moveTo(fx, p.y + hh);
+        for (let i = 0; i <= 6; i++) { const q = i / 6; c.lineTo(fx + (p.x - fx) * q, p.y + hh + hh * q + (i % 2 ? (4 + hash(x + i, y) % 3) * k : 1.5 * k)); }
+        c.lineTo(p.x, p.y + 2 * hh); c.closePath(); c.fill();
+      }
+    }
     c.fillStyle = g.top[hash(x, y) % g.top.length];
     diamond(c, p, k); c.fill();
-    c.strokeStyle = INK; c.lineWidth = 1; c.stroke();
+    // Lit from the upper left: a little lighter there, a little darker away from it.
+    const lg = c.createLinearGradient(p.x - hw, p.y, p.x + hw, p.y + 2 * hh); lg.addColorStop(0, 'rgba(255,250,220,0.10)'); lg.addColorStop(1, 'rgba(10,20,30,0.10)'); c.fillStyle = lg; c.fill();
+    // Where higher ground stands behind it, its foot is in shade.
+    const m0 = S.state.map;
+    for (const [bd, ex] of [[turn(-1, 0, true), -1], [turn(0, -1, true), 1]]) {
+      const nb = E().tileAt(m0, x + bd[0], y + bd[1]);
+      if (!nb || nb.h <= t.h) continue;
+      const sg = c.createLinearGradient(p.x + ex * hw / 2, p.y + hh / 2, p.x, p.y + hh); sg.addColorStop(0, 'rgba(8,16,6,0.42)'); sg.addColorStop(1, 'rgba(8,16,6,0)');
+      c.save(); diamond(c, p, k); c.clip(); c.fillStyle = sg; c.fillRect(p.x - hw, p.y, 2 * hw, 2 * hh); c.restore();
+    }
+    // No hard grid: a lit rim on the two edges towards the light, a soft dark one on the two away from it.
+    c.lineWidth = Math.max(1, 1.3 * k); c.strokeStyle = wet ? 'rgba(225,245,255,0.45)' : 'rgba(255,255,225,0.26)'; c.beginPath(); c.moveTo(p.x - hw, p.y + hh); c.lineTo(p.x, p.y); c.lineTo(p.x + hw, p.y + hh); c.stroke();
+    c.lineWidth = 1; c.strokeStyle = 'rgba(10,18,8,0.24)'; c.beginPath(); c.moveTo(p.x - hw, p.y + hh); c.lineTo(p.x, p.y + 2 * hh); c.lineTo(p.x + hw, p.y + hh); c.stroke();
+    // Where water meets land: a line of foam.
+    if (wet) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nb = E().tileAt(m0, x + dx, y + dy);
+      if (!nb || nb.t === 'water' || nb.t === 'shallows' || nb.t === 'rapids' || nb.t === 'bridge') continue;
+      const tv = turn(dx, dy), e1 = tv[0] > 0 ? [hw, hh, 0, 2 * hh] : tv[0] < 0 ? [-hw, hh, 0, 0] : tv[1] > 0 ? [-hw, hh, 0, 2 * hh] : [0, 0, hw, hh];
+      c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = Math.max(1.5, 2 * k); c.setLineDash([6 * k, 4 * k]); c.beginPath(); c.moveTo(p.x + e1[0], p.y + e1[1]); c.lineTo(p.x + e1[2], p.y + e1[3]); c.stroke(); c.setLineDash([]);
+    }
     if (wet && !still()) {   // a glint that drifts
       const ph = (tNow / 900 + hash(x, y) % 7) % 3;
       c.strokeStyle = 'rgba(255,255,255,0.35)'; c.beginPath();
@@ -441,11 +473,24 @@
       }
     }
     for (const col of tint) { c.fillStyle = col; diamond(c, p, k); c.fill(); }
+    // Where the unit can walk is one shape with a bright edge: this tile's edges that are the shape's.
+    if (S.range && S.range.has(x + ',' + y)) {
+      c.save(); c.strokeStyle = 'rgba(160,220,255,0.95)'; c.lineWidth = Math.max(2, 2.4 * k); c.lineCap = 'round'; c.shadowColor = '#6fc8ff'; c.shadowBlur = 8 * k;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (S.range.has((x + dx) + ',' + (y + dy))) continue;
+        const tv = turn(dx, dy), e1 = tv[0] > 0 ? [hw, hh, 0, 2 * hh] : tv[0] < 0 ? [-hw, hh, 0, 0] : tv[1] > 0 ? [-hw, hh, 0, 2 * hh] : [0, 0, hw, hh];
+        c.beginPath(); c.moveTo(p.x + e1[0], p.y + e1[1]); c.lineTo(p.x + e1[2], p.y + e1[3]); c.stroke();
+      }
+      c.restore();
+    }
     return p;
   }
   function drawProp(c, x, y, t) {
     const k = G.scale, p = tileXY(x, y, t.h), cx = p.x, cy = p.y + G.th / 2 * k;
-    c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(cx, cy + 2 * k, 15 * k, 6 * k, 0, 0, 6.3); c.fill();
+    // Its shadow falls away from the light, to the lower right; a tree's is the longest.
+    { const tallp = t.t === 'tree' ? 1.7 : t.t === 'pillar' || t.t === 'tent' ? 1.3 : 1, sx = cx + 10 * k * tallp, sy = cy + 4 * k * tallp, sr = 20 * k * tallp;
+      const sh = c.createRadialGradient(sx, sy, 1, sx, sy, sr); sh.addColorStop(0, 'rgba(10,18,8,0.40)'); sh.addColorStop(1, 'rgba(10,18,8,0)');
+      c.save(); c.translate(0, sy); c.scale(1, 0.48); c.translate(0, -sy); c.fillStyle = sh; c.beginPath(); c.arc(sx, sy, sr, 0, 6.3); c.fill(); c.restore(); }
     if (t.t === 'tent') {              // a ridge tent: two slopes of canvas, a dark door
       c.fillStyle = '#b89a6a'; c.beginPath(); c.moveTo(cx - 17 * k, cy + 3 * k); c.lineTo(cx - 2 * k, cy - 24 * k); c.lineTo(cx + 6 * k, cy + 7 * k); c.closePath(); c.fill();
       c.fillStyle = '#8f744b'; c.beginPath(); c.moveTo(cx - 2 * k, cy - 24 * k); c.lineTo(cx + 17 * k, cy - 1 * k); c.lineTo(cx + 6 * k, cy + 7 * k); c.closePath(); c.fill();
@@ -524,14 +569,21 @@
     c.fillStyle = '#ffd9d0'; c.fillText('Down', p.x, p.y - 22 * k);
     c.restore();
   }
-  function drawUnit(c, v, t) {
-    if (v.lying) return drawFallen(c, v, t);
+  // part: 'body' (its ring, its shadow and itself: before the light is laid over the board), 'hud' (what is over its
+  // head: after it, so it reads the same at noon and at midnight), or both when left out.
+  function drawUnit(c, v, t, part) {
+    if (v.lying) return part === 'hud' ? undefined : drawFallen(c, v, t);
     const k = G.scale, u = E().unit(S.state, v.id), p = standXY(v.x + (v.lx || 0), v.y + (v.ly || 0));
     const active = (E().current(S.state) === u || (S.state.status === 'placing' && S.sel === v.id)) && !S.busy;
     c.save();
     c.globalAlpha = (v.alpha == null ? 1 : v.alpha) * (v.hidden ? 0.5 : 1);      // hidden in the leaves: half seen
     // The ring it stands in (its side's colour) and the notch that shows where it faces.
     const pulse = active && !still() ? 0.5 + 0.5 * Math.sin(t / 220) : 0;
+    if (part !== 'hud') {
+    // Its shadow falls away from the light, to the lower right.
+    if (!v.ghost) { const sh = c.createRadialGradient(p.x + 9 * k, p.y + 4 * k, 1, p.x + 9 * k, p.y + 4 * k, 22 * k); sh.addColorStop(0, 'rgba(10,18,8,0.42)'); sh.addColorStop(1, 'rgba(10,18,8,0)'); c.save(); c.translate(0, p.y + 4 * k); c.scale(1, 0.5); c.translate(0, -(p.y + 4 * k)); c.fillStyle = sh; c.beginPath(); c.arc(p.x + 9 * k, p.y + 4 * k, 22 * k, 0, 6.3); c.fill(); c.restore(); }
+    if (!v.ghost) {
+    if (active) { c.shadowColor = TEAM[u.side]; c.shadowBlur = 12 * k; }
     c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.ellipse(p.x, p.y, 17 * k, 8 * k, 0, 0, 6.3); c.fill();
     c.strokeStyle = TEAM[u.side]; c.lineWidth = (active ? 2.5 + pulse : 1.8) * Math.max(1, k * 0.8);
     c.beginPath(); c.ellipse(p.x, p.y, 17 * k, 8 * k, 0, 0, 6.3); c.stroke();
@@ -544,6 +596,8 @@
     c.lineTo(p.x + fx - ux * 1 * k + uy * 4 * k, p.y + fy - uy * 1 * k - ux * 4 * k);
     c.closePath(); c.fill();
     c.strokeStyle = 'rgba(20,12,6,0.7)'; c.lineWidth = 1; c.stroke();
+    c.shadowBlur = 0;
+    }
     // The body.
     const flash = v.flash && t < v.flash;
     const sp = u.side === 'player' ? spriteOf(v, t) : null;
@@ -576,22 +630,41 @@
       }
     }
     if ('filter' in c) c.filter = 'none';
+    // A ward: a thin dome of light over whoever is warded.
+    if ((v.st.ward || 0) > 0 && !v.ghost) {
+      const hgt = (u.side === 'player' ? 40 : Math.max(30, (v.tall || 34 * k) / k)) * k, cy = p.y - hgt * 0.52;
+      const wg = c.createRadialGradient(p.x - 6 * k, cy - hgt * 0.3, 2, p.x, cy, hgt * 0.8); wg.addColorStop(0, 'rgba(215,232,255,0.30)'); wg.addColorStop(0.75, 'rgba(120,170,255,0.08)'); wg.addColorStop(1, 'rgba(150,200,255,0.45)');
+      c.fillStyle = wg; c.beginPath(); c.ellipse(p.x, cy, 20 * k, hgt * 0.72, 0, 0, 6.3); c.fill(); c.strokeStyle = 'rgba(190,220,255,0.75)'; c.lineWidth = 1.2; c.stroke();
+    }
+    }
+    if (part === 'body') { c.restore(); return; }
     // Health, block, class and what ails it.
-    // The health bar sits just over the head: a tall foe's higher, a small one's lower.
-    const top = p.y - (u.side === 'player' ? 44 * k : Math.max(30 * k, (v.tall || 34 * k) + 2 * k)), bw = 34 * k, bh = Math.max(4, 4.5 * k);
-    c.fillStyle = 'rgba(20,12,6,0.85)'; c.fillRect(p.x - bw / 2 - 1, top - 1, bw + 2, bh + 2);
-    c.fillStyle = u.side === 'player' ? '#8fd070' : '#e0705f';
-    c.fillRect(p.x - bw / 2, top, bw * Math.max(0, Math.min(1, v.hp / u.maxHp)), bh);
+    // The health bar sits just over the head: a tall foe's higher, a small one's lower. A capsule, marked in quarters.
+    const top = p.y - (u.side === 'player' ? 44 * k : Math.max(30 * k, (v.tall || 34 * k) + 2 * k)), bw = 34 * k, bh = Math.max(5, 5 * k), x0 = p.x - bw / 2;
+    const pill = (x, y, w, h) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, h / 2); else c.rect(x, y, w, h); };
+    const cap = (y, h, fill, share) => {
+      c.fillStyle = 'rgba(0,0,0,0.6)'; pill(x0 - 1.5, y - 1.5, bw + 3, h + 3); c.fill(); c.fillStyle = '#140e07'; pill(x0, y, bw, h); c.fill();
+      c.save(); pill(x0, y, bw, h); c.clip(); c.fillStyle = fill; c.fillRect(x0, y, bw * Math.max(0, Math.min(1, share)), h); c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(x0, y, bw * Math.max(0, Math.min(1, share)), h * 0.4); c.restore();
+    };
+    const share = Math.max(0, Math.min(1, v.hp / u.maxHp));
+    cap(top, bh, u.side === 'player' ? '#8fd070' : '#e0705f', share);
+    // What the action being aimed would cost them (or mend), on their own bar.
+    const fore = S.aimAt && S.aimAt.lines[v.id];
+    if (fore && (fore.dmg || fore.heal)) {
+      const after = Math.max(0, Math.min(1, (v.hp - (fore.dmg || 0) + (fore.heal || 0)) / u.maxHp)), lo = Math.min(share, after), hi = Math.max(share, after), blink = still() ? 1 : 0.65 + 0.35 * Math.sin(t / 160);
+      c.save(); pill(x0, top, bw, bh); c.clip(); c.globalAlpha *= blink; c.fillStyle = fore.heal && !fore.dmg ? '#d8ffb8' : '#ffe08a'; c.fillRect(x0 + bw * lo, top, bw * (hi - lo), bh); c.restore();
+    }
+    c.fillStyle = 'rgba(0,0,0,0.42)'; for (const q of [0.25, 0.5, 0.75]) c.fillRect(x0 + bw * q, top, 1, bh);
     c.textBaseline = 'middle'; c.font = `bold ${Math.round(Math.max(9, 9.5 * k))}px sans-serif`;
-    if (u.side === 'player') { c.fillStyle = CLASS_COLOUR[u.cls] || CLASS_COLOUR.villager; c.beginPath(); c.arc(p.x - bw / 2 - 6 * k, top + bh / 2, 3.6 * k, 0, 6.3); c.fill(); }
+    // A citizen's class, as a badge beside the bar.
+    if (u.side === 'player') { c.fillStyle = '#140e07'; c.beginPath(); c.arc(x0 - 6.5 * k, top + bh / 2, 5 * k, 0, 6.3); c.fill(); c.fillStyle = CLASS_COLOUR[u.cls] || CLASS_COLOUR.villager; c.beginPath(); c.arc(x0 - 6.5 * k, top + bh / 2, 3.8 * k, 0, 6.3); c.fill(); }
     // Block: a blue bar over the health bar, as long as the share of their health it would soak, with its number.
     if (v.block > 0) {
-      const bb = Math.max(3, 3.2 * k), by = top - bb - 2;
-      c.fillStyle = 'rgba(20,12,6,0.85)'; c.fillRect(p.x - bw / 2 - 1, by - 1, bw + 2, bb + 2);
-      c.fillStyle = '#6fb6ff'; c.fillRect(p.x - bw / 2, by, bw * Math.max(0.06, Math.min(1, v.block / u.maxHp)), bb);
+      const bb = Math.max(3, 3.2 * k), by = top - bb - 3;
+      cap(by, bb, '#6fb6ff', Math.max(0.06, Math.min(1, v.block / u.maxHp)));
       c.textAlign = 'left'; c.fillStyle = '#9fd0ff'; c.fillText(String(v.block), p.x + bw / 2 + 3, by + bb / 2);
     }
-    const blockUp = v.block > 0 ? Math.max(3, 3.2 * k) + 3 : 0;
+    const blockUp = v.block > 0 ? Math.max(3, 3.2 * k) + 4 : 0;
     const ails = Object.keys(STATUS).filter(s => (v.st[s] || 0) > 0);
     if (ails.length) {
       // Each as its pip (assets/tactics/status/<name>.png) with how much of it; its glyph until the picture is there.
@@ -646,10 +719,12 @@
   function tints() {
     const out = {}, add = (x, y, col) => { (out[x + ',' + y] = out[x + ',' + y] || []).push(col); };
     const e = E(), st = S.state, u = e.current(st);
+    S.range = null; S.way = null; S.aimAt = null;      // what the turn shows besides tints: the range's edge, the way, the aim
     if (S.info && S.info.side === 'enemy' && !S.info.down) for (const n of e.reach(st, S.info).values()) add(n.x, n.y, TINT.danger);
     // Placing the party: the tiles it may stand on, and whoever is picked up.
     if (st.status === 'placing' && !S.busy) {
-      for (const z of e.zone(st)) add(z.x, z.y, TINT.move);
+      S.range = new Set();
+      for (const z of e.zone(st)) { add(z.x, z.y, TINT.move); S.range.add(z.x + ',' + z.y); }
       const sel = S.sel && e.unit(st, S.sel);
       if (S.dragAt) add(S.dragAt.x, S.dragAt.y, TINT.path);      // where the one being dragged would stand
       else if (sel) add(sel.x, sel.y, TINT.path);
@@ -658,9 +733,11 @@
     if (!u || u.side !== 'player' || S.busy || S.mode === 'face') return out;
     if (S.mode === 'idle' && e.movesLeft(st) > 0 && !S.info) {
       const R = e.reach(st, u);
-      for (const n of R.values()) if (n.stop && n.cost) add(n.x, n.y, TINT.move);
+      S.range = new Set([u.x + ',' + u.y]);
+      for (const n of R.values()) if (n.stop && n.cost) { add(n.x, n.y, TINT.move); S.range.add(n.x + ',' + n.y); }
+      // The way there is a dotted line with an arrowhead, and a ghost of the unit where it would stand (drawTurn).
       const aim = S.pick || (S.pointer === 'mouse' ? S.hover : null);
-      if (aim && R.get(aim.x + ',' + aim.y) && R.get(aim.x + ',' + aim.y).stop) for (const p of e.pathTo(R, aim.x, aim.y).slice(1)) add(p.x, p.y, TINT.path);
+      if (aim && R.get(aim.x + ',' + aim.y) && R.get(aim.x + ',' + aim.y).stop && R.get(aim.x + ',' + aim.y).cost) S.way = { id: u.id, path: e.pathTo(R, aim.x, aim.y) };
     }
     if (S.mode === 'target' && S.ability) {
       const a = e.ability(u, S.ability);
@@ -668,7 +745,16 @@
       const col = a.target === 'enemy' ? TINT.foe : TINT.friend;
       for (const p of e.targetTiles(st, u, a)) add(p.x, p.y, col);
       const aim = S.pick || (S.pointer === 'mouse' ? S.hover : null);
-      if (aim) for (const h of e.touched(st, u, a, aim.x, aim.y)) add(h.u.x, h.u.y, TINT.path);
+      if (aim) {
+        const hits = e.touched(st, u, a, aim.x, aim.y);
+        for (const h of hits) add(h.u.x, h.u.y, TINT.path);
+        // Whom it would touch and what it would cost them: the arc of a shot, a ring on the tile, and the loss shown
+        // on their own health bars (drawTurn, drawUnit).
+        if (hits.length || e.propsAt(st, u, a, aim.x, aim.y).length) {
+          const lines = {}; for (const l of e.forecast(st, u, a, aim.x, aim.y)) lines[l.coverer ? l.coverer.id : l.id] = l;
+          S.aimAt = { from: u.id, x: aim.x, y: aim.y, ranged: e.isRanged(a), foe: a.target === 'enemy', dmg: !!a.dmg, lines };
+        }
+      }
     }
     return out;
   }
@@ -679,6 +765,10 @@
     const st = S.state, m = st.map;
     if (m.lair) return;
     const sky = skyOf(), k = G.scale, W = G.w, H = G.h, season = seasonOf(), quiet = still();
+    // By day the light comes from the upper left: warm where it falls, cooler away from it.
+    if (sky.time === 'day' && sky.weather === 'clear') {
+      c.save(); c.globalCompositeOperation = 'soft-light'; const dg = c.createLinearGradient(0, 0, W, H); dg.addColorStop(0, 'rgba(255,214,150,0.38)'); dg.addColorStop(0.55, 'rgba(255,230,190,0.05)'); dg.addColorStop(1, 'rgba(60,70,130,0.32)'); c.fillStyle = dg; c.fillRect(0, 0, W, H); c.restore();
+    }
     if (sky.time === 'night' || sky.time === 'dusk') {
       c.save();
       c.fillStyle = sky.time === 'night' ? 'rgba(10,16,48,0.42)' : 'rgba(70,30,20,0.16)'; c.fillRect(0, 0, W, H);
@@ -688,6 +778,8 @@
           const p = tileXY(x, y, m.tiles[y * m.w + x].h), g = c.createRadialGradient(p.x, p.y, 2, p.x, p.y, 120 * k);
           g.addColorStop(0, 'rgba(255,170,70,0.30)'); g.addColorStop(1, 'rgba(255,170,70,0)'); c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, 120 * k, 0, 6.3); c.fill();
         }
+        // Whoever carries a light stands in a small pool of it.
+        for (const u of st.units) if (u.light && !u.down && S.view[u.id]) { const q = standXY(S.view[u.id].x, S.view[u.id].y), g = c.createRadialGradient(q.x, q.y - 20 * k, 2, q.x, q.y - 20 * k, 70 * k); g.addColorStop(0, 'rgba(255,200,110,0.26)'); g.addColorStop(1, 'rgba(255,200,110,0)'); c.fillStyle = g; c.beginPath(); c.arc(q.x, q.y - 20 * k, 70 * k, 0, 6.3); c.fill(); }
       }
       c.restore();
     }
@@ -701,6 +793,8 @@
       for (let i = 0; i < 5; i++) { const drift = quiet ? 0 : Math.sin(t / 5200 + i * 1.7) * 60, yy = H * (0.18 + i * 0.16), g = c.createLinearGradient(0, yy - 70, 0, yy + 70); g.addColorStop(0, 'rgba(210,216,220,0)'); g.addColorStop(0.5, 'rgba(210,216,220,0.20)'); g.addColorStop(1, 'rgba(210,216,220,0)'); c.fillStyle = g; c.fillRect(drift - 80, yy - 70, W + 160, 140); }
       c.restore();
     }
+    // The corners fall away a little, so the eye stays on the board.
+    { const vg = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,2,0.42)'); c.fillStyle = vg; c.fillRect(0, 0, W, H); }
     if (quiet) return;
     // What falls or drifts, by the season and the hour.
     const flakes = season === 'winter' && sky.weather !== 'rain' ? 46 : 0, leaves = season === 'autumn' ? 12 : 0, flies = sky.time === 'night' && season !== 'winter' && sky.weather === 'clear' ? 14 : 0;
@@ -709,6 +803,74 @@
     for (let i = 0; i < leaves; i++) { const sx = ((hash(i, 31) % 1000) / 1000 * W + t * 0.02) % W, sp = 0.03 + (hash(i, 37) % 100) / 5000, yy = (t * sp + (hash(i, 41) % 1000) / 1000 * H) % H; c.fillStyle = LEAVES[i % LEAVES.length]; c.beginPath(); c.ellipse(sx + Math.sin(t / 700 + i) * 14, yy, 3.2, 1.8, t / 500 + i, 0, 6.3); c.fill(); }
     for (let i = 0; i < flies; i++) { const bx = (hash(i, 43) % 1000) / 1000 * W, by = H * 0.25 + (hash(i, 47) % 1000) / 1000 * H * 0.6, a = 0.35 + 0.45 * Math.sin(t / 420 + i * 2.1); if (a <= 0) continue; c.fillStyle = `rgba(210,240,120,${a.toFixed(2)})`; c.beginPath(); c.arc(bx + Math.sin(t / 1500 + i) * 22, by + Math.cos(t / 1900 + i * 3) * 14, 1.8, 0, 6.3); c.fill(); }
     c.restore();
+  }
+  // What the turn shows on the ground besides tints (tints() says what): the way the unit would walk as a dotted line
+  // with an arrowhead and a ghost of it where it would stand; the arc of a shot before it flies; a ring on the tile
+  // aimed at; and a blue line from a Guard to whoever they cover.
+  function drawTurn(c, t) {
+    const st = S.state, k = G.scale, e = E();
+    if (S.way && S.way.path && S.way.path.length > 1 && !S.busy) {
+      const pts = S.way.path.map(q => standXY(q.x, q.y)), last = pts[pts.length - 1], prev = pts[pts.length - 2];
+      c.save(); c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = Math.max(3, 3.5 * k); c.lineCap = 'round'; c.lineJoin = 'round'; c.setLineDash([1, 8 * k]);
+      c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.stroke(); c.setLineDash([]);
+      const a = Math.atan2(last.y - prev.y, last.x - prev.x), r = 8 * k;
+      c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(last.x + Math.cos(a) * r, last.y + Math.sin(a) * r); c.lineTo(last.x + Math.cos(a + 2.5) * r, last.y + Math.sin(a + 2.5) * r); c.lineTo(last.x + Math.cos(a - 2.5) * r, last.y + Math.sin(a - 2.5) * r); c.closePath(); c.fill(); c.restore();
+      const v = S.view[S.way.id], end = S.way.path[S.way.path.length - 1];
+      if (v && !v.walking) drawUnit(c, { ...v, x: end.x, y: end.y, lx: 0, ly: 0, alpha: 0.42, ghost: true, flash: 0 }, t, 'body');
+    }
+    const A = S.aimAt;
+    if (A && !S.busy) {
+      const from = S.view[A.from], tp = tileXY(A.x, A.y, e.heightOf(st, A.x, A.y)), col = A.foe ? '#ff6a54' : '#7fe08a';
+      c.save(); c.strokeStyle = col; c.shadowColor = col; c.shadowBlur = 10 * k; c.lineWidth = Math.max(2.5, 3 * k); diamond(c, { x: tp.x, y: tp.y + 1 }, k * 0.9); c.stroke(); c.restore();
+      // A shot or a spell from afar: its arc, drawn before it flies.
+      if (from && A.ranged && A.dmg) {
+        const a = standXY(from.x, from.y), b = standXY(A.x, A.y), lift = Math.min(170 * k, 40 * k + Math.hypot(b.x - a.x, b.y - a.y) * 0.45), off = still() ? 0 : -(t / 40) % (11 * k);
+        c.save(); c.setLineDash([2, 9 * k]); c.lineDashOffset = off; c.lineCap = 'round'; c.lineWidth = Math.max(3, 3.2 * k); c.strokeStyle = 'rgba(255,235,180,0.95)'; c.shadowColor = '#ffd27a'; c.shadowBlur = 6 * k;
+        c.beginPath(); c.moveTo(a.x, a.y - 30 * k); c.quadraticCurveTo((a.x + b.x) / 2, Math.min(a.y, b.y) - lift, b.x, b.y - 26 * k); c.stroke(); c.restore();
+      }
+    }
+    // Cover: who stands in front of whom.
+    for (const u of st.units) {
+      if (!u.coverBy || u.down) continue;
+      const g = e.unit(st, u.coverBy), a = g && !g.down && S.view[g.id], b = S.view[u.id];
+      if (!a || !b) continue;
+      const p1 = standXY(a.x, a.y), p2 = standXY(b.x, b.y);
+      c.save(); c.strokeStyle = 'rgba(130,190,255,0.9)'; c.lineWidth = 2.5 * Math.max(0.8, k); c.setLineDash([2 * k, 6 * k]); c.lineCap = 'round'; c.beginPath(); c.moveTo(p1.x, p1.y - 2 * k); c.lineTo(p2.x, p2.y - 2 * k); c.stroke(); c.restore();
+    }
+  }
+  // What the foe who acts next would do if it acted now (the rules' own mind, asked on a copy of the battle): a tag
+  // over its head naming whom it has its eye on. Worked out when the board changes, not every frame; a guess that
+  // can change with every move the party makes, and it says "eyes", not "will".
+  function intentNow() {
+    const e = E(), st = S.state;
+    if (!st || st.status !== 'active' || S.busy) return null;
+    const cur = e.current(st);
+    if (!cur || cur.side !== 'player') return null;
+    const sum = e.checksum(st);
+    if (S.intent && S.intent.sum === sum) return S.intent.v;
+    let v = null;
+    try {
+      const n = st.order.length;
+      for (let i = 1; i < n && !v; i++) {
+        const idx = (st.index + i) % n, o = e.unit(st, st.order[idx]);
+        if (!o || o.down || o.side !== 'enemy') continue;
+        if ((o.st.stun || 0) > 0) { v = { id: o.id, text: '💫 stunned' }; break; }
+        const copy = JSON.parse(JSON.stringify(st)); copy.index = idx; copy.turn = { moved: false, acted: false, from: null, spent: 0, trail: [] };
+        const p = e.plan(copy), a = p && p.ability ? e.ability(o, p.ability) : null, tgt = a && a.target === 'enemy' ? e.unitAt(copy, p.x, p.y) : null;
+        v = { id: o.id, text: tgt ? `${a.dmg ? '⚔' : '☠'} eyes ${tgt.name.split(' ')[0]}` : a ? `${a.icon || '✦'} ${a.name}` : '👣 closing in', target: tgt ? tgt.id : null };
+      }
+    } catch (err) { v = null; }
+    S.intent = { sum, v };
+    return v;
+  }
+  function drawIntent(c, t) {
+    const it = intentNow(), v = it && S.view[it.id];
+    if (!v || v.gone) return;
+    const k = G.scale, p = standXY(v.x, v.y), y = p.y - Math.max(30 * k, (v.tall || 34 * k) + 2 * k) - 20 * k, size = Math.round(Math.max(10, 10.5 * k));
+    c.save(); c.font = `${size}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const w = c.measureText(it.text).width + 14 * k, h = size + 8 * k;
+    c.fillStyle = 'rgba(30,14,10,0.9)'; c.strokeStyle = '#e0705f'; c.lineWidth = 1.2; c.beginPath(); if (c.roundRect) c.roundRect(p.x - w / 2, y - h / 2, w, h, h / 2); else c.rect(p.x - w / 2, y - h / 2, w, h); c.fill(); c.stroke();
+    c.fillStyle = '#ffd9d0'; c.fillText(it.text, p.x, y + 1); c.restore();
   }
   function draw(t) {
     const c = S.ctx, st = S.state;
@@ -722,6 +884,9 @@
     sky.addColorStop(0, sk[0]); sky.addColorStop(0.55, sk[1]); sky.addColorStop(1, sk[2]);
     c.fillStyle = sky; c.fillRect(0, 0, G.w, G.h);
     if (jolt) c.translate(Math.sin(t / 14) * 3 * jolt * G.scale, Math.cos(t / 11) * 2 * jolt * G.scale);      // a heavy blow jolts the board
+    // …and the view pushes in a touch, about the middle, and eases back.
+    const punch = S.punch && t < S.punch && !still() ? Math.sin(Math.PI * (S.punch - t) / 260) * 0.018 : 0;
+    if (punch) { c.translate(G.w / 2, G.h / 2); c.scale(1 + punch, 1 + punch); c.translate(-G.w / 2, -G.h / 2); }
     const m = st.map, tint = tints(), k = G.scale;
     const units = Object.values(S.view).filter(v => !v.gone), order = tilesByDepth();
     for (let d = 0, i = 0; d <= m.w + m.h - 2; d++) {
@@ -734,8 +899,9 @@
         if (cur || pick) { c.strokeStyle = pick ? '#ffffff' : 'rgba(255,255,255,0.75)'; c.lineWidth = pick ? 2.5 : 1.5; diamond(c, { x: p.x, y: p.y + 1 }, k * 0.94); c.stroke(); }
       }
       for (const q of row) { const tile = m.tiles[q.y * m.w + q.x]; if (E().COVER[tile.t] || tile.t === 'fire') drawProp(c, q.x, q.y, tile); }
-      for (const v of units) if (Math.ceil(depth(v.x, v.y) - 0.01) === d) drawUnit(c, v, t);
+      for (const v of units) if (Math.ceil(depth(v.x, v.y) - 0.01) === d) drawUnit(c, v, t, 'body');
     }
+    drawTurn(c, t);
     // Two who are bound and stand side by side: a soft tether between them, so it can be seen at a glance.
     for (const v of units) {
       const u = E().unit(st, v.id), o = u && u.side === 'player' && !v.lying ? E().besideBond(st, u) : null;
@@ -746,6 +912,9 @@
       c.beginPath(); c.moveTo(p1.x, p1.y - 2 * k); c.lineTo(p2.x, p2.y - 2 * k); c.stroke(); c.restore();
     }
     drawSky(c, t);
+    // Over each head, after the light: health, block, class, what ails it; and what the foe who acts next has in mind.
+    for (const v of units) drawUnit(c, v, t, 'hud');
+    drawIntent(c, t);
     drawFx(c, t);
     if (S.mode === 'face' && !S.busy) drawFaceArrows(c);
     // Numbers that rise from a unit and fade.
@@ -753,10 +922,12 @@
     for (const f of S.floats) {
       const age = (t - f.t0) / 1000, p = standXY(f.x, f.y);
       c.globalAlpha = Math.max(0, 1 - age * age);
-      c.font = `bold ${Math.round((f.big ? 17 : 13) * Math.max(0.85, k))}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.lineWidth = 3; c.strokeStyle = 'rgba(20,12,6,0.9)';
-      const y = p.y - (50 + (still() ? 12 : age * 26) + (f.row || 0) * 15) * k;
-      c.strokeText(f.text, p.x, y); c.fillStyle = f.col; c.fillText(f.text, p.x, y);
+      // A number of damage is the biggest thing on the board for a moment: it lands large and settles.
+      const hurt = /^−\d/.test(f.text), size = (hurt ? 24 : f.big ? 17 : 13) * Math.max(0.85, k) * (hurt && !still() ? 1 + Math.max(0, 0.35 - age * 2.4) : 1);
+      c.font = `bold ${Math.round(size)}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      c.lineWidth = Math.max(3, size * 0.22); c.strokeStyle = 'rgba(42,18,6,0.95)';
+      const y = p.y - (50 + (still() ? 12 : age * 26) + (f.row || 0) * (hurt ? 22 : 15)) * k;
+      c.strokeText(f.text, p.x, y); c.fillStyle = hurt ? '#ffe08a' : f.col; c.fillText(f.text, p.x, y);
       c.globalAlpha = 1;
     }
   }
@@ -826,6 +997,13 @@
     c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill();
   }
   const PAINT = {
+    // Sparks off a blow: a few bright bits thrown out and falling.
+    sparks(c, f, p, k) {
+      const o = above(f.at, 22), n = f.n || 5;
+      c.save(); c.globalAlpha = 1 - p; c.fillStyle = '#ffe9a8';
+      for (let i = 0; i < n; i++) { const a = f.seed * 6.3 + i * 6.283 / n + (i % 2) * 0.4, far = (10 + 22 * p + (i % 3) * 5) * k, r = Math.max(1, (2.4 - 1.6 * p) * k); c.beginPath(); c.arc(o.x + Math.cos(a) * far, o.y + Math.sin(a) * far * 0.7 + 18 * p * p * k, r, 0, 6.3); c.fill(); }
+      c.restore();
+    },
     arrow(c, f, p, k) {
       const a = flight(f, p), b = flight(f, Math.min(1, p + 0.04)), ang = Math.atan2(b.y - a.y, b.x - a.x);
       c.save(); c.translate(a.x, a.y); c.rotate(ang);
@@ -1083,8 +1261,9 @@
         }
       } else if (ev.type === 'hit') {
         v.flash = now() + 240; v.hp = ev.hp;
-        fx(LANDS_AS[S.cast] || 'slash', v, 300);
-        if (ev.dmg >= 20 || ev.side === 'back') S.shake = now() + 180;
+        fx(LANDS_AS[S.cast] || 'slash', v, 300); fx('sparks', v, 420, { n: ev.dmg >= 20 ? 9 : 5 });
+        // A heavy blow: the board jolts, the view pushes in a touch, and everything holds for a breath.
+        if (ev.dmg >= 20 || ev.side === 'back') { S.shake = now() + 180; S.punch = now() + 260; await wait(70); }
         float(v, '−' + ev.dmg, '#ffd9d0', true);
         if (ev.side !== 'front') float(v, ev.side === 'back' ? 'From behind!' : 'Flanked', '#ffd27a');
         if (ev.blocked) float(v, 'blocked ' + ev.blocked, '#9fd0ff');
@@ -1922,7 +2101,7 @@
   function begin(setup) {
     const e = E();
     S.lessonShut = null;
-    S.setup = setup; S.view = {}; S.floats = []; S.fx = []; S.cast = null; S.shake = 0; S.rot = 0; G.zoom = 1; G.px = 0; G.py = 0; S.faceAim = null; S.mode = 'idle'; S.ability = null; S.pick = null; S.info = null; S.hover = null; S.busy = false; S.ended = 0; S.round = 1;
+    S.setup = setup; S.view = {}; S.floats = []; S.fx = []; S.cast = null; S.shake = 0; S.punch = 0; S.intent = null; S.rot = 0; G.zoom = 1; G.px = 0; G.py = 0; S.faceAim = null; S.mode = 'idle'; S.ability = null; S.pick = null; S.info = null; S.hover = null; S.busy = false; S.ended = 0; S.round = 1;
     // A battle picked up again is played back to where it was; a new one starts with the creatures yet to move.
     const done = Array.isArray(setup.actions) ? setup.actions : [];
     S.state = done.length ? e.replay(setup, done).state : e.createBattle({ seed: setup.seed, land: setup.land, season: setup.season, sky: setup.sky, w: setup.w, h: setup.h, lair: setup.lair, place: setup.place, pool: setup.pool, party: setup.party, enemies: setup.enemies });
