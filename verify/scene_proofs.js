@@ -365,7 +365,7 @@ console.log('12. The cast and walking (§3.2–3.4)');
     && /draw\(v, true\)/.test(E) && /translate3d/.test(VJ) && !/v\.el\.style\.(left|top) =/.test(E));
   check('12v. children are drawn at 0.75×; each family has its own gentle look', /v\.child \? 0\.75 : 1/.test(E) && /TINTS\[Math\.abs\(Number\(c\.family_id\)/.test(E));
   check('12w. leaving town: walk to the nearest door and fade; arriving: out of a door; nobody pops up except when Home opens',
-    /function leave\(v, why = 'town'\)/.test(E) && /nearestDoor\(v\.x, v\.y\)/.test(E) && /make\(c, at, !first\)/.test(E));
+    /function leave\(v, why = 'town', to = null\)/.test(E) && /nearestDoor\(v\.x, v\.y\)/.test(E) && /make\(c, at, !first\)/.test(E) && /make\(cur, \{ x: at\.x, y: at\.y \}, true\)/.test(E));
   check('12x. a picture only: the engine never calls the server', !/apiFetch|fetch\(/.test(E));
   check('12y. loaded after js/villagers.js; the scene\'s hooks reach it', H.indexOf('/js/villager-engine.js?v=') > H.indexOf('/js/villagers.js?v=') && /cast\(\)\.sceneShown\(T\.layer\)/.test(VJ) && /cast\(\)\.setPaused\(T\.paused\)/.test(VJ));
   check('12z. the loop measures its own cost per frame (the phone pass targets under 2 ms)', /S\.ms = S\.ms \* 0\.95/.test(E) && /get frameMs\(\)/.test(E));
@@ -517,7 +517,7 @@ console.log('15. Selecting a villager: the radial menu (§3.6)');
   check('15m. it fans out in 150 ms; not under reduced motion; 48 px on touch', /transition: transform 150ms/.test(CSS) && /prefers-reduced-motion: reduce\) \{\s*#settlement-view \.kwv-rb \{ transition: none; \}/.test(CSS) && /pointer: coarse\) \{\s*#settlement-view \.kwv-rb \{ width: 48px; height: 48px/.test(CSS));
   check('15n. a pop as the menu opens, another as it closes (the effects volume applies)', C3.SOUND.on === 'ui/pop_on.mp3' && C3.SOUND.off === 'ui/pop_off.mp3' && /global\.playSfx\(SOUND\[k\]\)/.test(E)
     && ['pop_on.mp3', 'pop_off.mp3'].every(f => fs.existsSync(path.join(ROOT, 'assets/audio/ui', f)) && fs.statSync(path.join(ROOT, 'assets/audio/ui', f)).size < 40000));
-  check('15o. leaving town, Build mode or leaving Home closes the menu quietly', /if \(v\.selected\) deselect\(true\);/.test(E) && /if \(S\.paused\) \{ deselect\(true\);/.test(E) && /function clear\(\) \{\s*closeMenu\(\);/.test(E));
+  check('15o. leaving town, Build mode or leaving Home closes the menu quietly', /if \(v\.selected\) deselect\(true\);/.test(E) && /if \(S\.paused\) \{ deselect\(true\);/.test(E) && /function clear\(\) \{[^}]*closeMenu\(\);/.test(E));
 }
 
 console.log('15z. Where buildings stand is kept on the server');
@@ -562,8 +562,8 @@ console.log('17. Villagers\' name plates; nobody unclickable');
   check('17b. shown with Names on (the chip, N), during the touch peek, or on hover and focus; hidden while selected',
     /#settlement-view\.kwh-names \.kwv-tag, #settlement-view\.kwh-peek \.kwv-tag/.test(CSS) && /\.kwv-cit:hover \.kwv-tag/.test(CSS) && /\.kwv-selected \.kwv-tag \{ display: none !important; \}/.test(CSS));
   check('17c. someone walking into a building (the cast changing) can still be picked: they stop and stay', /v && v\.state !== 'gone' && v\.state !== 'indoors'\) return v;/.test(E)
-    && /if \(v\.state === 'leave'\) v\.state = 'idle';/.test(E) && /leave\(out\[Math\.floor\(S\.rand\(\) \* out\.length\)\], 'rotate'\)/.test(E));
-  check('17d. someone leaving town (a quest, a death) who is picked on the way goes on after the menu closes', /if \(v\.leaveWhy === 'town' && !v\.held\) leave\(v, 'town'\)/.test(E));
+    && /if \(v\.state === 'leave'\) v\.state = 'idle';/.test(E) && /stepOff\(out\[Math\.floor\(S\.rand\(\) \* out\.length\)\]\)/.test(E) && /walkTo\(v, \{ x: d\.x, y: d\.y \}, d\.key\);\s*v\.stepOff = true;/.test(E));
+  check('17d. someone leaving town (a quest, a death) who is picked on the way goes on after the menu closes', /if \(v\.leaveWhy === 'town' && !v\.held\) leave\(v, 'town', v\.leaveTo \|\| null\)/.test(E));
 }
 
 console.log('18. Moment markers (§3.7)');
@@ -1024,7 +1024,7 @@ console.log('31. Who is in which part of town (§3.3, changed 2026-11-17)');
     C._townVisitors(L, 5, 0, 4).join() === C._townVisitors(L, 5, 0, 4).join() && C._townVisitors(L, 5, 0, 4).join() !== C._townVisitors(L, 6, 0, 4).join());
   check('31e. nobody is sent at night (the minimum is a daytime rule), and nobody is invented', C._townVisitors([], 5, 0, 4).length === 0 && /day \? minOut\(\) : 0/.test(E));
   check('31f. the cast is looked at again when someone starts or stops work, or the errands change', /\(outAtWork\(c\) \? 'w' : ''\) \+ \(inHood\(\) \? ':' \+ \(c\.house_id \|\| ''\) : ''\)/.test(E) && /\[\.\.\.S\.visitors\]\.sort\(/.test(E));
-  check('31g. they come and go by the signpost, not out of thin air or a stranger\'s door', /v\.viaExit = !!c && living\(c\) && !awayOf\(c\) && !inHood\(\); leave\(v\);/.test(E) && /\(v\.viaExit && S\.exits\[0\]\) \|\| nearestDoor/.test(E) && /fromAfar \? S\.exits\[0\]/.test(E));
+  check('31g. they come and go by the signpost, not out of thin air or a stranger\'s door', /const to = there \? whereNow\(c\) : null;\s*leave\(v, there && to === S\.area \? 'rotate' : 'town', to\);/.test(E) && /const gate = way === 'exit' \? S\.exits\[0\] : way === 'hood' \? doorOf\('neighbourhood'\) : null;/.test(E) && /fromAfar \? S\.exits\[0\]/.test(E));
   check('31h. Home\'s first cast is made again once its buildings are drawn (workplaces were not known before)', /performanceNow\(\) - S\.openedAt < 6000 && cits\(\)\.length && signature\(cits\(\)\) !== S\.sig\) recast\(true\);/.test(E));
 }
 
@@ -1056,7 +1056,7 @@ console.log('32. What is on their mind, and Follow (Part F.3, F.4)');
   check('32j. and what they do while watched, in words', C._seenLine('indoors', {}, { inside: 'the Tavern' }) === 'Went into the Tavern' && C._seenLine('chat', {}, { partner: 'Fenn' }) === 'Stopped to chat with Fenn' && C._seenLine('out', {}, { inside: 'the Tavern' }) === 'Came out of the Tavern' && C._seenLine('build', {}) === 'Hammering at the site');
   check('32k. chats the player set up today are on the card', /A chat with \$\{[^}]+\} about \$\{global\.KWSocial\.topic\(ch\.topic\)\.label\.toLowerCase\(\)\}/.test(E));
   check('32l. Follow is on the menu; the view keeps them centred and goes with them to another part of town', /key: 'follow', icon: '👣', label: 'Follow'/.test(E) && /sc\.scrollLeft \+= d \* Math\.min\(1, dt \/ 220\);/.test(E) && /global\._svSwitchArea\(t, false, t === 'outskirts' \? 'start' : 'end'\);/.test(E));
-  check('32m. the one being followed stays in the cast', /concat\(crew, F\.id != null \? \[F\.id\] : \[\]\)/.test(E) && /live\(v\) && v\.id !== F\.id && !v\.selected/.test(E));
+  check('32m. the one being followed stays in the cast', /concat\(crew, F\.id != null \? \[F\.id\] : \[\], inHand, coming\.map\(t => t\.id\)\)/.test(E) && /live\(v\) && !v\.off && v\.id !== F\.id && !v\.selected/.test(E));
   check('32n. any pan by the player, Esc or the card\'s close button ends it; so does leaving Home', /addEventListener\('wheel'/.test(E) && /Math\.abs\(e\.clientX - downX\) > 12/.test(E) && /addEventListener\('touchmove'/.test(E) && /e\.key !== 'Escape' \|\| F\.id == null/.test(E)
     && /data-kwv-unfollow/.test(E) && /if \(!\(e\.detail && e\.detail\.open\)\) stopFollow\(true\);/.test(E));
   check('32o. the card is a live region with a close button a thumb can hit', /aria-live="polite"/.test(E) && /\.kwv-follow-x \{ width: 32px; height: 32px;/.test(CSS));
@@ -1072,6 +1072,60 @@ console.log('34. A building pulled down with people inside');
 {
   const E = read('js/villager-engine.js');
   check('34a. whoever was inside comes out where it stood, at once (at night they were kept "in" until morning, inside nothing)', /if \(v\.inside && !doorOf\(v\.inside\) && !S\.exits\.some\(e => e\.key === v\.inside\)\) \{ const at = \{ x: v\.x, y: v\.y \}; comeOut\(v, now\); v\.x = at\.x; v\.y = at\.y; return; \}/.test(E));
+}
+
+console.log('35. A steady cast, and walking after someone to another part of town (2026-12-07)');
+{
+  const E = read('js/villager-engine.js');
+  const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
+  e.window = e; vm.createContext(e); vm.runInContext(E, e);
+  const C = e.KWCast;
+  const mk = (id, o = {}) => Object.assign({ id, name: 'V' + id, role: 'idle', stage: 'adult', family_id: id, parent_ids: [] }, o);
+  const town = Array.from({ length: 40 }, (_, i) => mk(i + 1)).concat([mk(50, { stage: 'child', family_id: 3, parent_ids: [3] })]);
+  const opts = o => Object.assign({ cap: 14, area: 'town', areaOf: () => 'town', momentIds: [], rand: C._seeded(11) }, o);
+  const a = C._pickCast(town, opts());
+  let overlap = 0, steady = true;
+  for (let seed = 1; seed <= 40; seed++) {
+    overlap += C._pickCast(town, opts({ rand: C._seeded(seed) })).filter(id => a.includes(id)).length;
+    if (C._pickCast(town, opts({ keep: a, rand: C._seeded(seed) })).join() !== a.join()) steady = false;
+  }
+  check('35a. the fault this mends: chosen afresh, a cast of 14 from 41 keeps only about a third of its people', overlap / 40 < 7, (overlap / 40).toFixed(1) + ' of 14 kept');
+  check('35b. whoever is out stays out: with the same town, the cast does not change, whatever the dice (40 seeds)', steady);
+  const gone = a[4], b = C._pickCast(town, opts({ keep: a, away: c => (c.id === gone ? { label: 'On Quest' } : null), rand: C._seeded(5) }));
+  check('35c. a change in the town replaces only the one it concerns: the other 13 stay, and one newcomer fills the place', !b.includes(gone) && a.filter(id => id !== gone).every(id => b.includes(id)) && b.length === 14);
+  const small = C._pickCast(town, opts({ cap: 3, keep: a, momentIds: [40] }));
+  check('35d. the rules still come first: a moment\'s subject before anyone kept, and never more than the cap', small[0] === 40 && small.length === 3);
+  const withKid = C._pickCast(town, opts({ keep: [50, 1, 2], away: c => (c.id === 3 ? { label: 'On Quest' } : null) }));
+  check('35e. a kept child whose parent has left does not stay out alone', !withKid.includes(50) && withKid.includes(1) && withKid.includes(2));
+  const seen = town.slice(0, 20).map(c => c.id), c1 = C._pickCast(town, opts({ last: seen }));
+  check('35f. nobody is in two places: people seen a moment ago in another part of town are not chosen while anyone else is left (their children neither)', c1.length === 14 && !c1.some(id => seen.includes(id) || id === 50));
+  const few = town.slice(0, 6), c2 = C._pickCast(few, opts({ last: few.map(c => c.id) }));
+  check('35g. …but a small town is never left empty for it', c2.length === 6);
+  check('35h. how someone goes: to another part of town by the signpost, home from Town by the Neighbourhood\'s door, otherwise into a building',
+    C._wayOut('town', 'outskirts') === 'exit' && C._wayOut('outskirts', 'town') === 'exit' && C._wayOut('neighbourhood', 'town') === 'exit' && C._wayOut('town', 'neighbourhood') === 'hood'
+    && C._wayOut('town', 'town') === 'door' && C._wayOut('town', null) === 'door');
+  const L = [{ id: 1, from: 'town', to: 'outskirts', at: 1000, eta: 1500 }, { id: 2, from: 'town', to: 'outskirts', at: 2000, eta: 30000 }, { id: 3, from: 'outskirts', to: 'town', at: 2000, eta: 2500 },
+    { id: 4, from: 'town', to: 'outskirts', at: -200000, eta: -190000 }, { id: 5, from: 'town', to: 'outskirts', at: 2500, eta: 2600, home: true }];
+  const arr = C._arrivals(L, 'outskirts', 3000);
+  check('35i. who is on the way here: only those bound for this part of town, seen within two minutes, the first to leave first',
+    arr.map(t => t.id).join() === '1,5,2' && C.TRANSIT.MS === 120000 && C._arrivals(L, 'town', 3000).map(t => t.id).join() === '3' && C._arrivals([], 'town', 0).length === 0);
+  check('35j. they walk in one after another, not as a crowd, and nobody keeps the player waiting more than six seconds',
+    arr[0].wait === 0 && arr[1].wait === C.TRANSIT.GAP && arr[2].wait === C.TRANSIT.WAIT && arr[1].home === true && arr[0].home === false);
+  check('35k. in the scene: the cast is chosen again around whoever is out, and never sends away someone under the player\'s hand',
+    /const keep = \[\.\.\.S\.vs\.values\(\)\]\.filter\(v => live\(v\) && !v\.off\)\.map\(v => v\.id\)/.test(E) && /const inHand = \[\.\.\.S\.vs\.values\(\)\]\.filter\(v => v\.selected \|\| v\.held \|\| v\.pressed\)/.test(E));
+  check('35l. someone off to another part of town is noted as on the way; from indoors they are seen coming out first',
+    /if \(gate\) S\.transit\.set\(v\.id, \{ id: v\.id, from: S\.area, to, at: now, eta:/.test(E) && /if \(v\.state === 'indoors'\) \{ if \(!gate\) \{ drop\(v\); return; \} comeOut\(v, now\); \}/.test(E));
+  check('35m. and whoever walks after them finds them arriving by the same way (someone who went home walks on to their own door)',
+    /const coming = first \? arrivals\(\[\.\.\.S\.transit\.values\(\)\], S\.area, now\) : \[\];/.test(E) && /arriveLater\(c, gate, t\.wait, t\.home \? v => \{ const d = homeDoor\(v\);/.test(E)
+    && /if \(key === 'neighbourhood' && S\.area === 'town'\) S\.transit\.set\(v\.id, \{ id: v\.id, from: 'town', to: HOOD, at: now, eta: now, home: true \}\);/.test(E));
+  check('35n. newcomers to a scene already open arrive one after another', /if \(!first && door\) \{ arriveLater\(c, door, late\); late \+= 1200 \+ S\.rand\(\) \* 1800; continue; \}/.test(E));
+  check('35o. a part of town is remembered when the player leaves it: the same people for ten minutes, where they stood for two',
+    C.MEMO.KEEP_MS === 600000 && C.MEMO.SPOT_MS === 120000 && /remember\(\); clear\(\); S\.layer = layer;/.test(E) && /function sceneHidden\(\) \{ S\.shown = false; stop\(\); remember\(\); clear\(\); \}/.test(E));
+  check('35q. someone who fades out at a door and comes straight back (or arrives next door) is a new figure: the old one\'s leaving never takes the new one with it',
+    /setTimeout\(\(\) => \{ v\.el\.remove\(\); if \(S\.vs\.get\(v\.id\) === v\) S\.vs\.delete\(v\.id\); \}, 320\);/.test(E) && /const present = id => \{ const v = S\.vs\.get\(Number\(id\)\); return !!v && v\.state !== 'gone'; \};/.test(E));
+  check('35p. the one who walks indoors as the cast changes is still in there: Who\'s here lists them and they can be called out, for a quarter of an hour',
+    /v\.stepOff = false; v\.off = true; v\.offAt = now;/.test(E) && /if \(v\.off\) \{ if \(v\.state !== 'indoors'\) v\.off = false; else \{ if \(now - v\.offAt > OFF\.MS\) drop\(v\); return; \} \}/.test(E)
+    && C.OFF.MS === 900000 && /v\.inside = null; v\.off = false;/.test(E));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

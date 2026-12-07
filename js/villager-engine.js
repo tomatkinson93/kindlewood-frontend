@@ -73,7 +73,12 @@
   }
 
   // → ids, in the order they were chosen. opts: { cap, area, areaOf(c),
-  // away(c), momentIds: [ids], rand }.
+  // away(c), momentIds: [ids], rand, keep: [ids], last: [ids] }.
+  // `keep`: whoever is out already. They stay while they still belong here,
+  // so the cast changes slowly: a change in the town replaces only the people
+  // it concerns, never the whole street. `last`: people seen a moment ago in
+  // another part of town; they are chosen only if nobody else is left, so
+  // nobody is in two places at once.
   function pickCast(citizens, opts) {
     const rand = opts.rand || Math.random;
     const away = opts.away || (() => null);
@@ -93,18 +98,45 @@
     };
     // 1. Anyone with an open moment.
     for (const id of opts.momentIds || []) { const c = byId.get(Number(id)); if (c) add(c); }
+    // 1a. Whoever is out already.
+    for (const id of opts.keep || []) { const c = byId.get(Number(id)); if (c) add(c); }
+    // (A child counts as seen elsewhere when every parent of theirs here was.)
+    const late = new Set((opts.last || []).map(Number));
+    const soon = c => !late.has(Number(c.id)) && !(late.size && isChild(c) && !parentsOf(c).some(p => has(p) || (byId.has(p) && !late.has(p))));
     // 2. An elder, if there is one.
-    const elders = pool.filter(isElder);
-    if (elders.length && !out.some(id => isElder(byId.get(id)))) add(elders[Math.floor(rand() * elders.length)]);
+    const elders = pool.filter(isElder), eldersSoon = elders.filter(soon);
+    if (elders.length && !out.some(id => isElder(byId.get(id)))) { const list = eldersSoon.length ? eldersSoon : elders; add(list[Math.floor(rand() * list.length)]); }
     // 3. One grown-up per family in turn, families in a shuffled order.
     const fams = new Map();
-    for (const c of pool) if (!isChild(c)) { const k = c.family_id != null ? 'f' + c.family_id : 'c' + c.id; (fams.get(k) || fams.set(k, []).get(k)).push(c); }
+    for (const c of pool) if (!isChild(c) && soon(c)) { const k = c.family_id != null ? 'f' + c.family_id : 'c' + c.id; (fams.get(k) || fams.set(k, []).get(k)).push(c); }
     const groups = [...fams.values()].map(g => shuffle(g, rand));
     shuffle(groups, rand);
     for (let i = 0; out.length < opts.cap && groups.some(g => i < g.length); i++) for (const g of groups) { if (g[i]) add(g[i]); if (out.length >= opts.cap) break; }
     // 4. Children, with a parent who is there (or comes along).
-    for (const c of shuffle(pool.filter(isChild), rand)) { if (out.length >= opts.cap) break; add(c); }
+    for (const c of shuffle(pool.filter(c => isChild(c) && soon(c)), rand)) { if (out.length >= opts.cap) break; add(c); }
+    // 5. Those seen elsewhere a moment ago, while there is still room.
+    for (const c of shuffle(pool.filter(c => !soon(c)), rand)) { if (out.length >= opts.cap) break; add(c); }
     return out;
+  }
+  // How someone no longer wanted in the scene goes. `here`: the part of town
+  // showing; `to`: the part they are in now (null: they have left town, or
+  // the cast is only changing). → 'exit' (off to another part of town: by
+  // the signpost), 'hood' (home, from Town: by the Neighbourhood's door) or
+  // 'door' (into the nearest building). Pure.
+  function wayOut(here, to) {
+    if (!to || to === here) return 'door';
+    return here === 'town' && to === 'neighbourhood' ? 'hood' : 'exit';
+  }
+  // Who is on the way to this part of town: people seen walking out of
+  // another part toward it a moment ago. `list`: [{ id, from, to, at, eta }]
+  // (times in ms; eta: when they reached, or will reach, the way out).
+  // → [{ id, from, home, wait }], the first to leave first, each arriving at
+  // least GAP after the one before so nobody walks in as a crowd. Pure.
+  const TRANSIT = { MS: 120000, GAP: 1100, WAIT: 6000 };
+  function arrivals(list, area, now) {
+    const due = (list || []).filter(t => t && t.to === area && now - t.at <= TRANSIT.MS).sort((a, b) => a.eta - b.eta || a.id - b.id);
+    let prev = -TRANSIT.GAP;
+    return due.map(t => { const wait = Math.max(prev + TRANSIT.GAP, Math.min(TRANSIT.WAIT, Math.max(0, t.eta - now))); prev = wait; return { id: Number(t.id), from: t.from, home: !!t.home, wait }; });
   }
   function shuffle(a, rand) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -318,7 +350,8 @@
 
   // ── The scene ───────────────────────────────────────────────────────────
   const S = { layer: null, area: 'town', shown: false, paused: false, raf: 0, last: 0, vs: new Map(), doors: [], exits: [], sig: '', syncT: 0, rotateT: 0, chatT: 0,
-    rand: Math.random, ms: 0, cool: {}, phase: 'day', owls: new Set() };
+    rand: Math.random, ms: 0, cool: {}, phase: 'day', owls: new Set(),
+    transit: new Map(), pending: new Set(), memo: {} };
   const V = () => global.KWVillagers;
   const cits = () => { const d = typeof citizensData !== 'undefined' ? citizensData : global.citizensData; return Array.isArray(d) ? d : []; };   // eslint-disable-line no-undef
   const awayOf = c => (typeof global.citizenAway === 'function' ? global.citizenAway(c) : null);
@@ -545,7 +578,7 @@
   // A grown-up's next errand (§3.5): work by day, the tavern or home in the
   // evening, home at night (all but two or three), else a spot or open ground.
   function errand(v, now) {
-    const owls = S.owls.size ? S.owls : nightOwls([...S.vs.values()].filter(x => live(x) && !x.child).map(x => x.id));
+    const owls = S.owls.size ? S.owls : nightOwls([...S.vs.values()].filter(x => live(x) && !x.child && !x.off).map(x => x.id));
     const home = homeDoor(v);
     // Town-wide (§3.10). A raid about to strike: guards to their post by the
     // way out, everyone else runs for the nearest door.
@@ -613,7 +646,7 @@
   // Never stop on a big prop (a tree, the well, the pond): no path-finding,
   // just somewhere else to stand.
   const offLimits = q => (S.propBlocks || []).some(b => q.x > b.l && q.x < b.r && q.y > b.t && q.y < b.b);
-  function walkTo(v, p, doorKey) { v.tx = p.x; v.ty = p.y; v.goal = doorKey ? { door: doorKey } : null; v.state = 'walk'; }
+  function walkTo(v, p, doorKey) { v.tx = p.x; v.ty = p.y; v.goal = doorKey ? { door: doorKey } : null; v.state = 'walk'; v.stepOff = false; }
   function idle(v, now, ms) {
     v.state = 'idle'; v.goal = null;
     v.until = now + (ms != null ? ms : (IDLE_MS[0] + S.rand() * (IDLE_MS[1] - IDLE_MS[0])) * (lowMood(v) ? MOOD.LOW_IDLE : 1) * (inTheWet() ? WET.IDLE : 1));
@@ -627,6 +660,12 @@
   // out and go on. The building gives a little bounce as someone goes in.
   function goIndoors(v, now, key) {
     v.state = 'indoors'; v.inside = key; v.inSince = now; v.run = false;
+    if (key === 'neighbourhood' && S.area === 'town') S.transit.set(v.id, { id: v.id, from: 'town', to: HOOD, at: now, eta: now, home: true });   // gone home
+    if (v.stepOff) {   // the cast changing (rotate): they stay in, off stage
+      v.stepOff = false; v.off = true; v.offAt = now;
+      const offs = [...S.vs.values()].filter(x => x.off && x !== v).sort((a, b) => a.offAt - b.offAt);
+      if (offs.length >= OFF.MAX) drop(offs[0]);
+    }
     if (v.emote) { v.emote = null; setSay(v, null); }   // a bubble does not hang in the doorway
     v.until = now + stayMs(key, S.phase, S.rand);   // at work, they stay while working (step)
     v.el.classList.add('kwv-gone');
@@ -642,7 +681,7 @@
   function keepSomeOut(now) {
     if (S.event === 'raid') return;   // nobody is called out while raiders are near
     if (S.phase !== 'day' && S.phase !== 'dawn') return;
-    const list = [...S.vs.values()].filter(v => live(v) && !v.selected && !v.held)
+    const list = [...S.vs.values()].filter(v => live(v) && !v.off && !v.selected && !v.held)
       .map(v => ({ id: v.id, inside: v.state === 'indoors', worker: v.state === 'indoors' && !!workKey(v) && v.inside === workKey(v), since: v.inSince || 0, v }));
     for (const id of callOut(list, minOut())) {
       const v = S.vs.get(id);
@@ -661,33 +700,44 @@
   }
   function comeOut(v, now) {
     const d = doorOf(v.inside) || nearestDoor(v.x, v.y) || { x: v.x, y: v.y };
-    v.x = d.x; v.y = d.y; v.inside = null;
+    v.x = d.x; v.y = d.y; v.inside = null; v.off = false;
     v.el.classList.remove('kwv-gone');
     idle(v, now, 600 + S.rand() * 1200);
   }
 
-  // Leaving town: walk to the nearest door, fade, gone.
-  // `why`: 'town' (they left town or died: they must go) or 'rotate' (the
-  // cast changing: selecting them on the way cancels it).
-  function leave(v, why = 'town') {
+  // Leaving the scene: walk to a door, fade, gone.
+  // `why`: 'town' (they left town, died, or have gone to another part of it:
+  // they must go) or 'rotate' (the cast changing: selecting them on the way
+  // cancels it). `to`: the part of town they are off to, if any: they go by
+  // the signpost (or, going home from Town, by the Neighbourhood's door), and
+  // are noted as on their way, so the player who walks after them finds them
+  // arriving there. Otherwise they walk into the nearest building.
+  function leave(v, why = 'town', to = null) {
     if (v.state === 'gone') return;
     if (v.state === 'leave') { if (why === 'town') v.leaveWhy = 'town'; return; }
-    v.leaveWhy = why;
+    v.leaveWhy = why; v.leaveTo = to;
     if (v.selected) { deselect(true); return; }   // deselect resumes a 'town' leave
     v.held = false;
-    endChat(v, performanceNow());
+    const now = performanceNow();
+    endChat(v, now);
+    const way = wayOut(S.area, to);
+    const gate = way === 'exit' ? S.exits[0] : way === 'hood' ? doorOf('neighbourhood') : null;
     // Out of the Neighbourhood: by the signpost back to town.
     // (When the cast is only changing, they go indoors at their own house.)
-    const d = (inHood() && ((why === 'rotate' && homeDoor(v)) || S.exits[0])) || (v.viaExit && S.exits[0]) || nearestDoor(v.x, v.y);
-    v.viaExit = false;
-    if (v.state === 'indoors') { drop(v); return; }
+    const d = gate || (inHood() && ((why === 'rotate' && homeDoor(v)) || S.exits[0])) || nearestDoor(v.x, v.y);
+    // Indoors: off to another part of town, they are seen coming out and
+    // walking there; otherwise they are simply gone.
+    if (v.state === 'indoors') { if (!gate) { drop(v); return; } comeOut(v, now); }
     v.state = 'leave';
     if (d) { v.tx = d.x; v.ty = d.y; } else { v.tx = v.x; v.ty = v.y; }
+    if (gate) S.transit.set(v.id, { id: v.id, from: S.area, to, at: now, eta: now + Math.hypot(v.tx - v.x, v.ty - v.y) / (v.speed || SPEED.adult) * 1000 });
   }
   function drop(v) {
     v.state = 'gone';
     v.el.classList.add('kwv-gone');
-    setTimeout(() => { v.el.remove(); S.vs.delete(v.id); }, 320);
+    // (Only their own place: by now the same person may have come back in,
+    // or arrived in the next part of town, as a new figure.)
+    setTimeout(() => { v.el.remove(); if (S.vs.get(v.id) === v) S.vs.delete(v.id); }, 320);
   }
 
   // Chat (§3.5): two free grown-ups close by walk to each other, stop a step
@@ -1117,6 +1167,8 @@
     const a = areaOf(c, builtArea);
     return a !== 'town' && outAtWork(c) && !(S.visitors && S.visitors.has(Number(c.id))) ? a : 'town';
   }
+  // The part of town someone is in right now, whatever part is showing.
+  const whereNow = c => (isBuilder(c) && siteArea() ? siteArea() : inHood() && livesHere(c) && !outAtWork(c) ? HOOD : whereIs(c));
   function follow(id) {
     const c = cits().find(x => Number(x.id) === Number(id));
     if (!c) return false;
@@ -1170,7 +1222,7 @@
     if (!v || !live(v)) {
       // Not in this part of town any more: go where they went.
       if (v && v.state === 'leave') return;   // still walking out
-      const t = inHood() ? (livesHere(c) && !outAtWork(c) ? HOOD : whereIs(c)) : whereIs(c);
+      const t = whereNow(c);
       if (t && t !== S.area && now - (F.movedAt || 0) > 1500) {
         F.movedAt = now;
         followNote(t === 'outskirts' ? 'Walked out to the Outskirts' : t === 'town' ? 'Walked back to town' : 'Went home');
@@ -1369,45 +1421,116 @@
   }
   const onGroundPx = p => { const g = onGround(S.area, p.x / W() * 100, p.y / H() * 100); return px(g); };
 
-  // Choose the cast and bring the scene in line with it. `first`: Home just
-  // opened, so people start spread out on the ground (some indoors).
+  // What each part of town looked like when the player last left it: who
+  // was out (kept for ten minutes, so a walk to the Outskirts and back shows
+  // the same street) and where they stood (for two).
+  const MEMO = { KEEP_MS: 600000, SPOT_MS: 120000 };
+  function remember() {
+    if (!S.layer || !S.vs.size) return;
+    S.memo[S.area] = { at: performanceNow(), vs: [...S.vs.values()].filter(v => live(v) && !v.off && !v.guest).map(v => ({ id: v.id, x: v.x, y: v.y, inside: v.state === 'indoors' ? v.inside : null })) };
+  }
+  // People seen out of doors in another part of town a moment ago, and not
+  // on their way here: they are not here as well.
+  function seenElsewhere(now) {
+    const out = [];
+    for (const a of Object.keys(S.memo)) {
+      const m = S.memo[a];
+      if (a === S.area || now - m.at > MEMO.SPOT_MS) continue;
+      for (const x of m.vs) { const t = S.transit.get(x.id); if (!x.inside && !(t && t.to === S.area)) out.push(x.id); }
+    }
+    return out;
+  }
+  const onStage = () => [...S.vs.values()].filter(v => live(v) && !v.off).length + S.pending.size;
+  // In the scene (someone fading out at a door is already gone).
+  const present = id => { const v = S.vs.get(Number(id)); return !!v && v.state !== 'gone'; };
+  // Someone joins the scene, now or a little later: people who come in by
+  // the same way arrive one after another, not as a crowd. `then(v)`: once
+  // they are in.
+  function arriveLater(c, at, ms, then) {
+    const id = Number(c.id), gen = S.gen;
+    const come = () => {
+      S.pending.delete(id);
+      if (gen !== S.gen || !S.shown || S.paused || !S.layer || present(id)) return;
+      const cur = cits().find(x => Number(x.id) === id);
+      if (!cur || !living(cur) || awayOf(cur) || areaFor(cur) !== S.area) return;
+      const v = make(cur, { x: at.x, y: at.y }, true);
+      if (then) then(v);
+    };
+    if (!(ms > 0)) { come(); return; }
+    S.pending.add(id);
+    setTimeout(come, ms);
+  }
+
+  // Choose the cast and bring the scene in line with it. `first`: this part
+  // of town has just opened, so people start spread out on the ground (some
+  // indoors), except those seen walking here a moment ago, who arrive by the
+  // way they came.
   function recast(first) {
     if (!S.layer || !V() || !V().meta) return;
     survey();
     S.phase = S.hold || clockPhase();
     const cap = isPhone() ? CAP.phone : CAP.desktop;
-    const all = cits();
+    const all = cits(), now = performanceNow();
     S.visitors = visitorsNow();
+    for (const [id, t] of S.transit) if (now - t.at > TRANSIT.MS) S.transit.delete(id);
     // Builders with a site in this part of town are always in the cast (up to 4).
     const crew = siteArea() === S.area ? all.filter(c => living(c) && isBuilder(c) && !awayOf(c)).slice(0, BUILDERS_SHOWN).map(c => Number(c.id)) : [];
-    const want = pickCast(all, { cap, area: S.area, areaOf: areaFor, away: awayOf, momentIds: momentIds().concat(crew, F.id != null ? [F.id] : []), rand: S.rand });
+    // Whoever is out stays (the cast changes slowly). On opening: whoever
+    // was here when the player last looked, and whoever is on the way.
+    const memo = first && S.memo[S.area] && now - S.memo[S.area].at <= MEMO.KEEP_MS ? S.memo[S.area] : null;
+    const coming = first ? arrivals([...S.transit.values()], S.area, now) : [];
+    const keep = [...S.vs.values()].filter(v => live(v) && !v.off).map(v => v.id).concat(memo ? memo.vs.map(m => m.id) : []);
+    const inHand = [...S.vs.values()].filter(v => v.selected || v.held || v.pressed).map(v => v.id);   // under the player's hand: never sent away
+    const want = pickCast(all, { cap, area: S.area, areaOf: areaFor, away: awayOf, rand: S.rand, keep, last: first ? seenElsewhere(now) : [],
+      momentIds: momentIds().concat(crew, F.id != null ? [F.id] : [], inHand, coming.map(t => t.id)) });
     const byId = new Map(all.map(c => [Number(c.id), c]));
-    for (const v of S.vs.values()) {
+    for (const v of [...S.vs.values()]) {
       const c = byId.get(v.id);
+      const there = !!c && living(c) && !awayOf(c);   // still in town
+      // Stepped indoors a while ago (rotate): gone with their place in town, back on stage if chosen.
+      if (v.off) {
+        if (first || !there || areaFor(c) !== S.area) drop(v);
+        else { v.c = c; if (want.includes(v.id)) { v.off = false; v.until = Math.min(v.until, now + S.rand() * 6000); } }
+        continue;
+      }
       if (!want.includes(v.id) && live(v) && !(v.act && !first)) {   // someone in a scene stays for it
         if (first) { v.el.remove(); S.vs.delete(v.id); }
-        else { v.viaExit = !!c && living(c) && !awayOf(c) && !inHood(); leave(v); }   // off to another part of town: by the signpost
+        else {
+          // Off to another part of town: by the signpost (home from Town: by
+          // the Neighbourhood's door). Only out of the cast: into a building.
+          const to = there ? whereNow(c) : null;
+          leave(v, there && to === S.area ? 'rotate' : 'town', to);
+        }
       }
       else if (c) v.c = c;
     }
-    const present = () => [...S.vs.values()].filter(live).length;
-    const now = performanceNow();
+    const onWay = new Map(coming.map(t => [t.id, t]));
+    const spot = memo && now - memo.at <= MEMO.SPOT_MS ? new Map(memo.vs.map(m => [m.id, m])) : new Map();
+    let late = 0;   // newcomers arrive one after another
     for (const id of want) {
-      if (S.vs.has(id) || present() >= cap) continue;
+      if (present(id) || S.pending.has(id) || onStage() >= cap) continue;
       const c = byId.get(id);
       if (!c) continue;
+      // Seen walking here a moment ago: they come in by the way they left
+      // (someone who went home walks on to their own door).
+      const t = onWay.get(id);
+      const gate = t ? (t.from === HOOD && S.area === 'town' ? doorOf('neighbourhood') : S.exits[0]) : null;
+      if (gate) { arriveLater(c, gate, t.wait, t.home ? v => { const d = homeDoor(v); if (d) walkTo(v, { x: d.x, y: d.y }, d.key); } : null); continue; }
       // In the Neighbourhood people start at (or in) their own house, and
       // arrive later from town by the signpost.
       const own = inHood() && c.house_id != null ? doorOf('house-' + c.house_id) : null;
       // Someone arriving from the other part of town comes by the signpost.
       const fromAfar = !first && !inHood() && S.exits[0] && (S.area !== 'town' || areaOf(c, builtArea) !== 'town');
       const door = inHood() ? (first ? own : S.exits[0] || own) : fromAfar ? S.exits[0] : S.doors.length ? S.doors[Math.floor(S.rand() * S.doors.length)] : null;
-      const at = first || !door ? px(groundPoint(S.area, S.rand)) : { x: door.x, y: door.y };
+      if (!first && door) { arriveLater(c, door, late); late += 1200 + S.rand() * 1800; continue; }
+      const was = first ? spot.get(id) : null;   // where they stood when the player last looked
+      const at = was ? { x: Math.min(W(), was.x), y: Math.min(H(), was.y) } : first || !door ? px(groundPoint(S.area, S.rand)) : { x: door.x, y: door.y };
       const v = make(c, at, !first);
       // On opening, someone at work is in their building; some others start
       // indoors (most of them at night).
       const wk = workKey(v), wd = wk && doorOf(wk);
-      if (first && wd && working(v, now)) { v.x = wd.x; v.y = wd.y; goIndoors(v, now, wk); }
+      if (was) { if (was.inside && doorOf(was.inside)) { goIndoors(v, now, was.inside); v.until = now + S.rand() * INDOORS_MS[1]; } }
+      else if (first && wd && working(v, now)) { v.x = wd.x; v.y = wd.y; goIndoors(v, now, wk); }
       else if (first && door && door.key && !v.child && S.rand() < (S.phase === 'night' ? 0.85 : 0.2)) { v.x = door.x; v.y = door.y; goIndoors(v, now, door.key); v.until = now + S.rand() * INDOORS_MS[1]; }
     }
     S.sig = signature(all);
@@ -1420,19 +1543,36 @@
       + '|' + (siteArea() || '')    // the builders go where the first site is
       + '|' + [...S.visitors].sort((x, y) => x - y).join(',');   // who is on an errand to town
   }
-  // Now and then one walks into a building and someone else comes out.
+  // Now and then one walks into a building and someone else comes out. The
+  // one who went in is still there: Who's here lists them, they can be
+  // called out, and it is often they who come out again later, by the same
+  // door. After a quarter of an hour unseen they are forgotten.
+  const OFF = { MS: 900000, MAX: 10 };
   function rotate() {
     const cap = isPhone() ? CAP.phone : CAP.desktop;
-    const pool = cits().filter(c => living(c) && !awayOf(c) && areaFor(c) === S.area && !isChild(c) && !S.vs.has(Number(c.id)));
+    const pool = cits().filter(c => living(c) && !awayOf(c) && areaFor(c) === S.area && !isChild(c) && !present(c.id) && !S.pending.has(Number(c.id)));
     const moments = momentIds().map(Number);
-    const out = [...S.vs.values()].filter(v => live(v) && v.id !== F.id && !v.selected && !v.held && v.state !== 'chat' && v.state !== 'tochat' && !v.talk && !v.child && !moments.includes(v.id)
-      && ![...S.vs.values()].some(k => k.child && parentsOf(k.c).includes(v.id)));
-    if (!pool.length || !out.length || S.vs.size > cap) return;
-    leave(out[Math.floor(S.rand() * out.length)], 'rotate');
+    const out = [...S.vs.values()].filter(v => live(v) && !v.off && v.id !== F.id && !v.selected && !v.held && v.state !== 'indoors' && v.state !== 'chat' && v.state !== 'tochat' && !v.talk && !v.act && !v.child && !moments.includes(v.id)
+      && !buildSpot(v) && ![...S.vs.values()].some(k => k.child && parentsOf(k.c).includes(v.id)));
+    const inside = [...S.vs.values()].filter(v => v.off && v.state === 'indoors').sort((a, b) => a.offAt - b.offAt);
+    if ((!pool.length && !inside.length) || !out.length || onStage() > cap) return;
+    stepOff(out[Math.floor(S.rand() * out.length)]);
+    const back = inside[0];
+    if (back && (!pool.length || S.rand() < 0.5)) { setTimeout(() => { if (S.shown && !S.paused && back.off && back.state === 'indoors') comeOut(back, performanceNow()); }, 2500); return; }
+    if (!pool.length) return;
     const inn = pool[Math.floor(S.rand() * pool.length)];
     const door = inHood() ? (inn.house_id != null && doorOf('house-' + inn.house_id)) || S.exits[0] || null
       : S.doors.length ? S.doors[Math.floor(S.rand() * S.doors.length)] : null;
-    if (door) setTimeout(() => { if (S.shown && !S.paused && !S.vs.has(Number(inn.id))) make(inn, { x: door.x, y: door.y }, true); }, 2500);
+    if (door) arriveLater(inn, door, 2500);
+  }
+  // Out of the cast for a while: into the nearest building (their own house
+  // in the Neighbourhood), where they stay.
+  function stepOff(v) {
+    const d = (inHood() && homeDoor(v)) || nearestDoor(v.x, v.y);
+    if (!d) { leave(v, 'rotate'); return; }
+    endChat(v, performanceNow());
+    walkTo(v, { x: d.x, y: d.y }, d.key);
+    v.stepOff = true;
   }
 
   // ── Selecting a villager: the radial menu (§3.6, step 7) ────────────────
@@ -1541,7 +1681,7 @@
     v.el.removeAttribute('aria-expanded');
     const tag = v.el.querySelector('.kwv-name'); if (tag) tag.remove();
     const ring = v.el.querySelector('.kwv-ring'); if (ring) ring.remove();
-    if (v.leaveWhy === 'town' && !v.held) leave(v, 'town');   // they were on their way out of town
+    if (v.leaveWhy === 'town' && !v.held) leave(v, 'town', v.leaveTo || null);   // they were on their way out of town
     else { v.leaveWhy = null; if (!v.held) idle(v, performanceNow(), 600 + S.rand() * 900); }
     if (soundOff && !quiet) sound('off');
   }
@@ -1820,6 +1960,7 @@
       }
       return;
     }
+    if (v.off) { if (v.state !== 'indoors') v.off = false; else { if (now - v.offAt > OFF.MS) drop(v); return; } }   // off stage (rotate)
     if (v.state === 'indoors' && buildSpot(v)) { comeOut(v, now); return; }   // there is building to do
     if (v.state === 'build' || v.state === 'cheer') { buildStep(v, now); return; }
     if (v.state === 'dance') { danceStep(v, now); return; }
@@ -1933,7 +2074,7 @@
     if ((S.lifeTickT = (S.lifeTickT || 0) + dt) > 1000) { S.lifeTickT = 0; townTick(now); if (S.event !== 'raid') lifeTick(now); }
     if ((S.markT = (S.markT || 0) + dt) > 1000) { S.markT = 0; markMoments(); }
     const t0 = performanceNow();
-    S.owls = nightOwls([...S.vs.values()].filter(x => live(x) && !x.child).map(x => x.id));
+    S.owls = nightOwls([...S.vs.values()].filter(x => live(x) && !x.child && !x.off).map(x => x.id));
     if ((S.outT = (S.outT || 0) + dt) > 2000) { S.outT = 0; keepSomeOut(now); }
     S.size = { w: S.layer.clientWidth, h: S.layer.clientHeight };
     try { for (const v of S.vs.values()) { step(v, dt, now); draw(v, false); } } finally { S.size = null; }
@@ -1956,6 +2097,7 @@
   function syncGlow() { const H = global.KWHome; if (H && H.syncGlow) requestFrame(() => H.syncGlow()); }
 
   function clear() {
+    S.gen = (S.gen || 0) + 1; S.pending.clear();   // nobody still on the way in arrives in the wrong place
     closeMenu();
     for (const v of S.vs.values()) { if (v.talk) talkResult(v.talk); v.el.remove(); }   // a chat under way is still told
     S.vs.clear();
@@ -1981,11 +2123,11 @@
 
   function sceneShown(layer) {
     const area = layer && /^sv-layer-fg-/.test(layer.id) && GROUND[layer.id.slice(12)] ? layer.id.slice(12) : 'town';
-    if (layer !== S.layer || area !== S.area) { clear(); S.layer = layer; S.area = area; S.openedAt = performanceNow(); }
+    if (layer !== S.layer || area !== S.area) { remember(); clear(); S.layer = layer; S.area = area; S.openedAt = performanceNow(); }
     S.shown = true;
     start();
   }
-  function sceneHidden() { S.shown = false; stop(); clear(); }
+  function sceneHidden() { S.shown = false; stop(); remember(); clear(); }
   function setPaused(p) {
     S.paused = !!p;
     if (S.paused) { deselect(true); stop(); for (const v of S.vs.values()) v.el.style.display = 'none'; }
@@ -1999,7 +2141,7 @@
     get frameMs() { return S.ms; },
     get phase() { return S.phase; },
     get count() { return [...S.vs.values()].filter(v => v.state !== 'gone').length; },
-    get villagers() { return [...S.vs.values()].map(v => ({ id: v.id, x: v.x, y: v.y, state: v.state, dir: v.dir, child: v.child, partner: v.partner, say: v.say, inside: v.inside || null, selected: !!v.selected, held: !!v.held })); },
+    get villagers() { return [...S.vs.values()].map(v => ({ id: v.id, x: v.x, y: v.y, state: v.state, dir: v.dir, child: v.child, partner: v.partner, say: v.say, inside: v.inside || null, selected: !!v.selected, held: !!v.held, off: !!v.off })); },
     get selected() { return M.v ? M.v.id : null; },
     select: id => { const v = S.vs.get(Number(id)); if (v) select(v, false); return !!v; },
     _villagerAt: (x, y) => { const v = villagerAt(x, y); return v ? v.id : null; },
@@ -2009,7 +2151,8 @@
     get marked() { return [...S.vs.values()].filter(v => v.moment).map(v => ({ id: v.id, moment: v.moment.id, state: v.state })); },
     GROUND, SPOTS, CAP, ROLE_BUILDING, SPEED, CHAT_RANGE, CHAT_COOLDOWN, INDOORS_MS, NIGHT_OUT, MIN_OUT,
     _routine: routine, _atWork: atWork, _callOut: callOut, _stayMs: stayMs, _setClock: f => { S.clock = f || null; },
-    _pickCast: pickCast, _areaOf: areaOf, _inPolygon: inPolygon, _groundPoint: groundPoint, _onGround: onGround, _doorPoint: doorPoint, _seeded: seeded,
+    _pickCast: pickCast, _wayOut: wayOut, _arrivals: arrivals, TRANSIT, MEMO, OFF, get onWay() { return [...S.transit.values()].map(t => ({ id: t.id, from: t.from, to: t.to })); },
+    _areaOf: areaOf, _inPolygon: inPolygon, _groundPoint: groundPoint, _onGround: onGround, _doorPoint: doorPoint, _seeded: seeded,
     _chooseErrand: chooseErrand, _nightOwls: nightOwls, _chatPairs: chatPairs, _followPoint: followPoint,
     _spreadPoint: spreadPoint, _doorSpot: doorSpot, _chatSpots: chatSpots, APART, CHAT_GAP, _stepRound: stepRound, SIT_MS,
     _seed: n => { S.rand = seeded(n); },
