@@ -105,7 +105,7 @@ console.log('5. The Families screen (step 6)');
   const ch = K._chronicleHtml([{ id: 5, kind: 'birth', text: 'Wren <was> born.', at: '2026-11-13T10:00:00Z' }], 4);
   check('5g. the chronicle: an icon per kind, escaped text, "Older entries" when there are more', /🍼/.test(ch) && /Wren &lt;was&gt; born\./.test(ch) && /data-action="more"/.test(ch));
   check('5h. empty states say what will be kept', /Births, comings of age, partnerships and passings will be kept here/.test(K._chronicleHtml([], null)) && /No families yet/.test(K._linesHtml([])));
-  check('5i. a large KWWindow with three tabs and a help topic', /size: 'L'/.test(F) && /key: 'lines'/.test(F) && /key: 'chronicle'/.test(F) && /key: 'remembered'/.test(F) && /help: 'families'/.test(F) && /id: 'families'/.test(HL));
+  check('5i. a large KWWindow with four tabs and a help topic', /size: 'L'/.test(F) && /key: 'lines'/.test(F) && /key: 'people'/.test(F) && /key: 'chronicle'/.test(F) && /key: 'remembered'/.test(F) && /help: 'families'/.test(F) && /id: 'families'/.test(HL));
   check('5j. it reads the families API', /\/api\/families'/.test(F) && /\/api\/families\/\$\{id\}`/.test(F) && /\/chronicle/.test(F));
   check('5k. opened from the citizens panel; the script is on the page', /onclick="KWFamilies\.open\(\)" aria-label="Families"/.test(H) && /\/js\/families\.js\?v=/.test(H));
   check('5l. the away report has a Families tab and summary line', /\['families', '👪', 'Families'\]/.test(A) && /line\('families', '👪', 'Families'/.test(A) && /families: \[\]/.test(A));
@@ -132,6 +132,81 @@ console.log('6. Dev Tools → Life (step 7)');
   check('6e. the numbers: grouped, with bounds, the default, "changed", Save and Reset', /kwld-gname">Ages/.test(nu) && /min="6" max="25"/.test(nu) && /Default 12; 6–25/.test(nu) && /kwld-changed/.test(nu) && /data-kwld-save="ADULT_FROM"/.test(nu) && /data-kwld="reset"/.test(nu));
   check('6f. a Life tab in Dev Tools; the script is on the page; one click listener, no inline handlers inside', /cheatSwitchTab\('ct-life',this\);KWLifeDev\.open\(\)/.test(H) && /id="ct-life-body"/.test(H) && /\/js\/life-admin\.js\?v=/.test(read('js/dev-tools.js')) && /addEventListener\('click', onClick\)/.test(LA) && !/onclick=/.test(LA));
   check('6g. it talks to /api/life/admin', /'\/api\/life\/admin' \+ path/.test(LA) && ['/status', '/numbers', '/age', '/stage', '/death', '/settler', '/inheritances/settle', '/numbers/reset'].every(x => LA.includes(`'${x}'`)));
+}
+
+console.log('7. Families: lines of one folded away, a search and an order; the People tab (2026-12-07)');
+{
+  const F = read('js/families.js'), C = read('js/citizens.js'), CSS = read('css/window.css'), HL = read('js/help.js');
+  const w = { console }; w.window = w; vm.createContext(w);
+  vm.runInContext(F, w);
+  const K = w.KWFamilies;
+  const m = (id, name, o = {}) => Object.assign({ id, name, stage: 'adult', age: 30, role: 'farmer' }, o);
+  const fam = (id, name, living, o = {}) => Object.assign({ id, name, living, head: living[0] ? { id: living[0].id, name: living[0].name, age: living[0].age } : null, stages: { adult: living.length }, remembered: 0, generations: 1, heirlooms: [], founded_at: `2026-01-${String(id).padStart(2, '0')}` }, o);
+  const lines = [
+    fam(1, 'Ashby', [m(1, 'Tobias Ashby'), m(2, 'Wren Ashby')], { generations: 2 }),
+    fam(2, 'Bramble', [m(3, 'Hazel Bramble'), m(4, 'Rowan Bramble'), m(5, 'Moss Bramble')]),
+    fam(3, 'Cole', [m(6, 'Pip Cole', { age: 22, role: 'miner' })]),
+    fam(4, 'Dunmore', [m(7, 'Ada Dunmore')], { remembered: 1 }),                  // one living, but a history: still a card
+    fam(5, 'Elm', [m(8, 'Old Elm')], { heirlooms: [{ name: 'A pick' }] }),       // one living with an heirloom: a card
+    fam(6, 'Fern', []),                                                          // ended
+    ...Array.from({ length: 8 }, (_, i) => fam(10 + i, 'Solo' + i, [m(20 + i, `Solo${i} Lone`)])),
+  ];
+  const g = K._groupLines(lines, {});
+  check('7a. a line of one (first generation, nobody remembered, nothing handed down) is not a card; one with a history is', g.singles.length === 9 && g.lines.map(f => f.id).join() === '2,1,4,5' && g.ended.map(f => f.id).join() === '6'
+    && K._isSingle(lines[2]) && !K._isSingle(lines[3]) && !K._isSingle(lines[4]) && !K._isSingle(lines[0]));
+  check('7b. the order: largest first (default), oldest first, by name, most generations', K._groupLines(lines, { sort: 'old' }).lines.map(f => f.id).join() === '1,2,4,5'
+    && K._groupLines(lines, { sort: 'name' }).lines.map(f => f.name).join() === 'Ashby,Bramble,Dunmore,Elm' && K._groupLines(lines, { sort: 'gens' }).lines[0].id === 1 && K.LINE_SORTS.length === 4);
+  check('7c. the search finds a family by its name or by anyone living in it, in every group', K._groupLines(lines, { q: 'bram' }).lines.map(f => f.id).join() === '2' && K._groupLines(lines, { q: ' WREN ' }).lines.map(f => f.id).join() === '1'
+    && K._groupLines(lines, { q: 'pip' }).singles.map(f => f.id).join() === '3' && K._groupLines(lines, { q: 'fern' }).ended.length === 1);
+  const html = K._linesHtml(lines, {});
+  check('7d. above the list: a search and an order; a line saying how many of each', /data-kwf-q="lines"/.test(html) && /data-kwf-sort="lines"/.test(html) && /4 families · 9 on their own · 1 ended/.test(html));
+  check('7e. more than six on their own: the group starts folded, with its count; a short group starts open', /data-key="singles" aria-expanded="false"/.test(html) && /On their own<\/span> <span class="kw-chip">9</.test(html) && !/kwf-single"/.test(html)
+    && /data-key="ended" aria-expanded="true"/.test(html) && /The line has ended/.test(html) && K.FOLD_OVER === 6);
+  const open = K._linesBodyHtml(lines, { open: { singles: true } });
+  check('7f. unfolded: each is a small button that opens that person (name, stage, age, job), not a family card', (open.match(/class="kwf-single"/g) || []).length === 9 && /data-action="person" data-id="6"/.test(open) && /Pip Cole/.test(open) && /Adult, 22 · Miner/.test(open));
+  check('7g. a search unfolds the groups it finds people in; the player\'s own choice wins', /class="kwf-single"/.test(K._linesBodyHtml(lines, { q: 'solo3' })) && !/class="kwf-single"/.test(K._linesBodyHtml(lines, { q: 'solo3', open: { singles: false } })));
+  check('7h. nothing found: it says so', /No family or name matches “zzz”/.test(K._linesBodyHtml(lines, { q: 'zzz' })));
+  check('7i. only the list is drawn again while typing (the field keeps the cursor); the fold is remembered', /data-kwf-list="lines"/.test(html) && /el\.innerHTML = tab === 'people' \? peopleBodyHtml\(townsfolk\(\), peopleOpts\(\)\) : linesBodyHtml\(st\.lines, st\.view\)/.test(F)
+    && /addEventListener\('input'/.test(F) && /st\.view\.open\[k\] = el\.getAttribute\('aria-expanded'\) !== 'true'/.test(F));
+  const tree = K._treeHtml({ family: { id: 7, name: 'Ashby', head_id: 2 }, partners: [], members: [
+    { id: 1, name: 'Hazel Ashby', stage: 'deceased', age: 76, generation: 1, parent_ids: [], partner_id: 2, born_at: '2025-01-01' },
+    { id: 2, name: 'Tobias Ashby', stage: 'elder', age: 74, generation: 1, parent_ids: [], partner_id: 1, born_at: '2025-01-02' }] });
+  check('7j. the tree: a living person opens their profile (the dead still open their memorial); Enter and Space work on them', /data-action="person" data-id="2" role="button" tabindex="0"/.test(tree) && /data-action="memorial" data-id="1" role="button"/.test(tree)
+    && /t\.matches\('\[role="button"\]\[data-action\]'\)\) \{ e\.preventDefault\(\); t\.click\(\); \}/.test(F));
+
+  // People
+  const P = [
+    { id: 1, name: 'Wren Ashby', stage: 'adult', life_stage: 'adult', role: 'farmer', family_id: 1, house_id: 3, life: { age: 30, health: 90 }, happiness_computed: 80, career: { level: 4 } },
+    { id: 2, name: 'Alder Cole', stage: 'adult', life_stage: 'adult', role: 'idle', family_id: 3, house_id: null, life: { age: 22, health: 25 }, happiness_computed: 40, career: { level: 1 } },
+    { id: 3, name: 'Pip Ashby', stage: 'child', life_stage: 'child', role: 'idle', family_id: 1, house_id: 3, life: { age: 5, health: 100 }, happiness_computed: 95 },
+    { id: 4, name: 'Old Elm', stage: 'elder', life_stage: 'adult', role: 'idle', family_id: 5, house_id: 4, life: { age: 68, health: 60 }, happiness_computed: 60, starred: true },
+    { id: 5, name: 'Moss <b>Bramble', stage: 'adult', life_stage: 'adult', role: 'miner', family_id: 2, house_id: 4, life: { age: 41, health: 70 }, happiness_computed: 70, quest: true },
+    { id: 6, name: 'Gone Fern', stage: 'deceased', life_stage: 'deceased', role: 'idle', family_id: 6 },
+  ];
+  const o = x => Object.assign({ families: { 1: 'Ashby', 2: 'Bramble', 3: 'Cole', 5: 'Elm' }, away: c => (c.quest ? { label: '⚔️ On Quest' } : null), roleLabel: r => r.charAt(0).toUpperCase() + r.slice(1),
+    roleOptions: c => `<option value="${c.role}" selected>${c.role}</option><option value="idle">idle</option>` }, x);
+  const ids = x => K._peopleList(P, o(x)).map(c => c.id).join();
+  check('7k. the People list: the living only, starred first, then by name', ids({}) === '4,2,5,3,1');
+  check('7l. orders: oldest, job, family, least happy, least healthy, highest level (the starred still first)', ids({ sort: 'age' }) === '4,5,1,2,3' && ids({ sort: 'sad' }) === '4,2,5,1,3' && ids({ sort: 'ill' }) === '4,2,5,1,3'
+    && ids({ sort: 'level' }) === '4,1,2,5,3' && ids({ sort: 'family' }) === '4,1,3,5,2' && ids({ sort: 'job' }) === '4,1,2,3,5' && K.P_SORTS.length === 7);
+  check('7m. the search reads the name, the job and the family', ids({ q: 'wren' }) === '1' && ids({ q: 'MINER' }) === '5' && ids({ q: 'ashby' }) === '3,1' && ids({ q: 'zzz' }) === '');
+  check('7n. who is listed: no job (grown, at home, idle), children, elders, no home, away', ids({ filter: 'idle' }) === '4,2' && ids({ filter: 'young' }) === '3' && ids({ filter: 'elder' }) === '4' && ids({ filter: 'homeless' }) === '2' && ids({ filter: 'away' }) === '5');
+  const n = K._peopleCounts(P, o({}).away);
+  check('7o. each choice shows how many; one with nobody in it is left out', n.all === 5 && n.idle === 2 && n.young === 1 && n.elder === 1 && n.homeless === 1 && n.away === 1
+    && !/data-key="away"/.test(K._peopleHtml(P.filter(c => !c.quest), o({}))) && /data-key="away"[^>]*>Away <b>1<\/b>/.test(K._peopleHtml(P, o({}))));
+  const ph = K._peopleHtml(P, o({}));
+  check('7p. a row: a star, the person (their profile), their job, mood, health, Find in town', /data-action="star" data-id="1" aria-pressed="false"/.test(ph) && /data-action="star" data-id="4" aria-pressed="true"/.test(ph) && /data-action="person" data-id="1"/.test(ph)
+    && /Adult, 30 · Ashby family/.test(ph) && /title="Happiness">😊 80%/.test(ph) && /title="Health">❤️ 90%/.test(ph) && /data-action="find" data-id="1"/.test(ph));
+  check('7q. a grown citizen at home has the job picker in the row; a child and someone away have words instead (and nobody away has Find)', /<select class="kwf-role" data-kwf-role="1"/.test(ph) && /<select class="kwf-role" data-kwf-role="4"/.test(ph)
+    && !/data-kwf-role="3"/.test(ph) && /🍼 Child/.test(ph) && !/data-kwf-role="5"/.test(ph) && /⚔️ On Quest/.test(ph) && !/data-action="find" data-id="5"/.test(ph));
+  check('7r. names are escaped; someone with no home is marked; low health and mood are coloured', /Moss &lt;b&gt;Bramble/.test(ph) && !/Moss <b>Bramble/.test(ph) && /no home/.test(K._personRowHtml(P[1], o({}))) && /kwf-n-bad" title="Health">❤️ 25%/.test(ph) && /kwf-n-bad" title="Happiness">😊 40%/.test(ph));
+  check('7s. the count: everyone, or "n of all" when fewer are listed', /5 people/.test(ph) && /2 of 5/.test(K._peopleHtml(P, o({ filter: 'idle' }))) && /Nobody matches “zzz”/.test(K._peopleHtml(P, o({ q: 'zzz' }))));
+  check('7t. a job chosen in a row is the profile\'s own call; a star is the picker\'s own', /await updateCitizenRole\(id, role\)/.test(F) && /global\.KWCrew\.setStar\(id, !c\.starred\)/.test(F) && /else if \(role\) changeRole\(w, Number\(role\), t\.value\)/.test(F));
+  check('7u. a profile opened from here closes this window and brings it back, where it was, when the profile closes', /st\.back = \{ tab: w\.state\.tab, family: w\.state\.familyId \|\| null \};\s+w\.close\(\);\s+openCitizenProfile\(Number\(id\)\);/.test(F)
+    && /addEventListener\('kw:profile-close'/.test(F) && /if \(!b \|\| \(e\.detail && e\.detail\.movingOn\)\) return;\s+open\(\{ tab: b\.tab, family: b\.family \}\);/.test(F));
+  check('7v. the profile says when it closes, and whether the player moved on (to their home, to the scene)', /new CustomEvent\('kw:profile-close', \{ detail: \{ id, movingOn: movingOn === true \} \}\)/.test(C) && (C.match(/closeCitizenProfile\(true\); KWHood\.open/g) || []).length === 2);
+  check('7w. KWFamilies.open({ tab }) goes straight to a tab; the old stats table is one press away', /if \(opts\.tab && TABS\.some\(t => t\.key === opts\.tab\)\) w\.setTab\(opts\.tab\)/.test(F) && /data-action="table"/.test(ph) && /win\.close\(\); openAllCitizens\(\)/.test(F));
+  check('7x. no inline handlers; phones stack the row; Help tells of the People tab', !/onclick=/.test(F) && /grid-template-areas: "star who who find" "job job mood health"/.test(CSS) && /Its <b>People<\/b> tab lists every citizen/.test(HL));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

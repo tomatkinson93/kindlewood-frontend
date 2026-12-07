@@ -1056,7 +1056,7 @@ console.log('32. What is on their mind, and Follow (Part F.3, F.4)');
   check('32j. and what they do while watched, in words', C._seenLine('indoors', {}, { inside: 'the Tavern' }) === 'Went into the Tavern' && C._seenLine('chat', {}, { partner: 'Fenn' }) === 'Stopped to chat with Fenn' && C._seenLine('out', {}, { inside: 'the Tavern' }) === 'Came out of the Tavern' && C._seenLine('build', {}) === 'Hammering at the site');
   check('32k. chats the player set up today are on the card', /A chat with \$\{[^}]+\} about \$\{global\.KWSocial\.topic\(ch\.topic\)\.label\.toLowerCase\(\)\}/.test(E));
   check('32l. Follow is on the menu; the view keeps them centred and goes with them to another part of town', /key: 'follow', icon: '👣', label: 'Follow'/.test(E) && /sc\.scrollLeft \+= d \* Math\.min\(1, dt \/ 220\);/.test(E) && /global\._svSwitchArea\(t, false, t === 'outskirts' \? 'start' : 'end'\);/.test(E));
-  check('32m. the one being followed stays in the cast', /concat\(crew, F\.id != null \? \[F\.id\] : \[\], inHand, coming\.map\(t => t\.id\)\)/.test(E) && /live\(v\) && !v\.off && v\.id !== F\.id && !v\.selected/.test(E));
+  check('32m. the one being followed stays in the cast', /concat\(crew, F\.id != null \? \[F\.id\] : \[\], S\.find \? \[S\.find\.id\] : \[\], inHand, coming\.map\(t => t\.id\)\)/.test(E) && /live\(v\) && !v\.off && v\.id !== F\.id && !v\.selected/.test(E));
   check('32n. any pan by the player, Esc or the card\'s close button ends it; so does leaving Home', /addEventListener\('wheel'/.test(E) && /Math\.abs\(e\.clientX - downX\) > 12/.test(E) && /addEventListener\('touchmove'/.test(E) && /e\.key !== 'Escape' \|\| F\.id == null/.test(E)
     && /data-kwv-unfollow/.test(E) && /if \(!\(e\.detail && e\.detail\.open\)\) stopFollow\(true\);/.test(E));
   check('32o. the card is a live region with a close button a thumb can hit', /aria-live="polite"/.test(E) && /\.kwv-follow-x \{ width: 32px; height: 32px;/.test(CSS));
@@ -1126,6 +1126,33 @@ console.log('35. A steady cast, and walking after someone to another part of tow
   check('35p. the one who walks indoors as the cast changes is still in there: Who\'s here lists them and they can be called out, for a quarter of an hour',
     /v\.stepOff = false; v\.off = true; v\.offAt = now;/.test(E) && /if \(v\.off\) \{ if \(v\.state !== 'indoors'\) v\.off = false; else \{ if \(now - v\.offAt > OFF\.MS\) drop\(v\); return; \} \}/.test(E)
     && C.OFF.MS === 900000 && /v\.inside = null; v\.off = false;/.test(E));
+}
+
+console.log('36. Find in town: Home opens on one citizen (2026-12-07)');
+{
+  const E = read('js/villager-engine.js'), FJ = read('js/families.js'), CJ = read('js/citizens.js'), PL = read('js/places.js');
+  const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
+  e.window = e; vm.createContext(e); vm.runInContext(E, e);
+  const C = e.KWCast, next = C._findNext;
+  check('36a. Home still opening: wait', next({ shown: false, present: true }) === 'wait');
+  check('36b. in the scene and outdoors: their menu opens; indoors: they are called out of the door first', next({ shown: true, present: true, indoors: false }) === 'select' && next({ shown: true, present: true, indoors: true }) === 'callout');
+  check('36c. in another part of town: the view goes there', next({ shown: true, present: false, area: 'town', at: 'outskirts' }) === 'travel' && next({ shown: true, present: false, area: 'outskirts', at: 'town' }) === 'travel');
+  check('36d. in this part of town but not in the cast: they join it (once: someone already on the way in is waited for)', next({ shown: true, present: false, area: 'town', at: 'town' }) === 'cast' && next({ shown: true, present: false, area: 'town', at: 'town', pending: true }) === 'wait');
+  check('36e. it gives up after twelve seconds, looking four times a second', C.FIND.MS === 12000 && C.FIND.EVERY === 250 && /now - f\.at > FIND\.MS \|\| !c \|\| !living\(c\) \|\| awayOf\(c\)\) \{ S\.find = null; return; \}/.test(E));
+  const find = E.slice(E.indexOf('  function find(id) {'), E.indexOf('  function findStep() {')), step = E.slice(E.indexOf('  function findStep() {'), E.indexOf('// ── Town-wide events'));
+  check('36f. someone dead or away from town is not looked for: it says which (and where they are)', /if \(!c \|\| !living\(c\)\) return \{ ok: false, why: 'gone' \}/.test(find) && /if \(away\) return \{ ok: false, why: 'away', label: String\(away\.label \|\| 'Away'\) \}/.test(find));
+  check('36g. Follow ends and any open menu closes when a search begins', /stopFollow\(true\);/.test(find) && /if \(M\.v\) deselect\(true, true\);/.test(find));
+  check('36h. the one being looked for is always in the cast', /S\.find \? \[S\.find\.id\] : \[\]/.test(E) && /if \(next === 'cast'\) \{ if \(now - f\.cast > FIND\.AGAIN\) \{ f\.cast = now; recast\(false\); \}/.test(step));
+  check('36i. another part of town: by the same switch as Follow', /global\._svSwitchArea\(t, false, t === 'outskirts' \? 'start' : 'end'\)/.test(step));
+  check('36j. found: out of the door if indoors, the view centred on them, their menu open', /if \(next === 'callout'\) comeOut\(v, now\);/.test(step) && /sc\.scrollLeft = Math\.max\(0, v\.x \* k - sc\.clientWidth \/ 2\)/.test(step) && /select\(v, false\)/.test(step));
+  check('36k. someone playing the town crier is picked out of the part (it is them the player asked for)', /if \(v\.act && v\.act\.onClick\) v\.act\.onClick = null; select\(v, false\)/.test(step));
+  check('36l. nothing here asks the server', !/apiFetch|fetch\(/.test(find + step));
+  const fit = FJ.slice(FJ.indexOf('  function findInTown(id) {'), FJ.indexOf('  async function loadLines('));
+  check('36m. KWFamilies.findInTown: asks the scene, then closes the profile, the old roster and the Families window and goes Home', /const r = C\.find\(id\);/.test(fit) && /closeCitizenProfile\(true\)/.test(fit) && /closeAllCitizens\(\)/.test(fit) && /KWWindow\.close\('families'\)/.test(fit) && /KWPlaces\.go\('home'\)/.test(fit)
+    && fit.indexOf('C.find(id)') < fit.indexOf("KWPlaces.go('home')"));
+  check('36n. someone away: a line saying where they are, and nothing closes', /is away from town: \$\{r\.label\}/.test(fit) && fit.indexOf('return false;') < fit.indexOf("KWWindow.close('families')"));
+  check('36o. the profile has Find in town (not for the dead or the away)', /KWFamilies\.findInTown\(\$\{Number\(c\.id\)\}\)">Find in town<\/button>/.test(CJ) && /c\.life_stage !== 'deceased' && !citizenAway\(c\)/.test(CJ));
+  check('36p. Home has a People button that opens the Families window on its People tab', /key: 'people',\s+label: 'People',\s+glyph: '👥'/.test(PL) && /KWFamilies\.open\(\{ tab: 'people' \}\)/.test(PL));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

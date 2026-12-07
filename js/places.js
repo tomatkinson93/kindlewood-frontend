@@ -51,6 +51,9 @@
       // In the Neighbourhood: the way back (its signpost may be a long walk off screen).
       { key: 'totown',   label: 'To town',  glyph: '←', unlock: () => inHood(), run: () => { const b = doc.querySelector('#sv-prop-signpost-hood .kwh-btn'); if (b) b.click(); else call('_svSwitchArea', 'town'); } },
       { key: 'town',     label: 'Town',     glyph: '🏡', run: () => global.KWContext && global.KWContext.openTownWindow(), phone: true },
+      // Every citizen in one list (js/families.js, the People tab): their job
+      // to change in place, their profile, and Find in town.
+      { key: 'people',   label: 'People',   glyph: '👥', unlock: () => !!global.KWFamilies, run: () => global.KWFamilies.open({ tab: 'people' }) },
       // Build mode in the scene (docs/HOME_SCENE.md §2.3): plots show, buildings
       // move and open their manage panel. It reads "Done" while on.
       { key: 'build',    label: 'Build',    glyph: '🏗', onLabel: 'Done', onGlyph: '✓', on: () => fn('_svIsBuildMode') && global._svIsBuildMode(),

@@ -1261,6 +1261,58 @@
     if (global.addEventListener) global.addEventListener('kw:home', e => { if (!(e.detail && e.detail.open)) stopFollow(true); });
   }
 
+  // ── Find (from the People list in the Families window) ─────────────────
+  // The view goes to one villager, wherever in town they are, and their menu
+  // opens: the same as walking the town and pressing them. Someone indoors
+  // steps out of the door; someone not in the cast joins it; someone in
+  // another part of town is looked for there. → { ok } or { ok: false, why:
+  // 'gone' | 'away', label }. Nothing here asks the server.
+  const FIND = { MS: 12000, EVERY: 250, AGAIN: 1500 };
+  // What to do next for someone being looked for. Pure. `st`: { present:
+  // they are in the scene, indoors, shown: the scene is up, area: the part
+  // showing, at: the part they are in, pending: already on the way in }.
+  function findNext(st) {
+    if (!st.shown) return 'wait';
+    if (st.present) return st.indoors ? 'callout' : 'select';
+    if (st.at && st.at !== st.area) return 'travel';
+    return st.pending ? 'wait' : 'cast';
+  }
+  function find(id) {
+    const c = cits().find(x => Number(x.id) === Number(id));
+    if (!c || !living(c)) return { ok: false, why: 'gone' };
+    const away = awayOf(c);
+    if (away) return { ok: false, why: 'away', label: String(away.label || 'Away') };
+    stopFollow(true);
+    if (M.v) deselect(true, true);
+    S.find = { id: Number(id), at: performanceNow(), moved: 0, cast: 0 };
+    setTimeout(findStep, 0);   // (after the caller has opened Home)
+    return { ok: true, area: whereNow(c) };
+  }
+  function findStep() {
+    const f = S.find;
+    if (!f) return;
+    const now = performanceNow();
+    const again = () => { if (S.find === f) setTimeout(findStep, FIND.EVERY); };
+    const c = cits().find(x => Number(x.id) === f.id);
+    if (now - f.at > FIND.MS || !c || !living(c) || awayOf(c)) { S.find = null; return; }
+    const v = S.vs.get(f.id), here = !!v && v.state !== 'gone';
+    const next = findNext({ shown: !!(S.shown && S.layer && !S.paused && V() && V().meta), present: here, indoors: here && v.state === 'indoors', area: S.area, at: whereNow(c), pending: S.pending.has(f.id) });
+    if (next === 'travel') {
+      if (now - f.moved > FIND.AGAIN && typeof global._svSwitchArea === 'function') { f.moved = now; const t = whereNow(c); global._svSwitchArea(t, false, t === 'outskirts' ? 'start' : 'end'); }
+      return again();
+    }
+    if (next === 'cast') { if (now - f.cast > FIND.AGAIN) { f.cast = now; recast(false); } return again(); }
+    if (next === 'wait') return again();
+    // In the scene: out of the door if they are indoors, the view on them, their menu open.
+    S.find = null;
+    if (next === 'callout') comeOut(v, now);
+    draw(v, true);
+    const sc = doc.getElementById('sv-scene'), world = doc.getElementById('sv-world');
+    if (sc && world) { const k = world.offsetWidth ? world.getBoundingClientRect().width / world.offsetWidth : 1; sc.scrollLeft = Math.max(0, v.x * k - sc.clientWidth / 2); }
+    // (Someone playing the town crier is picked out of the part: it is them the player asked for, not the news.)
+    requestFrame(() => { if (S.vs.get(v.id) !== v || v.state === 'gone') return; if (v.act && v.act.onClick) v.act.onClick = null; select(v, false); });
+  }
+
   // ── Town-wide events (§3.10) ────────────────────────────────────────────
   // What the whole town is doing, from what the client already knows. By
   // priority: a raid about to strike (or under way), then a death (its hush),
@@ -1482,7 +1534,7 @@
     const keep = [...S.vs.values()].filter(v => live(v) && !v.off).map(v => v.id).concat(memo ? memo.vs.map(m => m.id) : []);
     const inHand = [...S.vs.values()].filter(v => v.selected || v.held || v.pressed).map(v => v.id);   // under the player's hand: never sent away
     const want = pickCast(all, { cap, area: S.area, areaOf: areaFor, away: awayOf, rand: S.rand, keep, last: first ? seenElsewhere(now) : [],
-      momentIds: momentIds().concat(crew, F.id != null ? [F.id] : [], inHand, coming.map(t => t.id)) });
+      momentIds: momentIds().concat(crew, F.id != null ? [F.id] : [], S.find ? [S.find.id] : [], inHand, coming.map(t => t.id)) });
     const byId = new Map(all.map(c => [Number(c.id), c]));
     for (const v of [...S.vs.values()]) {
       const c = byId.get(v.id);
@@ -2190,6 +2242,8 @@
     // Builders (js/construction.js): where they are and what they do.
     // What is on their mind, and Follow (Part F.3, F.4).
     _thoughtOf: thoughtOf, _dayLog: dayLog, _seenLine: seenLine, follow, stopFollow: () => stopFollow(), get following() { return F.id; }, get followLines() { return F.lines.slice(); },
+    // Find someone from a list (the People tab in the Families window).
+    find, FIND, _findNext: findNext, get finding() { return S.find ? S.find.id : null; },
     // Who is in which part of town.
     VISIT, _townVisitors: townVisitors, get visitors() { return [...(S.visitors || [])]; },
     // Town-wide events (§3.10).
