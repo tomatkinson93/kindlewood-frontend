@@ -52,7 +52,7 @@
       { key: 'totown',   label: 'To town',  glyph: '←', unlock: () => inHood(), run: () => { const b = doc.querySelector('#sv-prop-signpost-hood .kwh-btn'); if (b) b.click(); else call('_svSwitchArea', 'town'); } },
       { key: 'town',     label: 'Town',     glyph: '🏡', run: () => global.KWContext && global.KWContext.openTownWindow(), phone: true },
       // Every citizen in one list (js/families.js, the People tab): their job
-      // to change in place, their profile, and Find in town.
+      // to change in place, their profile, and Locate.
       // On a phone the town card is a window away, so the chip carries the
       // count of those who need the player and opens on that list.
       { key: 'people',   label: 'People',   glyph: '👥', unlock: () => !!global.KWFamilies,

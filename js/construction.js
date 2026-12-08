@@ -159,7 +159,8 @@
   }
   function chooseBuilder() {
     if (global.KWWindow && global.KWWindow.isOpen('going-up')) global.KWWindow.close('going-up');
-    if (typeof global.openAllCitizens === 'function') global.openAllCitizens();
+    // The People tab: a job is changed in the row (the old roster if it is not there).
+    if (typeof global.openPeople === 'function') global.openPeople(); else if (typeof global.openAllCitizens === 'function') global.openAllCitizens();
   }
   // A line for a build panel, before paying: how long, or that it will wait.
   function noteHtml(work) {

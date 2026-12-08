@@ -615,6 +615,7 @@ window.closeSettlementView = closeSettlementView;
 // ── Area switching ────────────────────────────────────────────────────────────
 function _svSwitchArea(area, force, where) {
   if (area === _svActiveArea && !force) return;
+  var changed = area !== _svActiveArea;
   _svActiveArea = area;
   _closeBuildPanel();
   if (window.KWBuildingMenu) KWBuildingMenu.close(false, true);
@@ -637,8 +638,21 @@ function _svSwitchArea(area, force, where) {
   // Villagers walk in whichever area is showing (js/villagers.js).
   if (_svOpen && window.KWVillagers) KWVillagers.sceneShown(_svAreaLayer(area));
   if (window.KWPlaces && KWPlaces.refreshTools) KWPlaces.refreshTools();
+  if (changed) _svAreaFade();
 }
 window._svSwitchArea = _svSwitchArea;
+// Another part of town: the scene comes up out of a quick fade (a quarter
+// of a second), so the buildings and people are not seen popping in.
+// (css/home-scene.css .sv-area-fade; nothing under reduced motion.)
+function _svAreaFade() {
+  var sc = document.getElementById('sv-scene');
+  if (!sc) return;
+  sc.classList.remove('sv-area-fade');
+  void sc.offsetWidth;
+  sc.classList.add('sv-area-fade');
+  clearTimeout(_svAreaFade.t);
+  _svAreaFade.t = setTimeout(function() { sc.classList.remove('sv-area-fade'); }, 400);
+}
 // Leaving Home for a full screen (the Market from a building's panel): Home
 // opens again where the player stood when that screen is closed.
 window._svLeaveFor = function(screen) { if (window.KWHome && KWHome.leaveFor) KWHome.leaveFor(screen); else closeSettlementView(); };

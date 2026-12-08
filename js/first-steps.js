@@ -15,7 +15,7 @@
   const SHOW = {
     // Build mode on Home, with the Lumber Camp's plot open (docs/HOME_SCENE.md §2.3).
     build: () => global.openSettlementBuild && global.openSettlementBuild('lumber_camp'),
-    citizens: () => global.openAllCitizens && global.openAllCitizens(),
+    citizens: () => (global.openPeople ? global.openPeople() : global.openAllCitizens && global.openAllCitizens()),
     tavern: () => global.visitTavern && global.visitTavern(),
     map: () => { if (global.navGoMap) global.navGoMap(); if (global.closePanel) global.closePanel(); },
     research: () => (global._hasBuilding && global._hasBuilding('library') && global.openLibrary) ? global.openLibrary() : global.openSettlementBuild && global.openSettlementBuild('library'),

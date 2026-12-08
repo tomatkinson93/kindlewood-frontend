@@ -5318,6 +5318,21 @@ body.login-mode .hero-text-welcome {
   transition: opacity 0.15s;
 }
 .cp-housing-btn:hover { opacity: 0.75; }
+/* Locate: a button of its own, in the profile's gold (it used to inherit a
+   colour from a row that set none, and came out near black). */
+.cp-housing.cp-find { padding: 0; gap: 10px; flex-wrap: wrap; }
+.cp-where { color: rgba(226,208,164,0.9); font-size: 0.8rem; }
+.cp-find .cp-housing-btn {
+  color: #e6c878;
+  border-color: rgba(212,184,112,0.45);
+  background: rgba(239,159,39,0.1);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.cp-find .cp-housing-btn:hover { opacity: 1; background: rgba(239,159,39,0.2); }
 
 /* ── Condition pills ── */
 .cp-condition-row {
@@ -5356,7 +5371,7 @@ body.login-mode .hero-text-welcome {
   font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: rgba(192,160,80,0.4);
+  color: rgba(214,190,130,0.7);
   margin-bottom: 8px;
   padding-bottom: 4px;
   border-bottom: 1px solid rgba(255,255,255,0.05);
@@ -5445,16 +5460,36 @@ body.login-mode .hero-text-welcome {
   color: #d4a84b;
 }
 .cp-no-traits {
-  font-size: 0.75rem;
-  color: rgba(192,160,80,0.3);
+  font-size: 0.78rem;
+  color: rgba(214,190,130,0.72);
   font-style: italic;
 }
+/* What a trait is and what it does, on the chip itself. */
+.cp-trait.cp-trait-full { align-items: flex-start; flex: 1 1 210px; max-width: 100%; cursor: help; }
+.cp-trait:focus-visible { outline: 2px solid rgba(212,184,112,0.6); outline-offset: 1px; }
+.cp-trait-desc {
+  font-size: 0.72rem;
+  color: rgba(226,208,164,0.8);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+.cp-trait-does {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+.cp-trait-does li { padding-left: 12px; position: relative; color: rgba(226,208,164,0.9); }
+.cp-trait-does li::before { content: '•'; position: absolute; left: 1px; }
+.cp-trait-does li.cp-does-good::before { color: #90d070; }
+.cp-trait-does li.cp-does-bad::before { color: #e0865c; }
 
 /* ── Hidden traits ── */
 .cp-hidden-section { margin-top: 4px; }
 .cp-hidden-note {
-  font-size: 0.75rem;
-  color: rgba(192,160,80,0.25);
+  font-size: 0.78rem;
+  color: rgba(214,190,130,0.72);
   font-style: italic;
 }
 
@@ -5584,8 +5619,8 @@ body.login-mode .hero-text-welcome {
   text-align: right;
 }
 .cp-rel-loading, .cp-rel-empty {
-  font-size: 0.72rem;
-  color: rgba(192,160,80,0.3);
+  font-size: 0.75rem;
+  color: rgba(214,190,130,0.72);
   font-style: italic;
   padding: 4px 0;
 }
@@ -5634,6 +5669,33 @@ body.login-mode .hero-text-welcome {
   margin-bottom: -1px;
 }
 .cp-tab:hover { color: rgba(192,160,80,0.75); }
+/* Every tab: the picture over the word, whatever the width. A mark for
+   "something waits here" sits at the picture's corner and takes no room. */
+.cp-tab { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.cp-tab-i { font-size: 1rem; line-height: 1.1; }
+.cp-tab-l { line-height: 1.2; }
+.cp-tab-new {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 9px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffb347;
+  box-shadow: 0 0 0 0 rgba(255,179,71,0.7);
+  animation: cpTabNew 1.6s ease-out infinite;
+}
+@keyframes cpTabNew {
+  0%   { box-shadow: 0 0 0 0 rgba(255,179,71,0.7); }
+  70%  { box-shadow: 0 0 0 7px rgba(255,179,71,0); }
+  100% { box-shadow: 0 0 0 0 rgba(255,179,71,0); }
+}
+@media (prefers-reduced-motion: reduce) { .cp-tab-new { animation: none; } }
+/* A phone: two rows of tabs, all of them in view. */
+@media (max-width: 640px) {
+  .cp-tabs { flex-wrap: wrap; row-gap: 2px; }
+  .cp-tab { flex: 1 1 22%; padding: 6px 4px 8px; }
+}
 .cp-tab.active {
   color: #d4b870;
   border-bottom-color: #d4b870;

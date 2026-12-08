@@ -148,7 +148,8 @@
 
   // ── Who's here ──────────────────────────────────────────────────────────
   // The villagers the scene has inside this building right now (workers and
-  // visitors); a name opens that villager's menu as they step out.
+  // visitors); a name calls that villager to the door with their menu, and
+  // they go back in when the player lets them go.
   function showWho() {
     if (!M.el) return;
     if (M.who) { M.who.remove(); M.who = null; return; }
@@ -165,10 +166,11 @@
       if (!b) return;
       const id = Number(b.getAttribute('data-kwb-cid'));
       const C = cast();
-      // Wherever they are: out of the door, in the field, on a break in
-      // another part of town. Someone away from town cannot be fetched: it says where they are.
+      // Wherever they are: in here (to the door), in the field (the view on
+      // them), elsewhere (the view goes there). Someone away from town
+      // cannot be found: it says where they are.
       if (C && C.find) {
-        const r = C.find(id, { centre: false });
+        const r = C.find(id, { centre: false, call: true });
         if (!r.ok) { if (typeof global.showToastNotification === 'function') global.showToastNotification(r.why === 'away' ? `${b.getAttribute('data-kwb-name') || 'They'} is away from town: ${r.label}` : 'They cannot be found in town.', 'default'); return; }
         close(false, true);
         return;
