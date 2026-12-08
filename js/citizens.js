@@ -108,6 +108,9 @@ function cpanelSetView(val, btn) {
 }
 
 function renderCitizensList() {
+  // The citizens changed (a load, a new job): Home's "Needs you" line and
+  // the People list count them again (js/families.js).
+  try { document.dispatchEvent(new CustomEvent('kw:citizens')); } catch (_) { /* old browser */ }
   const panel = document.getElementById('citizens-list');
   if (!panel) return;
   if (!citizensData.length) {
@@ -270,10 +273,16 @@ function openCitizenProfile(id) {
   setTimeout(() => loadCitizenRelationships(id), 100);
 }
 
-function closeCitizenProfile() {
+// `movingOn` (true): the player pressed something in the profile that leads
+// elsewhere (their home, Find in town), so whatever opened the profile does
+// not come back. The page is told either way (js/families.js listens).
+function closeCitizenProfile(movingOn) {
   const modal = document.getElementById('citizen-profile-modal');
+  const was = !!modal && modal.classList.contains('open');
   if (modal) modal.classList.remove('open');
+  const id = selectedCitizenId;
   selectedCitizenId = null;
+  if (was && typeof CustomEvent === 'function') document.dispatchEvent(new CustomEvent('kw:profile-close', { detail: { id, movingOn: movingOn === true } }));
 }
 
 
@@ -410,10 +419,14 @@ function renderCitizenProfile(c) {
     let house = null;
     for (const n of hoods) house = house || n.houses.find(h => h.id === c.house_id);
     const hn = String(house?.display || 'a home in the Neighbourhood').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-    housingHtml = `<div class="cp-housing housed">🏡 Lives in <button class="cp-housing-btn" onclick="closeCitizenProfile(); KWHood.open({ house: ${Number(c.house_id)} })">${hn}</button></div>`;
+    housingHtml = `<div class="cp-housing housed">🏡 Lives in <button class="cp-housing-btn" onclick="closeCitizenProfile(true); KWHood.open({ house: ${Number(c.house_id)} })">${hn}</button></div>`;
   } else {
-    housingHtml = `<div class="cp-housing unhoused">🚶 No bed — <button class="cp-housing-btn" onclick="closeCitizenProfile(); KWHood.open()">Find them a home</button></div>`;
+    housingHtml = `<div class="cp-housing unhoused">🚶 No bed — <button class="cp-housing-btn" onclick="closeCitizenProfile(true); KWHood.open()">Find them a home</button></div>`;
   }
+
+  // Where they are in the scene: Home opens on them with their menu (js/families.js → KWCast.find).
+  const findHtml = (window.KWFamilies && KWFamilies.findInTown && c.life_stage !== 'deceased' && !citizenAway(c))
+    ? `<div class="cp-housing cp-find">📍 <button class="cp-housing-btn" onclick="KWFamilies.findInTown(${Number(c.id)})">Find in town</button></div>` : '';
 
   // Traits
   const visibleTraits = (c.visible_traits || []);
@@ -480,6 +493,7 @@ function renderCitizenProfile(c) {
         ${partnerHtml}
         ${parentsHtml}
         ${housingHtml}
+        ${findHtml}
       </div>
     </div>
 

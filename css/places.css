@@ -113,6 +113,8 @@ body.kw-shell .kwp-orn { display: none; }
   box-shadow: var(--kw-shadow);
 }
 .kwp-tool:hover { border-color: var(--kw-gold-deep); color: var(--kw-gold); }
+/* A count on a chip (People on a phone: how many need the player). */
+.kwp-tool-n { margin-left: 2px; padding: 0 6px; border-radius: 999px; background: var(--kw-warn); color: var(--kw-on-gold); font-size: var(--kw-fs-2); font-weight: 700; }
 /* Phones: a little tighter, so Home's four chips fit across 390 px. */
 body.kw-shell .kwp-tool { padding: var(--kw-s-1) var(--kw-s-2); }
 
