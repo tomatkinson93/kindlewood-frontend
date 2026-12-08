@@ -1152,7 +1152,7 @@ console.log('36. Find in town: Home opens on one citizen (2026-12-07)');
     && fit.indexOf('C.find(id)') < fit.indexOf("KWPlaces.go('home')"));
   check('36n. someone away: a line saying where they are, and nothing closes', /is away from town: \$\{r\.label\}/.test(fit) && fit.indexOf('return false;') < fit.indexOf("KWWindow.close('families')"));
   check('36o. the profile has Find in town (not for the dead or the away)', /KWFamilies\.findInTown\(\$\{Number\(c\.id\)\}\)">Find in town<\/button>/.test(CJ) && /c\.life_stage !== 'deceased' && !citizenAway\(c\)/.test(CJ));
-  check('36p. Home has a People button that opens the Families window on its People tab', /key: 'people',\s+label: 'People',\s+glyph: '👥'/.test(PL) && /KWFamilies\.open\(\{ tab: 'people' \}\)/.test(PL));
+  check('36p. Home has a People button that opens the Families window on its People tab', /key: 'people',\s+label: 'People',\s+glyph: '👥'/.test(PL) && /KWFamilies\.open\(n \? \{ tab: 'people', filter: 'needs' \} : \{ tab: 'people' \}\)/.test(PL));
 }
 
 console.log('37. Work done outdoors, and a Who\'s here that lists the whole staff (2026-12-08)');

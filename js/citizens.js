@@ -108,6 +108,9 @@ function cpanelSetView(val, btn) {
 }
 
 function renderCitizensList() {
+  // The citizens changed (a load, a new job): Home's "Needs you" line and
+  // the People list count them again (js/families.js).
+  try { document.dispatchEvent(new CustomEvent('kw:citizens')); } catch (_) { /* old browser */ }
   const panel = document.getElementById('citizens-list');
   if (!panel) return;
   if (!citizensData.length) {

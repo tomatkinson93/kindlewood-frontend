@@ -6,13 +6,19 @@
 //    KWFamilies.open({ family })  straight to one line: its tree and record
 //    KWFamilies.open({ tab })     straight to a tab ('people': every citizen,
 //                                 with their job to change in place)
+//    KWFamilies.open({ tab: 'people', filter })   and to one of its lists
+//                                 ('needs': everyone who needs the player)
 //    KWFamilies.findInTown(id)    Home opens on that citizen, their menu open
+//    KWFamilies.needsChipHtml()   the "Needs you" line by the town card on
+//                                 Home: how many have no job, no home or
+//                                 are unhappy. Each count opens that list.
 //
 //  Family lines: lines of two or more (or with a history) are cards; people
 //  who are a line of one are folded into one group; lines that have ended
 //  into another. A search (family or name) and a sort.
 //  People: one row per citizen: star, profile, job, mood, health, Find in
-//  town. A search (name, job, family), filters and a sort.
+//  town. A search (name, job, family), filters and a sort. "Needs you"
+//  lists those with no job, no home or unhappy, and says why on each row.
 //
 //  Built on KWWindow (js/window.js). Data: GET /api/families,
 //  /api/families/:id and /api/families/:id/chronicle ('all' = the town).
@@ -125,7 +131,7 @@
   }
 
   // ── People ──────────────────────────────────────────────────────────────
-  const P_FILTERS = [['all', 'Everyone'], ['idle', 'No job'], ['young', 'Children'], ['elder', 'Elders'], ['homeless', 'No home'], ['away', 'Away']];
+  const P_FILTERS = [['all', 'Everyone'], ['needs', 'Needs you'], ['idle', 'No job'], ['homeless', 'No home'], ['sad', 'Unhappy'], ['young', 'Children'], ['elder', 'Elders'], ['away', 'Away']];
   const P_SORTS = [['name', 'Name A to Z'], ['age', 'Oldest first'], ['job', 'Job'], ['family', 'Family'], ['sad', 'Least happy first'], ['ill', 'Least healthy first'], ['level', 'Highest level first']];
   const ageOf = c => (c.life && c.life.age != null ? c.life.age : c.age != null ? c.age : 0);
   const moodOf = c => (c.happiness_computed != null ? c.happiness_computed : c.life && c.life.happiness != null ? c.life.happiness : 70);
@@ -133,14 +139,49 @@
   const stageOf = c => c.stage || (c.life_stage === 'child' ? 'child' : 'adult');
   const young = c => stageOf(c) === 'child' || stageOf(c) === 'youth';
   const alive = c => !!c && c.life_stage !== 'deceased' && c.stage !== 'deceased';
+  // Unhappy: at or under the mark where happiness turns red everywhere.
+  const SAD = 45;
   const P_IS = {
     all: () => true,
+    needs: (c, away) => needsOf(c, away).length > 0,
     idle: (c, away) => !young(c) && (c.role || 'idle') === 'idle' && !away(c),
     young: c => young(c),
     elder: c => stageOf(c) === 'elder',
     homeless: c => !c.house_id,
+    sad: c => moodOf(c) <= SAD,
     away: (c, away) => !!away(c),
   };
+  // What needs the player: the reasons, most pressing kind of fix first (a
+  // job and a home are one choice each; happiness has many causes).
+  // [key, the words by the count, glyph, what the row says].
+  const NEEDS = [['idle', 'no job', '💤', 'no job'], ['homeless', 'no home', '🏚️', 'No home'], ['sad', 'unhappy', '😟', 'Unhappy']];
+  const noAway = () => null;
+  // Why one citizen needs the player → reason keys, in NEEDS order. Pure.
+  function needsOf(c, away = noAway) { return alive(c) ? NEEDS.map(n => n[0]).filter(k => P_IS[k](c, away)) : []; }
+  // The town's count. → { total: people (someone with two reasons counts
+  // once), by: { idle, homeless, sad } }. Pure.
+  function needs(citizens, away = noAway) {
+    const by = {}; let total = 0;
+    for (const [k] of NEEDS) by[k] = 0;
+    for (const c of citizens || []) { const r = needsOf(c, away); if (r.length) total++; for (const k of r) by[k]++; }
+    return { total, by };
+  }
+  // What weighs most on someone unhappy: the largest minus among the
+  // server's happiness factors → 'No housing', or '' if it gave none. Pure.
+  function worstFactor(c) {
+    const f = (c.happiness_factors || []).filter(x => x && Number(x.value) < 0).sort((a, b) => a.value - b.value)[0];
+    return f ? String(f.label || '') : '';
+  }
+  // The line by the town card. Nothing when nobody needs anything. Each
+  // count is a button to that list; the heading opens all of them. Pure.
+  function needsChipHtml(n) {
+    if (!n || !n.total) return '';
+    return `<div class="kwn-chip" role="group" aria-label="Needs you">`
+      + `<button type="button" class="kwn-all" data-kwn="needs" title="Everyone who needs you, in one list"><span aria-hidden="true">❗</span> Needs you <b>${n.total}</b></button>`
+      + NEEDS.filter(([k]) => n.by[k]).map(([k, words, glyph]) =>
+        `<button type="button" class="kwn-why" data-kwn="${k}" title="${n.by[k]} ${words}: open the list"><span aria-hidden="true">${glyph}</span> ${n.by[k]} ${words}</button>`).join('')
+      + `</div>`;
+  }
   // Who is listed, in order. o: { q, filter, sort, away(c), families: { id:
   // name }, roleLabel(role) }. Starred citizens come first, as everywhere. Pure.
   function peopleList(citizens, o = {}) {
@@ -159,7 +200,11 @@
       level: (a, b) => ((b.career && b.career.level) || 0) - ((a.career && a.career.level) || 0) || name(a, b),
     };
     const sort = by[o.sort] || by.name;
-    return list.sort((a, b) => (b.starred ? 1 : 0) - (a.starred ? 1 : 0) || sort(a, b));
+    // Under "Needs you" people stand by what they need first (no job, then
+    // no home, then unhappy), so the same fix is done down the list.
+    const first = c => NEEDS.findIndex(([k]) => P_IS[k](c, away));
+    const why = o.filter === 'needs' ? (a, b) => first(a) - first(b) : () => 0;
+    return list.sort((a, b) => (b.starred ? 1 : 0) - (a.starred ? 1 : 0) || why(a, b) || sort(a, b));
   }
   function peopleCounts(citizens, away = () => null) {
     const all = (citizens || []).filter(alive), out = {};
@@ -182,11 +227,18 @@
     const away = (o.away || (() => null))(c), fam = (o.families || {})[c.family_id];
     const [icon, label] = STAGE[stageOf(c)] || ['', 'Adult'];
     const mood = moodOf(c), health = healthOf(c);
+    // Why they need the player, on a line of its own so a phone shows all
+    // of it: no home, and for someone unhappy what weighs on them most.
+    // (No job is not said: the job picker beside it reads Idle.)
+    const says = needsOf(c, o.away || noAway).filter(k => k !== 'idle').map(k => {
+      const worst = k === 'sad' ? worstFactor(c) : '';
+      return NEEDS.find(n => n[0] === k)[3] + (worst ? `: ${esc(worst.toLowerCase())}` : '');
+    }).join(' · ');
     return `<div class="kwf-prow${away ? ' kwf-prow-away' : ''}" data-id="${c.id}">`
       + `<button type="button" class="kwf-star${c.starred ? ' is-on' : ''}" data-action="star" data-id="${c.id}" aria-pressed="${!!c.starred}" aria-label="${c.starred ? 'Take the star from' : 'Star'} ${esc(c.name)}" title="${c.starred ? 'Starred: listed first everywhere' : 'Star them: listed first everywhere'}">${c.starred ? '★' : '☆'}</button>`
       + `<button type="button" class="kwf-pwho" data-action="person" data-id="${c.id}" title="Open ${esc(c.name)}">${face(36, '', c.species)}<span class="kwf-ptext">`
       + `<span class="kwf-pname">${icon ? icon + ' ' : ''}${esc(c.name)}</span>`
-      + `<span class="kw-list-row-sub">${label}, ${ageOf(c)}${fam ? ` · ${esc(fam)} family` : ''}${c.house_id ? '' : ' · <span class="kwf-warn">no home</span>'}</span></span></button>`
+      + `<span class="kw-list-row-sub">${label}, ${ageOf(c)}${fam ? ` · ${esc(fam)} family` : ''}</span>${says ? `<span class="kwf-pwhy kwf-warn">${says}</span>` : ''}</span></button>`
       + `<span class="kwf-pjob">${jobHtml(c, o)}</span>`
       + `<span class="kwf-pnum kwf-n-${tone(mood, 70, 45)}" title="Happiness">😊 ${mood}%</span>`
       + `<span class="kwf-pnum kwf-n-${tone(health, 60, 30)}" title="Health">❤️ ${health}%</span>`
@@ -197,18 +249,23 @@
     const list = peopleList(citizens, o), total = (citizens || []).filter(alive).length;
     return `<div class="kwf-count">${list.length === total ? `${total} ${total === 1 ? 'person' : 'people'}` : `${list.length} of ${total}`}</div>`
       + (list.length ? `<div class="kwf-people">${list.map(c => personRowHtml(c, o)).join('')}</div>`
-        : `<div class="kw-empty">${o.q ? `Nobody matches “${esc(o.q)}”.` : 'Nobody like that just now.'}</div>`);
+        : `<div class="kw-empty">${o.q ? `Nobody matches “${esc(o.q)}”.` : o.filter === 'needs' ? 'Nobody needs you just now. Everyone has a job and a home, and nobody is unhappy.' : 'Nobody like that just now.'}</div>`);
+  }
+  // The chips over the list: each says how many. One with nobody in it is
+  // left out, unless it is the one in use.
+  function filtersHtml(citizens, o = {}) {
+    const n = peopleCounts(citizens, o.away), f = o.filter || 'all';
+    return P_FILTERS.filter(([k]) => k === 'all' || n[k] || k === f).map(([k, l]) =>
+      `<button type="button" class="kw-chip kwf-chip${k === 'needs' ? ' kwf-chip-needs' : ''}${k === f ? ' is-on' : ''}" data-action="pfilter" data-key="${k}" aria-pressed="${k === f}">${esc(l)} <b>${n[k]}</b></button>`).join('');
   }
   // o: as peopleList, and roleOptions(c) → the job picker's <option>s.
   function peopleHtml(citizens, o = {}) {
     if (!citizens) return '<div class="kw-empty">Gathering the townsfolk…</div>';
     if (!citizens.filter(alive).length) return '<div class="kw-empty">Nobody lives here yet.</div>';
-    const n = peopleCounts(citizens, o.away), f = o.filter || 'all';
     return `<div class="kwf-bar"><input type="search" class="kwf-q" data-kwf-q="people" placeholder="Search a name, a job or a family" aria-label="Search a name, a job or a family" value="${esc(o.q || '')}" autocomplete="off">`
       + `<label class="kwf-sort">Order <select data-kwf-sort="people">${optionsHtml(P_SORTS, o.sort || 'name')}</select></label>`
       + `<button type="button" class="kw-btn quiet small" data-action="table" title="Every citizen with their stats, in a table">Stats table</button></div>`
-      + `<div class="kwf-filters" role="group" aria-label="Who is listed">${P_FILTERS.filter(([k]) => k === 'all' || n[k] || k === f).map(([k, l]) =>
-        `<button type="button" class="kw-chip kwf-chip${k === f ? ' is-on' : ''}" data-action="pfilter" data-key="${k}" aria-pressed="${k === f}">${esc(l)} <b>${n[k]}</b></button>`).join('')}</div>`
+      + `<div class="kwf-filters" role="group" aria-label="Who is listed" data-kwf-filters>${filtersHtml(citizens, o)}</div>`
       + `<div data-kwf-list="people">${peopleBodyHtml(citizens, o)}</div>`;
   }
 
@@ -312,6 +369,9 @@
     const el = tab && w.body.querySelector(`[data-kwf-list="${tab}"]`);
     if (!el) { w.refresh(); return; }
     el.innerHTML = tab === 'people' ? peopleBodyHtml(townsfolk(), peopleOpts()) : linesBodyHtml(st.lines, st.view);
+    // The chips count the same people (a job given here takes one from "No job").
+    const chips = tab === 'people' && w.body.querySelector('[data-kwf-filters]');
+    if (chips && !chips.contains(global.document.activeElement)) chips.innerHTML = filtersHtml(townsfolk(), peopleOpts());
   }
   // Typing in a search, choosing an order, changing a job, and Enter on a
   // person in a tree. One set of listeners per window.
@@ -368,6 +428,37 @@
     if (!b || (e.detail && e.detail.movingOn)) return;
     open({ tab: b.tab, family: b.family });
   });
+  // ── Needs you, on Home ──────────────────────────────────────────────────
+  const awayNow = c => (typeof citizenAway === 'function' ? citizenAway(c) : null);
+  const needsNow = () => needs(townsfolk() || [], awayNow);
+  // The line is drawn again when the citizens change (js/citizens.js says
+  // so with kw:citizens), and only if what it says has changed.
+  let needsWas = null;
+  function paintNeeds(force) {
+    const doc = global.document;
+    if (!doc || !doc.querySelectorAll) return;
+    const n = needsNow(), sig = JSON.stringify(n);
+    if (!force && sig === needsWas) return;
+    needsWas = sig;
+    const html = needsChipHtml(n);
+    doc.querySelectorAll('#kwn-slot, .kwc-needs').forEach(el => { el.innerHTML = html; });
+    if (global.KWPlaces && global.KWPlaces.refreshTools) global.KWPlaces.refreshTools();   // the count on the People chip
+    // The People list, if it is open, shows the same people. Not while a
+    // job picker in it is in use: drawing it again would shut the picker.
+    const w = global.KWWindow && global.KWWindow.get ? global.KWWindow.get('families') : null;
+    const at = doc.activeElement;
+    if (w && w.isOpen && w.isOpen() && w.state.tab === 'people' && !(at && at.matches && at.matches('.kwf-role'))) redrawList(w);
+  }
+  if (global.document && global.document.addEventListener) {
+    global.document.addEventListener('kw:citizens', () => paintNeeds());
+    global.document.addEventListener('click', e => {
+      const b = e.target && e.target.closest && e.target.closest('[data-kwn]');
+      if (!b) return;
+      if (global.KWWindow && global.KWWindow.isOpen('town')) global.KWWindow.close('town');
+      open({ tab: 'people', filter: b.getAttribute('data-kwn') });
+    });
+  }
+
   // Home opens on one citizen, their menu open (js/villager-engine.js
   // KWCast.find). Someone away from town cannot be found: it says where they are.
   function findInTown(id) {
@@ -441,7 +532,9 @@
     });
     listen(w);
     st.error = null;
+    if (opts.filter && P_IS[opts.filter]) { st.people.filter = opts.filter; st.people.q = ''; }
     if (opts.tab && TABS.some(t => t.key === opts.tab)) w.setTab(opts.tab);
+    if (opts.filter && w.isOpen()) w.refresh();
     loadLines(w);
     // The people come from the citizens the page already holds; fetched if it has none yet.
     if (!townsfolk() && typeof loadCitizens === 'function') Promise.resolve(loadCitizens()).then(() => { if (w.isOpen()) w.refresh(); }).catch(() => {});
@@ -450,7 +543,8 @@
     return w;
   }
 
-  global.KWFamilies = { open, findInTown, _linesHtml: linesHtml, _treeHtml: treeHtml, _chronicleHtml: chronicleHtml, _rememberedHtml: rememberedHtml, _stageCounts: stageCounts,
+  global.KWFamilies = { open, findInTown, needsChipHtml: () => needsChipHtml(needsNow()), needsNow, paintNeeds,
+    _needs: needs, _needsOf: needsOf, _needsChipHtml: needsChipHtml, _worstFactor: worstFactor, NEEDS, SAD, _linesHtml: linesHtml, _treeHtml: treeHtml, _chronicleHtml: chronicleHtml, _rememberedHtml: rememberedHtml, _stageCounts: stageCounts,
     _groupLines: groupLines, _linesBodyHtml: linesBodyHtml, _isSingle: isSingle, _peopleList: peopleList, _peopleCounts: peopleCounts, _peopleHtml: peopleHtml, _personRowHtml: personRowHtml, _jobHtml: jobHtml,
     LINE_SORTS, P_FILTERS, P_SORTS, FOLD_OVER };
 })(typeof window !== 'undefined' ? window : globalThis);

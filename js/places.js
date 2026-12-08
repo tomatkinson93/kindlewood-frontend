@@ -53,7 +53,11 @@
       { key: 'town',     label: 'Town',     glyph: '🏡', run: () => global.KWContext && global.KWContext.openTownWindow(), phone: true },
       // Every citizen in one list (js/families.js, the People tab): their job
       // to change in place, their profile, and Find in town.
-      { key: 'people',   label: 'People',   glyph: '👥', unlock: () => !!global.KWFamilies, run: () => global.KWFamilies.open({ tab: 'people' }) },
+      // On a phone the town card is a window away, so the chip carries the
+      // count of those who need the player and opens on that list.
+      { key: 'people',   label: 'People',   glyph: '👥', unlock: () => !!global.KWFamilies,
+        count: () => (isPhone() && global.KWFamilies.needsNow ? global.KWFamilies.needsNow().total : 0),
+        run: () => { const n = isPhone() && global.KWFamilies.needsNow ? global.KWFamilies.needsNow().total : 0; global.KWFamilies.open(n ? { tab: 'people', filter: 'needs' } : { tab: 'people' }); } },
       // Build mode in the scene (docs/HOME_SCENE.md §2.3): plots show, buildings
       // move and open their manage panel. It reads "Done" while on.
       { key: 'build',    label: 'Build',    glyph: '🏗', onLabel: 'Done', onGlyph: '✓', on: () => fn('_svIsBuildMode') && global._svIsBuildMode(),
@@ -141,9 +145,9 @@
   function toolsHtml(key) {
     return (TOOLS[key] || []).filter(t => (!t.unlock || t.unlock()) && (!t.phone || isPhone()))
       .map(t => {
-        const on = !!(t.on && t.on());
-        return `<button type="button" class="kwp-tool${on ? ' on' : ''}" data-tool="${t.key}"${t.on ? ` aria-pressed="${on}"` : ''}>`
-          + `<span aria-hidden="true">${on && t.onGlyph ? t.onGlyph : t.glyph}</span> ${esc(on && t.onLabel ? t.onLabel : t.label)}</button>`;
+        const on = !!(t.on && t.on()), n = t.count ? Number(t.count()) || 0 : 0;
+        return `<button type="button" class="kwp-tool${on ? ' on' : ''}" data-tool="${t.key}"${t.on ? ` aria-pressed="${on}"` : ''}${n ? ` aria-label="${esc(t.label)}: ${n} need you"` : ''}>`
+          + `<span aria-hidden="true">${on && t.onGlyph ? t.onGlyph : t.glyph}</span> ${esc(on && t.onLabel ? t.onLabel : t.label)}${n ? ` <b class="kwp-tool-n" aria-hidden="true">${n}</b>` : ''}</button>`;
       }).join('');
   }
   function mark() {

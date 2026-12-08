@@ -292,6 +292,8 @@ body.kww-open #kw-moments, body.kw-overlay #kw-moments, body.kws-open #kw-moment
 .kwf-chip b { color: var(--kw-cream); font-weight: 600; }
 .kwf-chip:hover { border-color: var(--kw-gold-dim); }
 .kwf-chip.is-on { border-color: var(--kw-gold); color: var(--kw-gold); }
+.kwf-pwhy { font-size: var(--kw-fs-2); }
+.kwf-chip-needs b { padding: 0 6px; border-radius: 999px; background: var(--kw-warn); color: var(--kw-on-gold); }
 .kwf-people { display: grid; }
 .kwf-prow { display: grid; grid-template-columns: 30px minmax(0, 1fr) minmax(150px, 210px) 64px 64px 128px; align-items: center; gap: var(--kw-s-2); padding: var(--kw-s-1) 0; border-bottom: 1px solid var(--kw-line); }
 .kwf-prow:last-child { border-bottom: 0; }

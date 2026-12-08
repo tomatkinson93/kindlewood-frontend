@@ -199,7 +199,7 @@ console.log('7. Families: lines of one folded away, a search and an order; the P
     && /Adult, 30 · Ashby family/.test(ph) && /title="Happiness">😊 80%/.test(ph) && /title="Health">❤️ 90%/.test(ph) && /data-action="find" data-id="1"/.test(ph));
   check('7q. a grown citizen at home has the job picker in the row; a child and someone away have words instead (and nobody away has Find)', /<select class="kwf-role" data-kwf-role="1"/.test(ph) && /<select class="kwf-role" data-kwf-role="4"/.test(ph)
     && !/data-kwf-role="3"/.test(ph) && /🍼 Child/.test(ph) && !/data-kwf-role="5"/.test(ph) && /⚔️ On Quest/.test(ph) && !/data-action="find" data-id="5"/.test(ph));
-  check('7r. names are escaped; someone with no home is marked; low health and mood are coloured', /Moss &lt;b&gt;Bramble/.test(ph) && !/Moss <b>Bramble/.test(ph) && /no home/.test(K._personRowHtml(P[1], o({}))) && /kwf-n-bad" title="Health">❤️ 25%/.test(ph) && /kwf-n-bad" title="Happiness">😊 40%/.test(ph));
+  check('7r. names are escaped; someone with no home is marked; low health and mood are coloured', /Moss &lt;b&gt;Bramble/.test(ph) && !/Moss <b>Bramble/.test(ph) && /No home/.test(K._personRowHtml(P[1], o({}))) && /kwf-n-bad" title="Health">❤️ 25%/.test(ph) && /kwf-n-bad" title="Happiness">😊 40%/.test(ph));
   check('7s. the count: everyone, or "n of all" when fewer are listed', /5 people/.test(ph) && /2 of 5/.test(K._peopleHtml(P, o({ filter: 'idle' }))) && /Nobody matches “zzz”/.test(K._peopleHtml(P, o({ q: 'zzz' }))));
   check('7t. a job chosen in a row is the profile\'s own call; a star is the picker\'s own', /await updateCitizenRole\(id, role\)/.test(F) && /global\.KWCrew\.setStar\(id, !c\.starred\)/.test(F) && /else if \(role\) changeRole\(w, Number\(role\), t\.value\)/.test(F));
   check('7u. a profile opened from here closes this window and brings it back, where it was, when the profile closes', /st\.back = \{ tab: w\.state\.tab, family: w\.state\.familyId \|\| null \};\s+w\.close\(\);\s+openCitizenProfile\(Number\(id\)\);/.test(F)
@@ -207,6 +207,60 @@ console.log('7. Families: lines of one folded away, a search and an order; the P
   check('7v. the profile says when it closes, and whether the player moved on (to their home, to the scene)', /new CustomEvent\('kw:profile-close', \{ detail: \{ id, movingOn: movingOn === true \} \}\)/.test(C) && (C.match(/closeCitizenProfile\(true\); KWHood\.open/g) || []).length === 2);
   check('7w. KWFamilies.open({ tab }) goes straight to a tab; the old stats table is one press away', /if \(opts\.tab && TABS\.some\(t => t\.key === opts\.tab\)\) w\.setTab\(opts\.tab\)/.test(F) && /data-action="table"/.test(ph) && /win\.close\(\); openAllCitizens\(\)/.test(F));
   check('7x. no inline handlers; phones stack the row; Help tells of the People tab', !/onclick=/.test(F) && /grid-template-areas: "star who who find" "job job mood health"/.test(CSS) && /Its <b>People<\/b> tab lists every citizen/.test(HL));
+}
+
+// ── 8. Needs you: who has no job, no home or is unhappy (2026-12-08) ──────
+{
+  console.log('\n8. Needs you');
+  const F = read('js/families.js'), CX = read('js/context.js'), PL = read('js/places.js'), CCSS = read('css/context.css'), HL = read('js/help.js');
+  const w = { console }; w.window = w; vm.createContext(w);
+  vm.runInContext(F, w);
+  const K = w.KWFamilies;
+  const c = (id, x) => Object.assign({ id, name: 'N' + id, stage: 'adult', life_stage: 'adult', role: 'farmer', house_id: 1, happiness_computed: 80, life: { age: 30, health: 90 } }, x);
+  const T = [
+    c(1, {}),                                                                             // fine
+    c(2, { role: 'idle' }),                                                               // no job
+    c(3, { house_id: null }),                                                             // no home
+    c(4, { happiness_computed: 45, happiness_factors: [{ label: 'Winter blues', value: -5 }, { label: 'No housing', value: -15 }, { label: 'Has a partner', value: 8 }] }),   // unhappy
+    c(5, { role: 'idle', house_id: null, happiness_computed: 30 }),                       // all three
+    c(6, { stage: 'child', life_stage: 'child', role: 'idle' }),                          // a child: no job is not a need
+    c(7, { stage: 'elder', role: 'idle' }),                                               // an elder still works
+    c(8, { role: 'idle', quest: true }),                                                  // away: busy
+    c(9, { stage: 'deceased', life_stage: 'deceased', role: 'idle', house_id: null }),    // the dead need nothing
+    c(10, { happiness_computed: 46 }),                                                    // just above the mark
+  ];
+  const away = x => (x.quest ? { label: 'On Quest' } : null);
+  const of = id => K._needsOf(T.find(x => x.id === id), away).join();
+  check('8a. the reasons: no job, no home, unhappy, in that order', K.NEEDS.map(n => n[0]).join() === 'idle,homeless,sad' && of(2) === 'idle' && of(3) === 'homeless' && of(4) === 'sad' && of(5) === 'idle,homeless,sad' && of(1) === '');
+  check('8b. no job: grown and at home (an elder counts, as in the old panel; a child, someone away and the dead do not)', of(7) === 'idle' && of(6) === '' && of(8) === '' && of(9) === '');
+  check('8c. unhappy: at or under 45, where happiness turns red everywhere', K.SAD === 45 && of(4) === 'sad' && of(10) === '' && /happiness > 70 \? '#8ecf7e' : happiness > 45 \?/.test(C));
+  const n = K._needs(T, away);
+  check('8d. the count: each person once, however many reasons; and how many of each', n.total === 5 && n.by.idle === 3 && n.by.homeless === 2 && n.by.sad === 2 && K._needs([], away).total === 0 && K._needs(null).total === 0);
+  const chip = K._needsChipHtml(n);
+  check('8e. the line on Home: "Needs you 5" opens them all; each count opens its own list', /data-kwn="needs"[^>]*>.*Needs you <b>5<\/b>/.test(chip) && /data-kwn="idle"[^>]*>.*3 no job/.test(chip) && /data-kwn="homeless"[^>]*>.*2 no home/.test(chip) && /data-kwn="sad"[^>]*>.*2 unhappy/.test(chip)
+    && (chip.match(/<button type="button"/g) || []).length === 4 && !/onclick=/.test(chip));
+  check('8f. nobody in need: no line at all; a reason with nobody is left out', K._needsChipHtml(K._needs([T[0]], away)) === '' && K._needsChipHtml(null) === '' && !/data-kwn="sad"/.test(K._needsChipHtml(K._needs([T[1], T[2]], away))));
+  const o = x => Object.assign({ away, roleLabel: r => r, roleOptions: x2 => `<option value="${x2.role}" selected>${x2.role}</option>` }, x);
+  const ids = x => K._peopleList(T, o(x)).map(p => p.id).join();
+  check('8g. the People list has the same people under "Needs you", and a list of the unhappy', ids({ filter: 'needs' }).split(',').length === 5 && ids({ filter: 'sad' }) === '4,5' && K.P_FILTERS[1][0] === 'needs' && K.P_FILTERS[1][1] === 'Needs you' && K.P_FILTERS.some(f => f[0] === 'sad' && f[1] === 'Unhappy'));
+  check('8h. under "Needs you" they stand by what they need first (no job, no home, unhappy), then in the chosen order', ids({ filter: 'needs' }) === '2,5,7,3,4' && ids({ filter: 'needs', sort: 'sad' }) === '5,2,7,3,4');
+  const pc = K._peopleCounts(T, away), ph = K._peopleHtml(T, o({ filter: 'needs' }));
+  check('8i. its chip counts the same as the line on Home', pc.needs === n.total && pc.sad === n.by.sad && pc.idle === n.by.idle && pc.homeless === n.by.homeless && /kwf-chip-needs is-on" data-action="pfilter" data-key="needs" aria-pressed="true">Needs you <b>5<\/b>/.test(ph) && /5 of 9/.test(ph));
+  const row = id => K._personRowHtml(T.find(x => x.id === id), o({ filter: 'needs' }));
+  check('8j. a row says why on a line of its own: no home; unhappy and what weighs most (the largest minus the server gave)', /class="kwf-pwhy kwf-warn">No home<\/span>/.test(row(3)) && /class="kwf-pwhy kwf-warn">Unhappy: no housing<\/span>/.test(row(4)) && K._worstFactor(T[3]) === 'No housing' && K._worstFactor(T[0]) === ''
+    && /class="kwf-pwhy kwf-warn">No home · Unhappy<\/span>/.test(row(5)));
+  check('8k. no job is not said twice (the picker beside it reads so), and someone fine has no such line', !/kwf-pwhy/.test(row(2)) && /<select class="kwf-role" data-kwf-role="2"/.test(row(2)) && !/kwf-pwhy/.test(row(1)));
+  check('8l. nobody in need: the list says so', /Nobody needs you just now/.test(K._peopleHtml([T[0]], o({ filter: 'needs' }))) && /data-key="needs"[^>]*>Needs you <b>0<\/b>/.test(K._peopleHtml([T[0]], o({ filter: 'needs' }))) && !/data-key="needs"/.test(K._peopleHtml([T[0]], o({}))));
+  check('8m. KWFamilies.open({ tab, filter }) goes straight to a list, with the search cleared', /if \(opts\.filter && P_IS\[opts\.filter\]\) \{ st\.people\.filter = opts\.filter; st\.people\.q = ''; \}/.test(F) && /open\(\{ tab: 'people', filter: b\.getAttribute\('data-kwn'\) \}\)/.test(F));
+  check('8n. the line sits by the town card on Home, and in the phone\'s Town window', /<div id="kwn-slot" class="kwc-fs-chip">\$\{global\.KWFamilies && global\.KWFamilies\.needsChipHtml \? global\.KWFamilies\.needsChipHtml\(\) : ''\}<\/div>/.test(CX)
+    && /<div class="kwc-needs">/.test(CX) && /#kwn-slot:empty, \.kwc-needs:empty \{ display: none; \}/.test(CCSS));
+  check('8o. it follows the citizens: js/citizens.js says when they change (a load, a new job), and the line is drawn again only if it says something new', /function renderCitizensList\(\) \{[\s\S]{0,260}document\.dispatchEvent\(new CustomEvent\('kw:citizens'\)\)/.test(C)
+    && /addEventListener\('kw:citizens', \(\) => paintNeeds\(\)\)/.test(F) && /if \(!force && sig === needsWas\) return;/.test(F));
+  check('8p. the People list open at the time counts again too, but not while a job picker in it is in use', /!\(at && at\.matches && at\.matches\('\.kwf-role'\)\)\) redrawList\(w\)/.test(F) && /chips\.innerHTML = filtersHtml\(townsfolk\(\), peopleOpts\(\)\)/.test(F));
+  const chipHtml = PL.match(/const on = !!\(t\.on && t\.on\(\)\), n = t\.count \? Number\(t\.count\(\)\) \|\| 0 : 0;/);
+  check('8q. on a phone the People chip carries the count and opens on that list', !!chipHtml && /count: \(\) => \(isPhone\(\) && global\.KWFamilies\.needsNow \? global\.KWFamilies\.needsNow\(\)\.total : 0\)/.test(PL) && /class="kwp-tool-n"/.test(PL)
+    && /global\.KWFamilies\.open\(n \? \{ tab: 'people', filter: 'needs' \} : \{ tab: 'people' \}\)/.test(PL));
+  check('8r. it asks the server nothing new, and Help tells of it', !/apiFetch|fetch\(/.test(F.slice(F.indexOf('// ── Needs you, on Home'), F.indexOf('// Home opens on one citizen'))) && /<b>Needs you<\/b>/.test(HL));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
