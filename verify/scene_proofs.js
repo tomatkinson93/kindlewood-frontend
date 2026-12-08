@@ -1233,5 +1233,37 @@ console.log('37. Work done outdoors, and a Who\'s here that lists the whole staf
   check('37zb. still cosmetic: nothing here asks the server; the second heading is styled', !/apiFetch|fetch\(/.test(E) && /\.kwb-who-h2 \{/.test(CSS) && /\.kwb-who-away \{ opacity: 0\.6; \}/.test(CSS));
 }
 
+// ── 38. A calmer street: strolls, longer stops, the nearest spots (2026-12-08) ──
+console.log('\n38. A calmer street');
+{
+  const E = read('js/villager-engine.js');
+  const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
+  e.window = e; vm.createContext(e); vm.runInContext(E, e);
+  const C = e.KWCast, T = C.STROLL, from = { x: 1000, y: 500 };
+  const never = () => 0.99, always = () => 0;
+  const pts = [{ x: 1900, y: 500 }, { x: 1010, y: 505 }, { x: 1200, y: 520 }, { x: 1100, y: 500 }];
+  check('38a. a stroll goes to the first place that is a fair step away and not far: 60 to 280 px', T.NEAR === 60 && T.FAR === 280 && C._strollPoint(from, pts, never).x === 1200);
+  check('38b. only about one stroll in eight is right across town', T.LONG === 0.12 && C._strollPoint(from, pts, always).x === 1900);
+  check('38c. nothing in reach: the nearest that is a fair step away, never a shuffle on the spot when there is anywhere else', C._strollPoint(from, [{ x: 1900, y: 500 }, { x: 1010, y: 505 }, { x: 1500, y: 500 }], never).x === 1500
+    && C._strollPoint(from, [{ x: 1010, y: 505 }], never).x === 1010 && C._strollPoint(from, [], never).x === 1000);
+  const r = C._seeded(11); let sum = 0, far = 0; const N = 4000, W = 2400;
+  for (let i = 0; i < N; i++) { const q = C._strollPoint(from, Array.from({ length: T.TRY }, () => ({ x: r() * W, y: 440 + r() * 160 })), r); const d = Math.hypot(q.x - from.x, q.y - from.y); sum += d; if (d > T.FAR) far++; }
+  check('38d. over many strolls in a town 2,400 px wide: about 250 px on average (a random place was about 620), under a quarter of them beyond 280 px', sum / N > 150 && sum / N < 320 && far / N < 0.25);
+  const ctx = o => Object.assign({ phase: 'day', work: null, tavern: null, home: null, doors: [], spots: [], ground: () => ({ x: 1, y: 1 }), owl: false }, o), rr0 = C._seeded(9);
+  const spots = [{ x: 1005, y: 500, id: 'here' }, { x: 1100, y: 500, id: 'a' }, { x: 1300, y: 500, id: 'b' }, { x: 700, y: 500, id: 'c' }, { x: 2200, y: 500, id: 'd' }, { x: 100, y: 500, id: 'e' }];
+  check('38e. a spot is one of the three nearest within 420 px, never the one they are standing at; none in reach, none', C._nearSpots(from, spots).map(q => q.id).join() === 'a,b,c' && T.SPOTS === 3 && T.REACH === 420 && C._nearSpots(null, spots).length === 6
+    && C._nearSpots(from, [spots[0]]).length === 0 && C._nearSpots(from, [spots[4], spots[5]]).length === 0);
+  check('38ea. with no spot in reach an outdoor errand is a stroll (it was a walk to a spot anywhere in town)', Array.from({ length: 200 }, () => C._chooseErrand(ctx({ from, spots: [spots[4], spots[5]] }), rr0).kind).every(k => k === 'ground'));
+  const rr = C._seeded(5), seen = {}; let nSpot = 0;
+  for (let i = 0; i < 2000; i++) { const g = C._chooseErrand(ctx({ from, spots }), rr); if (g.kind === 'spot') { nSpot++; seen[g.x] = 1; } }
+  check('38f. half of outdoor errands go to a named spot (it was four in ten), and from where they stand only to the near ones', T.SPOT === 0.5 && nSpot / 2000 > 0.44 && nSpot / 2000 < 0.56 && Object.keys(seen).sort().join() === '1100,1300,700');
+  check('38g. they stand longer: 6 to 18 s on open ground (it was 3 to 10), longer by 1.6 at a spot, 14 to 28 s on a bench (it was 9 to 18)', C.IDLE_MS.join() === '6000,18000' && C.SIT_MS.join() === '14000,28000' && T.STAY === 1.6
+    && /const stay = v\.linger && v\.state === 'walk' \? STROLL\.STAY : 1;/.test(E) && /if \(stay !== 1\) v\.until = now \+ \(v\.until - now\) \* stay;/.test(E));
+  check('38h. the engine strolls: an errand on open ground starts from where they stand; a spot marks them to linger; setting off anywhere clears it', /ground: \(\) => strollPoint\(v, Array\.from\(\{ length: STROLL\.TRY \}, \(\) => px\(groundPoint\(S\.area, S\.rand\)\)\), S\.rand\)/.test(E)
+    && /from: \{ x: v\.x, y: v\.y \}/.test(E) && /v\.linger = g\.kind === 'spot' && !g\.rest;/.test(E) && /v\.stepOff = false; v\.linger = false; \}/.test(E));
+  check('38ia. the Market at midday draws those within 800 px, not the far end of town', T.DRAW === 800 && /hr >= 12\.5 && hr < 15 && Math\.abs\(mk\.x - v\.x\) <= STROLL\.DRAW && S\.rand\(\) < 0\.28/.test(E));
+  check('38i. work, doors, the evening and the night are as they were: only errands with nowhere to be are calmer', /if \(ctx\.work && r < \(ctx\.phase === 'dawn' \? 0\.4 : 0\.1\)\) return door\(ctx\.work\);/.test(E) && /if \(ctx\.tavern && r < 0\.5\) return door\(ctx\.tavern\);/.test(E) && C.SPEED.adult === 40);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -32,7 +32,7 @@ console.log('2. Working buildings');
   check('2a. the forge mouth glows and throws sparks while someone works it', M.smithy.fire && M.smithy.fire.length === 2 && /if \(n > 0 && !g\)/.test(J) && /kwa-forge/.test(J) && /kwa-spark/.test(J) && /\.kwa-forge \{[^}]*mix-blend-mode: screen/.test(CSS));
   check('2b. the Workshop puffs sawdust', M.workshop.dust && /b\.a\.dust && n > 0/.test(J) && /\.kwa-dust \{/.test(CSS));
   check('2c. the Tavern\'s windows flicker in the evening with someone in', /b\.btn\.classList\.toggle\('kwa-flicker', n > 0 && \(ph === 'dusk' \|\| ph === 'night'\)\)/.test(J) && /\.kwa-flicker \.kwh-lit \{ animation: kwa-flicker/.test(CSS));
-  check('2d. the Market draws a few more people around midday', /hr >= 12\.5 && hr < 15 && S\.rand\(\) < 0\.28/.test(E) && /doorOf\('market'\)/.test(E));
+  check('2d. the Market draws a few more people around midday (those within reach of it)', /hr >= 12\.5 && hr < 15 && Math\.abs\(mk\.x - v\.x\) <= STROLL\.DRAW && S\.rand\(\) < 0\.28/.test(E) && /doorOf\('market'\)/.test(E));
   check('2e. a broken building shows no life', /const n = b\.broken \? 0 : inside\(b\.key\), alive = !b\.broken &&/.test(J));
   check('2f. each has a quiet sound that grows as the view nears it and follows the sound-effects volume', K._nearness(500, { left: 0, width: 1000 }) === 1 && K._nearness(1000, { left: 0, width: 1000 }) === 0.5 && K._nearness(1700, { left: 0, width: 1000 }) === 0
     && Object.keys(K.SOUNDS).join() === 'smithy,tavern,market,workshop' && /global\.getSfxVolume\(\)/.test(J) && /a\.loop = true/.test(J));

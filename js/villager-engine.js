@@ -53,7 +53,7 @@
     soldier: 'watchtower', archer: 'watchtower', wizard: 'wizard_tower', hearthkeeper: 'hearth_shrine', tavernkeep: 'tavern', blacksmith: 'smithy', jeweller: 'jeweller',
     carpenter: 'workshop', smelter: 'smelter', scholar: 'library', forager: 'forager_hut' };
   const SPEED = { adult: 40, elder: 30, child: 55 };
-  const IDLE_MS = [3000, 10000];
+  const IDLE_MS = [6000, 18000];   // how long someone stands before the next errand
   const ROTATE_MS = 60000;
   // A family's look: gentle filters (a bigger hue turn made fur pink or
   // green, since it moves the whole sprite). The first is none.
@@ -216,17 +216,43 @@
     const right = Math.abs(hit.r - x) + Math.abs(hit.r - tx) <= Math.abs(hit.l - x) + Math.abs(hit.l - tx);   // coming from above or below: go round an end
     return { x: x + (right ? 1 : -1) * step, y };
   }
-  const SIT_MS = [9000, 18000];   // how long someone sits at a bench
+  const SIT_MS = [14000, 28000];   // how long someone sits at a bench
+  // A calmer street (build step 31). Errands on open ground are strolls: to
+  // a place between NEAR and FAR px away (of TRY random places, the first
+  // that fits), and only LONG of the time right across town. SPOT: how often
+  // an outdoor errand goes to a named spot (a lane, the well, a bench) when
+  // one is within REACH px, and then to one of the SPOTS nearest. STAY: how
+  // much longer someone stands at a spot than on open ground. DRAW: how far
+  // the Market's midday stalls draw people from.
+  const STROLL = { NEAR: 60, FAR: 280, TRY: 8, LONG: 0.12, SPOT: 0.5, SPOTS: 3, REACH: 420, STAY: 1.6, DRAW: 800 };
+  // Where a stroll goes. points: random places on the ground. Pure.
+  function strollPoint(from, points, rand, o = STROLL) {
+    if (!points || !points.length) return { x: from.x, y: from.y };
+    if (rand() < o.LONG) return points[0];
+    const d = q => Math.hypot(q.x - from.x, q.y - from.y);
+    return points.find(q => d(q) >= o.NEAR && d(q) <= o.FAR)
+      || points.filter(q => d(q) >= o.NEAR).sort((a, b) => d(a) - d(b))[0] || points[0];
+  }
+  // The named spots someone would walk to from where they stand: the few
+  // nearest within reach, but not the one they are at. None in reach: none
+  // (they stroll instead). Pure.
+  function nearSpots(from, spots, n = STROLL.SPOTS, reach = STROLL.REACH) {
+    if (!from) return spots;
+    const d = q => Math.hypot(q.x - from.x, q.y - from.y);
+    return spots.filter(q => d(q) > 30 && d(q) <= reach).sort((a, b) => d(a) - d(b)).slice(0, n);
+  }
 
   // Where someone goes next. ctx: { phase, work (door or null), tavern, home,
-  // doors: [door], spots: [{x,y}], ground() → {x,y}, owl (stays out at night) }.
+  // doors: [door], spots: [{x,y}], ground() → {x,y}, owl (stays out at night),
+  // from: {x,y} where they stand (a spot is then one of the nearest) }.
   // → { kind: 'door' | 'spot' | 'ground', key?, x, y }.
   // Indoors lasts 20–60 s against about 15 s for an outdoor errand, so doors
   // are chosen sparingly by day (about a third of the cast inside at once).
   function chooseErrand(ctx, rand) {
     const door = d => ({ kind: 'door', key: d.key, x: d.x, y: d.y });
-    const spot = () => { const s = ctx.spots[Math.floor(rand() * ctx.spots.length)]; return { kind: 'spot', x: s.x, y: s.y, ...(s.rest ? { rest: true } : {}) }; };
-    const outdoors = () => (ctx.spots.length && rand() < 0.4 ? spot() : { kind: 'ground', ...ctx.ground() });
+    const near = nearSpots(ctx.from, ctx.spots);
+    const spot = () => { const s = near[Math.floor(rand() * near.length)]; return { kind: 'spot', x: s.x, y: s.y, ...(s.rest ? { rest: true } : {}) }; };
+    const outdoors = () => (near.length && rand() < STROLL.SPOT ? spot() : { kind: 'ground', ...ctx.ground() });
     const r = rand();
     if (ctx.phase === 'night') {
       if (ctx.owl) return outdoors();   // the two or three still out stay out
@@ -741,7 +767,7 @@
     // Working buildings (Part F.7): around midday the Market draws a few more
     // people to stand at its stalls.
     const mk = S.phase === 'day' && !v.child ? doorOf('market') : null, hr = mk ? gameClock().hour : 0;
-    if (mk && hr >= 12.5 && hr < 15 && S.rand() < 0.28) { walkTo(v, spreadPoint({ x: mk.x + (S.rand() - 0.5) * 150, y: mk.y + 12 + S.rand() * 20 }, othersOf(v), { ok: onMeadow }), null); return; }
+    if (mk && hr >= 12.5 && hr < 15 && Math.abs(mk.x - v.x) <= STROLL.DRAW && S.rand() < 0.28) { walkTo(v, spreadPoint({ x: mk.x + (S.rand() - 0.5) * 150, y: mk.y + 12 + S.rand() * 20 }, othersOf(v), { ok: onMeadow }), null); return; }
     // Upkeep (Part E.6): a builder with nothing to build walks a round of the
     // buildings and taps at each.
     if (isBuilder(v.c) && global.KWUpkeep && global.KWUpkeep.on && S.doors.length && S.phase !== 'night' && S.rand() < 0.6) {
@@ -761,7 +787,8 @@
       return;
     }
     const ctx = { phase: S.phase, work: workKey(v) ? null : doorOf(ROLE_BUILDING[v.c.role]), tavern: doorOf('tavern'), home, doors: S.doors,
-      spots: (SPOTS[S.area] || []).map(px).concat(S.propSpots || []), ground: () => px(groundPoint(S.area, S.rand)), owl: owls.has(v.id) };
+      spots: (SPOTS[S.area] || []).map(px).concat(S.propSpots || []), owl: owls.has(v.id), from: { x: v.x, y: v.y },
+      ground: () => strollPoint(v, Array.from({ length: STROLL.TRY }, () => px(groundPoint(S.area, S.rand))), S.rand) };   // a stroll, not a march across town
     let g = chooseErrand(ctx, S.rand);
     // By day, don't go in if that would leave too few outside.
     if (g.kind === 'door' && (S.phase === 'day' || S.phase === 'dawn') && [...S.vs.values()].filter(live).length >= minOut() && outsideCount() <= minOut()) g = { kind: 'ground', ...px(groundPoint(S.area, S.rand)) };
@@ -769,6 +796,7 @@
     const others = othersOf(v);
     walkTo(v, g.kind === 'door' ? doorSpot(g, others) : spreadPoint(g, others, { ok: onMeadow }), g.kind === 'door' ? g.key : null);
     v.rest = !!g.rest;   // a bench: they stay a while when they get there
+    v.linger = g.kind === 'spot' && !g.rest;   // a lane, the well: they stand there longer than on open ground
   }
   // Everyone else's position, and their target while they walk.
   function othersOf(...not) {
@@ -784,7 +812,7 @@
   // Never stop on a big prop (a tree, the well, the pond): no path-finding,
   // just somewhere else to stand.
   const offLimits = q => (S.propBlocks || []).some(b => q.x > b.l && q.x < b.r && q.y > b.t && q.y < b.b);
-  function walkTo(v, p, doorKey) { v.tx = p.x; v.ty = p.y; v.goal = doorKey ? { door: doorKey } : null; v.state = 'walk'; v.stepOff = false; }
+  function walkTo(v, p, doorKey) { v.tx = p.x; v.ty = p.y; v.goal = doorKey ? { door: doorKey } : null; v.state = 'walk'; v.stepOff = false; v.linger = false; }
   function idle(v, now, ms) {
     v.state = 'idle'; v.goal = null;
     v.until = now + (ms != null ? ms : (IDLE_MS[0] + S.rand() * (IDLE_MS[1] - IDLE_MS[0])) * (lowMood(v) ? MOOD.LOW_IDLE : 1) * (inTheWet() ? WET.IDLE : 1));
@@ -2269,7 +2297,10 @@
       if (v.goal && v.goal.door) { goIndoors(v, now, v.goal.door); return; }
       if (v.child) { v.state = v.state === 'ahead' ? 'ahead' : 'idle'; v.until = Math.max(v.until, now + 300); return; }
       if (v.rest && v.state === 'walk') { v.rest = false; idle(v, now, SIT_MS[0] + S.rand() * (SIT_MS[1] - SIT_MS[0])); v.dir = 's'; return; }   // sitting a while at a bench
+      const stay = v.linger && v.state === 'walk' ? STROLL.STAY : 1;
+      v.linger = false;
       idle(v, now);
+      if (stay !== 1) v.until = now + (v.until - now) * stay;
       return;
     }
     const to = stepRound(v.x, v.y, v.tx, v.ty, stepPx, S.walls || []);
@@ -2382,7 +2413,7 @@
     get frameMs() { return S.ms; },
     get phase() { return S.phase; },
     get count() { return [...S.vs.values()].filter(v => v.state !== 'gone').length; },
-    get villagers() { return [...S.vs.values()].map(v => ({ id: v.id, x: v.x, y: v.y, state: v.state, dir: v.dir, child: v.child, partner: v.partner, say: v.say, inside: v.inside || null, selected: !!v.selected, held: !!v.held, off: !!v.off })); },
+    get villagers() { return [...S.vs.values()].map(v => ({ id: v.id, x: v.x, y: v.y, state: v.state, dir: v.dir, child: v.child, partner: v.partner, say: v.say, inside: v.inside || null, selected: !!v.selected, held: !!v.held, off: !!v.off, door: (v.goal && v.goal.door) || null, stepOff: !!v.stepOff })); },
     get selected() { return M.v ? M.v.id : null; },
     select: id => { const v = S.vs.get(Number(id)); if (v) select(v, false); return !!v; },
     _villagerAt: (x, y) => { const v = villagerAt(x, y); return v ? v.id : null; },
@@ -2390,7 +2421,7 @@
     deselect: () => deselect(true),
     SOUND, _nameLine: nameLine, _menuItems: menuItems, _arc: arc, _assignMoments: assignMoments, _clearSpot: clearSpot,
     get marked() { return [...S.vs.values()].filter(v => v.moment).map(v => ({ id: v.id, moment: v.moment.id, state: v.state })); },
-    GROUND, SPOTS, CAP, ROLE_BUILDING, SPEED, CHAT_RANGE, CHAT_COOLDOWN, INDOORS_MS, NIGHT_OUT, MIN_OUT,
+    GROUND, SPOTS, CAP, ROLE_BUILDING, SPEED, IDLE_MS, SIT_MS, STROLL, _strollPoint: strollPoint, _nearSpots: nearSpots, CHAT_RANGE, CHAT_COOLDOWN, INDOORS_MS, NIGHT_OUT, MIN_OUT,
     _routine: routine, _atWork: atWork, _callOut: callOut, _stayMs: stayMs, _setClock: f => { S.clock = f || null; },
     _pickCast: pickCast, _wayOut: wayOut, _arrivals: arrivals, TRANSIT, MEMO, OFF, get onWay() { return [...S.transit.values()].map(t => ({ id: t.id, from: t.from, to: t.to })); },
     _areaOf: areaOf, _inPolygon: inPolygon, _groundPoint: groundPoint, _onGround: onGround, _doorPoint: doorPoint, _seeded: seeded,
