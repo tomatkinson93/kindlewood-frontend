@@ -73,7 +73,8 @@
   }
 
   // → ids, in the order they were chosen. opts: { cap, area, areaOf(c),
-  // away(c), momentIds: [ids], rand, keep: [ids], last: [ids] }.
+  // away(c), momentIds: [ids], rand, keep: [ids], last: [ids], front: [ids],
+  // spare }.
   // `keep`: whoever is out already. They stay while they still belong here,
   // so the cast changes slowly: a change in the town replaces only the people
   // it concerns, never the whole street. `last`: people seen a moment ago in
@@ -100,6 +101,10 @@
     for (const id of opts.momentIds || []) { const c = byId.get(Number(id)); if (c) add(c); }
     // 1a. Whoever is out already.
     for (const id of opts.keep || []) { const c = byId.get(Number(id)); if (c) add(c); }
+    // 1b. Those working where they can be seen (a field, the wood pile, a
+    // post), leaving `spare` places for whoever else is about.
+    // (In the order given: the caller takes one from each workplace in turn.)
+    for (const id of opts.front || []) { if (out.length >= opts.cap - (opts.spare || 0)) break; const c = byId.get(Number(id)); if (c) add(c); }
     // (A child counts as seen elsewhere when every parent of theirs here was.)
     const late = new Set((opts.last || []).map(Number));
     const soon = c => !late.has(Number(c.id)) && !(late.size && isChild(c) && !parentsOf(c).some(p => has(p) || (byId.has(p) && !late.has(p))));
@@ -261,6 +266,79 @@
   }
   // At work at this hour: inside the day and not on a break. Pure.
   const atWork = (rt, hour) => hour >= rt.start && hour < rt.end && !rt.breaks.some(([a, b]) => hour >= a && hour < b);
+  // On a break right now: inside the working day, between two spells. Pure.
+  const onBreak = (rt, hour) => hour >= rt.start && hour < rt.end && rt.breaks.some(([a, b]) => hour >= a && hour < b);
+
+  // ── Work done outdoors (HOME_SCENE.md build step 29), pure ─────────────
+  // A farmer, a woodcutter, a fisher and a forager do their work where it
+  // can be seen, as a builder does at a site: at a place by their building
+  // with the tool of the trade going up in a bubble in a steady beat, then a
+  // short rest and another place. Now and then they go indoors with what
+  // they have gathered. In the rain and at night they work indoors.
+  //   patch: a field beside the building (two rows of three places)
+  //   pile:  either side of the door
+  //   water: the pond's near bank if this part of town has one, else `pile`
+  //   roam:  about the meadow, a short stop at each place, never far from the last
+  //   post:  in front of the door, a little apart
+  const OUTDOOR = {
+    farmer:     { say: '🌾', where: 'patch', line: 'Working in the field' },
+    woodcutter: { say: '🪓', where: 'pile',  line: 'Chopping wood', dust: true },
+    fisher:     { say: '🎣', where: 'water', line: 'Fishing' },
+    forager:    { say: '🍄', where: 'roam',  line: 'Foraging', ms: [5000, 9000] },
+    // The watch stands post in front of the tower, looking out (no bubble).
+    soldier:    { say: null, where: 'post',  line: 'Standing guard', ms: [20000, 40000], face: 's' },
+    archer:     { say: null, where: 'post',  line: 'Standing guard', ms: [20000, 40000], face: 's' },
+  };
+  // MS: a spell at one place; REST: the pause after it; IN: the share of
+  // spells spent indoors instead; BEAT/ON: the bubble's rhythm.
+  // ROAM: how far a forager goes for the next place; FRONT: how many places
+  // in the cast are kept for whoever else is about (the rest go first to
+  // those working where they can be seen); CREW: how many of one workplace's
+  // people are chosen that way.
+  const WORK = { MS: [12000, 26000], REST: [1500, 4000], IN: 0.15, BEAT: 1700, ON: 950, PLACES: 6, ROAM: [70, 260], FRONT: 4, CREW: 3 };
+  // One from each workplace in turn, those already in the scene first, at
+  // most `crew` from any one. list: [{ id, at, on }]. → ids. Pure.
+  function byTurns(list, crew, rand) {
+    const by = new Map();
+    for (const p of list) (by.get(p.at) || by.set(p.at, []).get(p.at)).push(p);
+    const groups = [...by.values()].map(g => shuffle(g.slice(), rand).sort((a, b) => (b.on ? 1 : 0) - (a.on ? 1 : 0)).slice(0, crew));
+    shuffle(groups, rand);
+    const out = [];
+    for (let i = 0; groups.some(g => i < g.length); i++) for (const g of groups) if (g[i]) out.push(g[i].id);
+    return out;
+  }
+  // The next place for someone who roams: of a few points on the ground, the
+  // nearest that is a fair step from where they stand. Pure.
+  function roamPoint(from, points, [near, far] = WORK.ROAM) {
+    const d = q => Math.hypot(q.x - from.x, q.y - from.y);
+    const ok = points.filter(q => d(q) >= near && d(q) <= far);
+    return (ok.length ? ok : points.filter(q => d(q) >= near).length ? points.filter(q => d(q) >= near) : points).slice().sort((a, b) => d(a) - d(b))[0] || from;
+  }
+  // Place `i` of a kind, from a door (or the pond's bank) in layer pixels.
+  // `side`: -1 the field lies to the left of the building, 1 to the right
+  // (it starts just beyond the building: `at.half` is half its width).
+  // → { x, y, fx: what they face }.
+  function workPlace(where, at, i, side = 1) {
+    i = Math.max(0, Number(i) || 0);
+    if (where === 'patch') { const col = i % 3, row = Math.floor(i / 3) % 2, x = at.x + side * ((at.half || 46) + 30 + 60 * col + 30 * row); return { x, y: at.y + 12 + 34 * row, fx: x + 20 }; }   // (the back row stands in the gaps of the front)
+    if (where === 'post') return { x: at.x + (i % 2 ? 1 : -1) * (36 + 34 * Math.floor(i / 2)), y: at.y + 20, fx: at.x };
+    if (where === 'bank') return { x: at.x + (i % 2 ? 1 : -1) * (18 + 32 * Math.floor(i / 2)), y: at.y + 2, fx: at.x };
+    return { x: at.x + (i % 2 ? 1 : -1) * (40 + 34 * Math.floor(i / 2)), y: at.y + 10 + 6 * (i % 3), fx: at.x };   // pile
+  }
+  // Everyone whose job is at a building, and where each is now, for Who's
+  // here. list: [{ id, name, cast: where the scene has them ('in' the
+  // building, in the 'field', 'coming' to work, 'out' on a break or off
+  // work) or null (not in the scene), atWork, onBreak, outdoor (their trade
+  // is worked outside just now), errand (in town for a while), free (no
+  // working day: an elder), away: label | null }]. Those here first. Pure.
+  function staffNow(list) {
+    const off = p => (p.free ? 'about town' : p.atWork || p.onBreak ? 'on a break' : 'off work');   // (at work by the clock but out: an extra break)
+    const why = p => (p.away ? p.away : p.cast === 'in' ? 'working' : p.cast === 'field' ? 'working outside' : p.cast === 'coming' ? 'on the way in' : p.cast === 'out' ? off(p)
+      : p.free ? 'about town' : p.errand ? 'on an errand in town' : p.atWork ? (p.outdoor ? 'working outside' : 'working') : off(p));
+    const here = p => !p.away && (p.cast === 'in' || p.cast === 'field' || p.cast === 'coming' || (p.cast == null && !p.free && !!p.atWork && !p.errand));
+    return (list || []).map(p => ({ id: Number(p.id), name: p.name || 'Villager', why: why(p), here: here(p), away: !!p.away }))
+      .sort((a, b) => (b.here - a.here) || (a.away - b.away) || String(a.name).localeCompare(String(b.name)) || a.id - b.id);
+  }
   // Keep the town from looking empty: by day at least `min` villagers out
   // whenever that many are present. Who comes out first: those inside on an
   // errand (children, elders, the idle, anyone visiting), then workers, the
@@ -410,7 +488,7 @@
       const art = artEl && artEl.classList.contains('kwh-art') && global.KWHome ? global.KWHome.art(btn.getAttribute('data-kwh-art') || key) : artEl && artEl.classList.contains('kwh-hut') ? { hut: true } : null;
       const d = doorPoint(rect, art);
       const g = onGround(S.area, d.x / W() * 100, d.y / H() * 100);
-      const p = { key, x: g.x / 100 * W(), y: g.y / 100 * H(), btn };
+      const p = { key, x: g.x / 100 * W(), y: g.y / 100 * H(), btn, half: rect.width / 2 };   // half: half the building's width (a field starts beyond it)
       if (btn.classList.contains('kwh-prop-signpost')) S.exits.push(p);
       else if (!btn.classList.contains('kwh-prop')) S.doors.push(p);
       // Being upgraded: the builders work beside its door.
@@ -538,6 +616,59 @@
     return atWork(v.rt, c.hour);
   }
 
+  // Their work is done outdoors right now: an outdoor trade, by day, in the dry.
+  const worksOutside = v => !!OUTDOOR[v.c.role] && !!workKey(v) && S.phase !== 'night' && !inTheWet();
+  // Which side of a building its field lies: the side with more open ground.
+  function patchSide(d) {
+    if (!S.patch) S.patch = {};
+    const key = d.key + ':' + Math.round(d.x) + ':' + Math.round(d.y);
+    if (S.patch.key !== key + '|' + S.blocks.length) S.patch = { key: key + '|' + S.blocks.length };
+    if (S.patch[d.key] == null) {
+      const clear = q => onMeadow(q) && !S.blocks.some(b => q.x > b.l && q.x < b.r && q.y > b.t && q.y < b.b);
+      const room = side => Array.from({ length: WORK.PLACES }, (_, i) => workPlace('patch', d, i, side)).filter(clear).length;
+      S.patch[d.key] = room(1) >= room(-1) ? 1 : -1;
+    }
+    return S.patch[d.key];
+  }
+  // Where someone goes to work outdoors: a place of the kind their trade
+  // uses, one nobody else is at, on the ground.
+  function workSpot(v, d) {
+    const job = OUTDOOR[v.c.role], others = othersOf(v);
+    if (job.where === 'roam') {
+      // (From the doorstep the first time; after that from wherever they last stopped.)
+      const g = spreadPoint(roamPoint(v.state === 'indoors' ? d : v, Array.from({ length: 8 }, () => px(groundPoint(S.area, S.rand)))), others, { ok: onMeadow });
+      return { x: g.x, y: g.y, fx: g.x + (S.rand() < 0.5 ? -20 : 20) };
+    }
+    const pond = job.where === 'water' ? (S.propSpots || []).find(q => String(q.id || '').indexOf('pond') === 0) : null;
+    const where = pond ? 'bank' : job.where === 'water' ? 'pile' : job.where, at = pond || d, side = where === 'patch' ? patchSide(d) : 1;
+    const free = q => others.every(o => Math.hypot(o.x - q.x, o.y - q.y) >= APART);
+    const from = Math.floor(S.rand() * WORK.PLACES);
+    for (let k = 0; k < WORK.PLACES; k++) {
+      const q = workPlace(where, at, (from + k) % WORK.PLACES, side);
+      if (free(q) && (pond || onMeadow(q))) return q;
+    }
+    const q = workPlace(where, at, from, side), g = spreadPoint(q, others, { ok: onMeadow });
+    return { x: g.x, y: g.y, fx: q.fx };
+  }
+  // At their place: the tool goes up in a bubble in a steady beat (the idle
+  // picture stands in until a work animation arrives), a puff of chips for
+  // the woodcutter, then a short rest and another place.
+  function startWork(v, now, ms) {
+    const job = OUTDOOR[v.c.role], span = (job && job.ms) || WORK.MS;
+    v.state = 'work'; v.goal = null; v.wsay = job ? job.say : null;
+    v.until = now + (ms != null ? ms : span[0] + S.rand() * (span[1] - span[0]));
+    v.hamFrom = now - S.rand() * WORK.BEAT; v.puffAt = now + 700;
+    v.dir = (job && job.face) || V().dirFromVector((v.workX != null ? v.workX : v.x + 1) - v.x, 0) || 'e';
+  }
+  function workStep(v, now) {
+    const job = OUTDOOR[v.c.role];
+    if (!job || now >= v.until || !working(v, now) || !worksOutside(v)) { setSay(v, null); v.wsay = null; idle(v, now, WORK.REST[0] + S.rand() * (WORK.REST[1] - WORK.REST[0])); return; }
+    const beat = (now - v.hamFrom) % WORK.BEAT;
+    setSay(v, beat < WORK.ON ? job.say : null);
+    if (job.face) v.dir = job.face;
+    if (job.dust && now >= v.puffAt) { v.puffAt = now + WORK.BEAT; puff(v.x + (v.dir === 'w' ? -22 : 22), v.y - 12 - S.rand() * 10); }
+  }
+
   // ── Villagers ───────────────────────────────────────────────────────────
   function make(c, at, emerging) {
     const v = { id: Number(c.id), c, el: V().makeFigure(true), x: at.x, y: at.y, tx: at.x, ty: at.y, state: 'idle', until: 0, t: S.rand() * 2000, dir: 's',
@@ -621,7 +752,14 @@
     }
     // Their working day (§3.5a): at work, they go to it; on a break or off
     // work, they do what everyone does.
-    if (working(v, now)) { const d = doorOf(workKey(v)); walkTo(v, doorSpot(d, othersOf(v)), d.key); return; }
+    // Outdoor work (a field, the wood pile, the bank, the meadow): to a place
+    // of their own; now and then indoors with what they have gathered.
+    if (working(v, now)) {
+      const d = doorOf(workKey(v));
+      if (worksOutside(v) && S.rand() >= WORK.IN) { const p = workSpot(v, d); walkTo(v, p, null); v.state = 'towork'; v.workX = p.fx; return; }
+      walkTo(v, doorSpot(d, othersOf(v)), d.key);
+      return;
+    }
     const ctx = { phase: S.phase, work: workKey(v) ? null : doorOf(ROLE_BUILDING[v.c.role]), tavern: doorOf('tavern'), home, doors: S.doors,
       spots: (SPOTS[S.area] || []).map(px).concat(S.propSpots || []), ground: () => px(groundPoint(S.area, S.rand)), owl: owls.has(v.id) };
     let g = chooseErrand(ctx, S.rand);
@@ -697,6 +835,31 @@
     if (key.indexOf('house-') === 0) return key === 'house-' + v.c.house_id ? 'at home' : 'visiting';
     const w = ROLE_BUILDING[v.c.role];
     return w === key ? 'working' : 'visiting';
+  }
+  // Everyone whose job is at this building, and where each is now (pure
+  // part: staffNow). Someone in the scene is where the scene has them;
+  // anyone else is where their working day puts them. Children have no job;
+  // an elder keeps theirs but has no working day in the scene.
+  function staffOf(key) {
+    if (!key || !doorOf(key)) return [];
+    const k = gameClock(), out = [], now = performanceNow(), dry = S.phase !== 'night' && !inTheWet();
+    for (const c of cits()) {
+      if (!living(c) || isChild(c) || ROLE_BUILDING[c.role] !== key) continue;
+      const v = S.vs.get(Number(c.id)), on = !!v && v.state !== 'gone';
+      const away = awayOf(c), rt = routine(Number(c.id), k.day), free = isElder(c);
+      // In the scene: inside; at (or between) their places outdoors; walking in to work; or out on a break.
+      const cast = !on ? null : v.state === 'indoors' ? (v.inside === key ? 'in' : 'out') : v.state === 'leave' || !working(v, now) ? 'out' : worksOutside(v) ? 'field' : 'coming';
+      out.push({ id: c.id, name: c.name, away: away ? String(away.label || 'Away') : null, free, cast, outdoor: dry && !!OUTDOOR[c.role],
+        atWork: atWork(rt, k.hour), onBreak: onBreak(rt, k.hour), errand: !!(S.visitors && S.visitors.has(Number(c.id))) });
+    }
+    return staffNow(out);
+  }
+  // Who's here: everyone the scene has inside, then the rest of the staff
+  // who are at work here (in the field, or inside but not in the scene).
+  function hereAt(key) {
+    const inn = [...S.vs.values()].filter(v => v.state === 'indoors' && v.inside === key).map(v => ({ id: v.id, name: v.c.name || 'Villager', why: insideWhy(v, key) }));
+    const seen = new Set(inn.map(x => x.id));
+    return inn.concat(staffOf(key).filter(p => p.here && !seen.has(p.id)).map(p => ({ id: p.id, name: p.name, why: p.why })));
   }
   function comeOut(v, now) {
     const d = doorOf(v.inside) || nearestDoor(v.x, v.y) || { x: v.x, y: v.y };
@@ -1150,6 +1313,7 @@
     if (state === 'indoors') return `Went into ${names.inside || 'a building'}`;
     if (state === 'chat') return `Stopped to chat${names.partner ? ' with ' + names.partner : ''}`;
     if (state === 'build') return 'Hammering at the site';
+    if (state === 'work') return names.work || 'Working outside';
     if (state === 'dance') return 'Dancing on the green';
     if (state === 'cheer') return 'Cheering';
     if (state === 'act') return 'Part of something happening in town';
@@ -1231,10 +1395,10 @@
       return;
     }
     // Words for what they do.
-    const st = v.state === 'indoors' ? 'indoors' : ['chat', 'build', 'dance', 'cheer', 'act'].includes(v.state) ? v.state : 'out';
+    const st = v.state === 'indoors' ? 'indoors' : ['chat', 'build', 'work', 'dance', 'cheer', 'act'].includes(v.state) ? v.state : 'out';
     if (st !== F.last) {
       const p = v.partner != null ? S.vs.get(v.partner) : null;
-      const line = st === 'out' ? (F.last === 'indoors' ? seenLine('out', v, { inside: F.inside }) : null) : seenLine(st, v, { inside: placeName(v.inside), partner: p ? String(p.c.name || '').split(' ')[0] : null });
+      const line = st === 'out' ? (F.last === 'indoors' ? seenLine('out', v, { inside: F.inside }) : null) : seenLine(st, v, { inside: placeName(v.inside), partner: p ? String(p.c.name || '').split(' ')[0] : null, work: (OUTDOOR[v.c.role] || {}).line });
       if (st === 'indoors') F.inside = placeName(v.inside);
       F.last = st;
       followNote(line);
@@ -1277,14 +1441,15 @@
     if (st.at && st.at !== st.area) return 'travel';
     return st.pending ? 'wait' : 'cast';
   }
-  function find(id) {
+  function find(id, opts = {}) {
     const c = cits().find(x => Number(x.id) === Number(id));
     if (!c || !living(c)) return { ok: false, why: 'gone' };
     const away = awayOf(c);
     if (away) return { ok: false, why: 'away', label: String(away.label || 'Away') };
     stopFollow(true);
     if (M.v) deselect(true, true);
-    S.find = { id: Number(id), at: performanceNow(), moved: 0, cast: 0 };
+    // `centre: false` (from a building's Who's here): the view stays where it is if they are in it.
+    S.find = { id: Number(id), at: performanceNow(), moved: 0, cast: 0, centre: opts.centre !== false };
     setTimeout(findStep, 0);   // (after the caller has opened Home)
     return { ok: true, area: whereNow(c) };
   }
@@ -1308,7 +1473,10 @@
     if (next === 'callout') comeOut(v, now);
     draw(v, true);
     const sc = doc.getElementById('sv-scene'), world = doc.getElementById('sv-world');
-    if (sc && world) { const k = world.offsetWidth ? world.getBoundingClientRect().width / world.offsetWidth : 1; sc.scrollLeft = Math.max(0, v.x * k - sc.clientWidth / 2); }
+    if (sc && world) {
+      const k = world.offsetWidth ? world.getBoundingClientRect().width / world.offsetWidth : 1, at = v.x * k - sc.scrollLeft;
+      if (f.centre || at < 70 || at > sc.clientWidth - 70) sc.scrollLeft = Math.max(0, v.x * k - sc.clientWidth / 2);
+    }
     // (Someone playing the town crier is picked out of the part: it is them the player asked for, not the news.)
     requestFrame(() => { if (S.vs.get(v.id) !== v || v.state === 'gone') return; if (v.act && v.act.onClick) v.act.onClick = null; select(v, false); });
   }
@@ -1513,6 +1681,14 @@
     setTimeout(come, ms);
   }
 
+  // Who is at work outdoors in this part of town right now (in the cast or
+  // not): one from each workplace in turn, at most WORK.CREW from any one, so
+  // every trade is seen and no field is crowded.
+  function outsideNow(all) {
+    if (inHood() || S.phase === 'night' || inTheWet()) return [];
+    const list = all.filter(c => living(c) && !awayOf(c) && !isChild(c) && !isElder(c) && OUTDOOR[c.role] && builtArea(ROLE_BUILDING[c.role]) === S.area && areaFor(c) === S.area && outAtWork(c));
+    return byTurns(list.map(c => ({ id: Number(c.id), at: ROLE_BUILDING[c.role], on: present(c.id) })), WORK.CREW, S.rand);
+  }
   // Choose the cast and bring the scene in line with it. `first`: this part
   // of town has just opened, so people start spread out on the ground (some
   // indoors), except those seen walking here a moment ago, who arrive by the
@@ -1533,7 +1709,7 @@
     const coming = first ? arrivals([...S.transit.values()], S.area, now) : [];
     const keep = [...S.vs.values()].filter(v => live(v) && !v.off).map(v => v.id).concat(memo ? memo.vs.map(m => m.id) : []);
     const inHand = [...S.vs.values()].filter(v => v.selected || v.held || v.pressed).map(v => v.id);   // under the player's hand: never sent away
-    const want = pickCast(all, { cap, area: S.area, areaOf: areaFor, away: awayOf, rand: S.rand, keep, last: first ? seenElsewhere(now) : [],
+    const want = pickCast(all, { cap, area: S.area, areaOf: areaFor, away: awayOf, rand: S.rand, keep, last: first ? seenElsewhere(now) : [], front: outsideNow(all), spare: WORK.FRONT,
       momentIds: momentIds().concat(crew, F.id != null ? [F.id] : [], S.find ? [S.find.id] : [], inHand, coming.map(t => t.id)) });
     const byId = new Map(all.map(c => [Number(c.id), c]));
     for (const v of [...S.vs.values()]) {
@@ -1573,8 +1749,10 @@
       const own = inHood() && c.house_id != null ? doorOf('house-' + c.house_id) : null;
       // Someone arriving from the other part of town comes by the signpost.
       const fromAfar = !first && !inHood() && S.exits[0] && (S.area !== 'town' || areaOf(c, builtArea) !== 'town');
-      const door = inHood() ? (first ? own : S.exits[0] || own) : fromAfar ? S.exits[0] : S.doors.length ? S.doors[Math.floor(S.rand() * S.doors.length)] : null;
-      if (!first && door) { arriveLater(c, door, late); late += 1200 + S.rand() * 1800; continue; }
+      // Someone being looked for who is at work here comes out of their workplace.
+      const sought = S.find && S.find.id === id && !isChild(c) && !isElder(c) && outAtWork(c) ? doorOf(ROLE_BUILDING[c.role]) : null;
+      const door = sought || (inHood() ? (first ? own : S.exits[0] || own) : fromAfar ? S.exits[0] : S.doors.length ? S.doors[Math.floor(S.rand() * S.doors.length)] : null);
+      if (!first && door) { arriveLater(c, door, sought ? 0 : late); if (!sought) late += 1200 + S.rand() * 1800; continue; }
       const was = first ? spot.get(id) : null;   // where they stood when the player last looked
       const at = was ? { x: Math.min(W(), was.x), y: Math.min(H(), was.y) } : first || !door ? px(groundPoint(S.area, S.rand)) : { x: door.x, y: door.y };
       const v = make(c, at, !first);
@@ -1582,6 +1760,8 @@
       // indoors (most of them at night).
       const wk = workKey(v), wd = wk && doorOf(wk);
       if (was) { if (was.inside && doorOf(was.inside)) { goIndoors(v, now, was.inside); v.until = now + S.rand() * INDOORS_MS[1]; } }
+      // (Outdoor work: already at their place, part of the way through a spell.)
+      else if (first && wd && working(v, now) && worksOutside(v) && S.rand() >= WORK.IN) { const q = workSpot(v, wd); v.x = v.tx = q.x; v.y = v.ty = q.y; v.workX = q.fx; startWork(v, now, 3000 + S.rand() * WORK.MS[1]); }
       else if (first && wd && working(v, now)) { v.x = wd.x; v.y = wd.y; goIndoors(v, now, wk); }
       else if (first && door && door.key && !v.child && S.rand() < (S.phase === 'night' ? 0.85 : 0.2)) { v.x = door.x; v.y = door.y; goIndoors(v, now, door.key); v.until = now + S.rand() * INDOORS_MS[1]; }
     }
@@ -1605,14 +1785,17 @@
     const pool = cits().filter(c => living(c) && !awayOf(c) && areaFor(c) === S.area && !isChild(c) && !present(c.id) && !S.pending.has(Number(c.id)));
     const moments = momentIds().map(Number);
     const out = [...S.vs.values()].filter(v => live(v) && !v.off && v.id !== F.id && !v.selected && !v.held && v.state !== 'indoors' && v.state !== 'chat' && v.state !== 'tochat' && !v.talk && !v.act && !v.child && !moments.includes(v.id)
-      && !buildSpot(v) && ![...S.vs.values()].some(k => k.child && parentsOf(k.c).includes(v.id)));
+      && !buildSpot(v) && v.state !== 'work' && v.state !== 'towork' && ![...S.vs.values()].some(k => k.child && parentsOf(k.c).includes(v.id)));
     const inside = [...S.vs.values()].filter(v => v.off && v.state === 'indoors').sort((a, b) => a.offAt - b.offAt);
     if ((!pool.length && !inside.length) || !out.length || onStage() > cap) return;
     stepOff(out[Math.floor(S.rand() * out.length)]);
     const back = inside[0];
     if (back && (!pool.length || S.rand() < 0.5)) { setTimeout(() => { if (S.shown && !S.paused && back.off && back.state === 'indoors') comeOut(back, performanceNow()); }, 2500); return; }
     if (!pool.length) return;
-    const inn = pool[Math.floor(S.rand() * pool.length)];
+    // (More often than not someone whose work is outdoors: they will be seen at it.)
+    const seen = new Set(outsideNow(pool)), vis = pool.filter(c => seen.has(Number(c.id)));
+    const from = vis.length && S.rand() < 0.7 ? vis : pool;
+    const inn = from[Math.floor(S.rand() * from.length)];
     const door = inHood() ? (inn.house_id != null && doorOf('house-' + inn.house_id)) || S.exits[0] || null
       : S.doors.length ? S.doors[Math.floor(S.rand() * S.doors.length)] : null;
     if (door) arriveLater(inn, door, 2500);
@@ -1702,6 +1885,7 @@
     if (v.act && v.act.onClick) { if (M.v) deselect(true, true); sound('on'); try { v.act.onClick(v.id); } catch (_) { /* their window failed to open */ } return; }
     // Someone walking into a building can still be picked: they stop.
     if (v.state === 'leave') v.state = 'idle';
+    if (v.state === 'work' || v.state === 'towork') v.state = 'idle';   // picked from their work: back to it when let go
     if (v.act) { if (v.act.was) v.el.setAttribute('aria-label', v.act.was); v.act = null; v.guest = false; v.el.classList.remove('kwv-gone', 'kwv-asks'); setSay(v, null); }   // picked out of a scene
     if (global.KWBuildingMenu) global.KWBuildingMenu.close(false, true);   // one menu at a time
     if (M.v && M.v !== v) deselect(true, true);
@@ -1995,6 +2179,8 @@
   function step(v, dt, now) {
     if (v.state === 'gone') return;
     v.t += dt;
+    // Taken from their work by anything (a press, a moment, a raid, the cast changing): the tool's bubble goes with it.
+    if (v.wsay && v.state !== 'work') { if (v.say === v.wsay) setSay(v, null); v.wsay = null; }
     // Selected: stands facing the camera until the menu closes. Held: a window
     // opened from the menu is still up; they walk on once it closes.
     if (v.selected || v.pressed) return;   // a finger or button is on them: they wait
@@ -2015,6 +2201,7 @@
     if (v.off) { if (v.state !== 'indoors') v.off = false; else { if (now - v.offAt > OFF.MS) drop(v); return; } }   // off stage (rotate)
     if (v.state === 'indoors' && buildSpot(v)) { comeOut(v, now); return; }   // there is building to do
     if (v.state === 'build' || v.state === 'cheer') { buildStep(v, now); return; }
+    if (v.state === 'work') { workStep(v, now); return; }
     if (v.state === 'dance') { danceStep(v, now); return; }
     if (v.state === 'tend') { if (now >= v.until) { setSay(v, null); idle(v, now, 800 + S.rand() * 1500); } else setSay(v, (now - v.hamFrom) % 1500 < 850 ? '🔨' : null); return; }
     if (v.guarding && S.event !== 'raid') { v.guarding = false; if (v.say === '🛡️') setSay(v, null); }
@@ -2026,7 +2213,8 @@
       if (v.inside && !doorOf(v.inside) && !S.exits.some(e => e.key === v.inside)) { const at = { x: v.x, y: v.y }; comeOut(v, now); v.x = at.x; v.y = at.y; return; }
       // At work: in while working, out when the break or the day comes.
       if (workKey(v) && v.inside === workKey(v)) {
-        if (working(v, now)) return;
+        // (Someone whose work is outdoors is only in for a spell: out again when their time is up.)
+        if (working(v, now) && !(worksOutside(v) && now >= v.until)) return;
         if (S.phase !== 'night') { comeOut(v, now); return; }
       }
       // Night keeps people in until morning (staggered); otherwise their time is up.
@@ -2069,6 +2257,7 @@
       if (v.state === 'toring') { v.state = 'dance'; v.until = now + TOWN.DANCE_MS[0] + S.rand() * (TOWN.DANCE_MS[1] - TOWN.DANCE_MS[0]); v.danceFrom = now - S.rand() * 3000; v.danceSay = S.rand() < 0.5 ? '🎵' : '🏮'; return; }
       if (v.guarding && S.event === 'raid') { idle(v, now, 6000); v.dir = 's'; setSay(v, '🛡️'); return; }
       if (v.state === 'totend') { v.state = 'tend'; v.until = now + 4000 + S.rand() * 3500; v.hamFrom = now; v.dir = V().dirFromVector((v.siteX || v.x) - v.x, 0) || 'e'; return; }
+      if (v.state === 'towork') { startWork(v, now); return; }
       if (v.state === 'tosite') { v.state = 'build'; v.until = now + BUILD_MS[0] + S.rand() * (BUILD_MS[1] - BUILD_MS[0]); v.hamFrom = now; v.puffAt = now + 600; v.dir = V().dirFromVector((v.siteX || v.x) - v.x, 0) || 'e'; return; }
       if (v.state === 'tochat') {
         const p = S.vs.get(v.partner);
@@ -2090,7 +2279,7 @@
   function draw(v, still) {
     if (v.state === 'indoors' || v.state === 'gone') return;
     const meta = V().meta;
-    const walking = !still && !v.selected && !v.held && ['walk', 'leave', 'tochat', 'tosite', 'totend', 'toring', 'act', 'follow', 'ahead', 'chase', 'tomoment'].includes(v.state) && Math.hypot(v.tx - v.x, v.ty - v.y) > 1;
+    const walking = !still && !v.selected && !v.held && ['walk', 'leave', 'tochat', 'tosite', 'towork', 'totend', 'toring', 'act', 'follow', 'ahead', 'chase', 'tomoment'].includes(v.state) && Math.hypot(v.tx - v.x, v.ty - v.y) > 1;
     const s = V().spriteFor(meta, v.c.species || townSpecies(), walking ? 'walk' : 'idle', still || v.selected ? 's' : v.dir);
     if (!s) return;
     const frame = still ? 0 : Math.floor(v.t / s.ms) % s.frames;
@@ -2219,8 +2408,12 @@
     },
     // Who the scene has inside a building right now (js/building-menu.js,
     // Who's here): exactly the villagers whose state is indoors there.
-    inside: key => [...S.vs.values()].filter(v => v.state === 'indoors' && v.inside === key)
-      .map(v => ({ id: v.id, name: v.c.name || 'Villager', why: insideWhy(v, key) })),
+    // And everyone on shift there, in the scene or not: a worker is always
+    // reachable through their building (pressing a name finds them).
+    inside: key => hereAt(key),
+    // The rest of a building's staff: on a break, off work, on an errand, away.
+    staff: key => staffOf(key).filter(p => !p.here).map(p => ({ id: p.id, name: p.name, why: p.why, away: p.away })),
+    OUTDOOR, WORK, _workPlace: workPlace, _staffNow: staffNow, _onBreak: onBreak, _roamPoint: roamPoint, _byTurns: byTurns,
     // From Who's here: they step out of the door and their menu opens.
     callOut: id => {
       const v = S.vs.get(Number(id));

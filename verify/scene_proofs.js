@@ -739,9 +739,9 @@ console.log('22. A building\'s radial menu');
     /\.sv-slot\.kwb-min, #settlement-view \.sv-slot\.kwb-min \.kwh-btn \{ pointer-events: none; \}/.test(CSS) && /\.kwb-min \.kwh-art, #settlement-view \.sv-slot\.kwb-min \.kwh-bubble-host \{ opacity: 0\.3;/.test(CSS)
     && /\.kwb-min \.kwh-plate \{ opacity: 1; pointer-events: auto;/.test(CSS) && /if \(minimised\.has\(o\.key\)\) \{ restore\(o\.key\); return; \}/.test(BJ)
     && BM.SOUND.min === 'ui/minimize.wav' && /minimised\.clear\(\)/.test(BJ) && /lit\.closest\('\.kwb-min'\)/.test(read('js/home-scene.js')));
-  check('22f. Who\'s here lists exactly the villagers the scene has inside; a name brings them out with their menu',
-    /inside: key => \[\.\.\.S\.vs\.values\(\)\]\.filter\(v => v\.state === 'indoors' && v\.inside === key\)/.test(E) && /if \(v\.state === 'indoors'\) comeOut\(v, performanceNow\(\)\);/.test(E)
-    && /C\.callOut\(id\)/.test(BJ) && /Nobody inside right now\./.test(BJ));
+  check('22f. Who\'s here lists the villagers the scene has inside (and, since step 29, the rest of the shift); a name brings them out with their menu',
+    /const inn = \[\.\.\.S\.vs\.values\(\)\]\.filter\(v => v\.state === 'indoors' && v\.inside === key\)/.test(E) && /inside: key => hereAt\(key\)/.test(E) && /if \(v\.state === 'indoors'\) comeOut\(v, performanceNow\(\)\);/.test(E)
+    && /C\.callOut\(id\)/.test(BJ) && /Nobody here right now\./.test(BJ));
   const wp = BM._whoPlace;
   check('22f2. a long Who\'s here list never runs off the scene: below the ring if it fits, else the side with more room, capped to that room and scrolling inside',
     JSON.stringify(wp({ cy: 400, off: 142, top: 60, bottom: 800, want: 200 })) === '{"top":542,"max":258}'
@@ -812,8 +812,8 @@ console.log('23. Villagers keep a working day (seeded)');
   for (let id = 1; id <= 10; id++) { const g = C6._chooseErrand({ phase: 'night', work: null, tavern: doors[0], home: { key: 'neighbourhood', x: 0, y: 0 }, doors, spots: [], ground: () => ({ x: 0, y: 0 }), owl: owls.has(id) }, C6._seeded(id)); if (g.kind === 'door' && g.key === 'neighbourhood') home++; }
   check('23e. night sends most home; a few stay out', home === 7 && owls.size === 3);
   check('23f. Who\'s here is the engine\'s own list of who is inside; workers on shift start inside on opening; nobody appears or vanishes in the open; outskirts workers keep their day there',
-    /inside: key => \[\.\.\.S\.vs\.values\(\)\]\.filter\(v => v\.state === 'indoors' && v\.inside === key\)/.test(E) && /if \(first && wd && working\(v, now\)\) \{ v\.x = wd\.x; v\.y = wd\.y; goIndoors\(v, now, wk\); \}/.test(E)
-    && /if \(working\(v, now\)\) \{ const d = doorOf\(workKey\(v\)\); walkTo\(v, doorSpot\(d, othersOf\(v\)\), d\.key\); return; \}/.test(E) && /const b = ROLE_BUILDING\[c\.role\];\s*return \(b && builtArea\(b\)\) \|\| 'town';/.test(E));
+    /inside: key => hereAt\(key\)/.test(E) && /if \(first && wd && working\(v, now\)\) \{ v\.x = wd\.x; v\.y = wd\.y; goIndoors\(v, now, wk\); \}/.test(E)
+    && /if \(working\(v, now\)\) \{\s+const d = doorOf\(workKey\(v\)\);[\s\S]{0,260}walkTo\(v, doorSpot\(d, othersOf\(v\)\), d\.key\);\s+return;\s+\}/.test(E) && /const b = ROLE_BUILDING\[c\.role\];\s*return \(b && builtArea\(b\)\) \|\| 'town';/.test(E));
   check('23g. it stays cosmetic: the engine sends nothing to the server', !/apiFetch|fetch\(/.test(E));
 }
 
@@ -1118,7 +1118,7 @@ console.log('35. A steady cast, and walking after someone to another part of tow
   check('35m. and whoever walks after them finds them arriving by the same way (someone who went home walks on to their own door)',
     /const coming = first \? arrivals\(\[\.\.\.S\.transit\.values\(\)\], S\.area, now\) : \[\];/.test(E) && /arriveLater\(c, gate, t\.wait, t\.home \? v => \{ const d = homeDoor\(v\);/.test(E)
     && /if \(key === 'neighbourhood' && S\.area === 'town'\) S\.transit\.set\(v\.id, \{ id: v\.id, from: 'town', to: HOOD, at: now, eta: now, home: true \}\);/.test(E));
-  check('35n. newcomers to a scene already open arrive one after another', /if \(!first && door\) \{ arriveLater\(c, door, late\); late \+= 1200 \+ S\.rand\(\) \* 1800; continue; \}/.test(E));
+  check('35n. newcomers to a scene already open arrive one after another', /if \(!first && door\) \{ arriveLater\(c, door, sought \? 0 : late\); if \(!sought\) late \+= 1200 \+ S\.rand\(\) \* 1800; continue; \}/.test(E));
   check('35o. a part of town is remembered when the player leaves it: the same people for ten minutes, where they stood for two',
     C.MEMO.KEEP_MS === 600000 && C.MEMO.SPOT_MS === 120000 && /remember\(\); clear\(\); S\.layer = layer;/.test(E) && /function sceneHidden\(\) \{ S\.shown = false; stop\(\); remember\(\); clear\(\); \}/.test(E));
   check('35q. someone who fades out at a door and comes straight back (or arrives next door) is a new figure: the old one\'s leaving never takes the new one with it',
@@ -1139,7 +1139,7 @@ console.log('36. Find in town: Home opens on one citizen (2026-12-07)');
   check('36c. in another part of town: the view goes there', next({ shown: true, present: false, area: 'town', at: 'outskirts' }) === 'travel' && next({ shown: true, present: false, area: 'outskirts', at: 'town' }) === 'travel');
   check('36d. in this part of town but not in the cast: they join it (once: someone already on the way in is waited for)', next({ shown: true, present: false, area: 'town', at: 'town' }) === 'cast' && next({ shown: true, present: false, area: 'town', at: 'town', pending: true }) === 'wait');
   check('36e. it gives up after twelve seconds, looking four times a second', C.FIND.MS === 12000 && C.FIND.EVERY === 250 && /now - f\.at > FIND\.MS \|\| !c \|\| !living\(c\) \|\| awayOf\(c\)\) \{ S\.find = null; return; \}/.test(E));
-  const find = E.slice(E.indexOf('  function find(id) {'), E.indexOf('  function findStep() {')), step = E.slice(E.indexOf('  function findStep() {'), E.indexOf('// ── Town-wide events'));
+  const find = E.slice(E.indexOf('  function find(id, opts = {}) {'), E.indexOf('  function findStep() {')), step = E.slice(E.indexOf('  function findStep() {'), E.indexOf('// ── Town-wide events'));
   check('36f. someone dead or away from town is not looked for: it says which (and where they are)', /if \(!c \|\| !living\(c\)\) return \{ ok: false, why: 'gone' \}/.test(find) && /if \(away\) return \{ ok: false, why: 'away', label: String\(away\.label \|\| 'Away'\) \}/.test(find));
   check('36g. Follow ends and any open menu closes when a search begins', /stopFollow\(true\);/.test(find) && /if \(M\.v\) deselect\(true, true\);/.test(find));
   check('36h. the one being looked for is always in the cast', /S\.find \? \[S\.find\.id\] : \[\]/.test(E) && /if \(next === 'cast'\) \{ if \(now - f\.cast > FIND\.AGAIN\) \{ f\.cast = now; recast\(false\); \}/.test(step));
@@ -1153,6 +1153,84 @@ console.log('36. Find in town: Home opens on one citizen (2026-12-07)');
   check('36n. someone away: a line saying where they are, and nothing closes', /is away from town: \$\{r\.label\}/.test(fit) && fit.indexOf('return false;') < fit.indexOf("KWWindow.close('families')"));
   check('36o. the profile has Find in town (not for the dead or the away)', /KWFamilies\.findInTown\(\$\{Number\(c\.id\)\}\)">Find in town<\/button>/.test(CJ) && /c\.life_stage !== 'deceased' && !citizenAway\(c\)/.test(CJ));
   check('36p. Home has a People button that opens the Families window on its People tab', /key: 'people',\s+label: 'People',\s+glyph: '👥'/.test(PL) && /KWFamilies\.open\(\{ tab: 'people' \}\)/.test(PL));
+}
+
+console.log('37. Work done outdoors, and a Who\'s here that lists the whole staff (2026-12-08)');
+{
+  const E = read('js/villager-engine.js'), BJ = read('js/building-menu.js'), CSS = read('css/home-scene.css');
+  const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
+  e.window = e; vm.createContext(e); vm.runInContext(E, e);
+  const C = e.KWCast, O = C.OUTDOOR, W = C.WORK;
+  check('37a. the trades worked outdoors: the farmer (a field), the woodcutter (the pile), the fisher (the water), the forager (the meadow), the watch (their post); nobody else', Object.keys(O).sort().join() === 'archer,farmer,fisher,forager,soldier,woodcutter'
+    && O.farmer.where === 'patch' && O.woodcutter.where === 'pile' && O.fisher.where === 'water' && O.forager.where === 'roam' && O.soldier.where === 'post' && O.archer.where === 'post');
+  check('37b. each has its own bubble (the watch has none and faces out) and its own line for Follow', O.farmer.say === '🌾' && O.woodcutter.say === '🪓' && O.fisher.say === '🎣' && O.forager.say === '🍄' && O.soldier.say === null && O.soldier.face === 's'
+    && C._seenLine('work', {}, { work: O.fisher.line }) === 'Fishing' && C._seenLine('work', {}, {}) === 'Working outside');
+  const door = { x: 500, y: 400, half: 100 };
+  const patch = Array.from({ length: 6 }, (_, i) => C._workPlace('patch', door, i, 1));
+  const apart = pts => pts.every((a, i) => pts.every((b, j) => i === j || Math.hypot(a.x - b.x, a.y - b.y) >= 30));
+  check('37c. a field: six places in two rows beside the building (beyond its wall), in front of it, at least 30 px apart, and nobody straight behind another', patch.every(q => q.x >= door.x + door.half + 30 && q.y > door.y) && new Set(patch.map(q => q.y)).size === 2 && apart(patch) && new Set(patch.map(q => q.x)).size === 6);
+  check('37d. the field can lie on either side', C._workPlace('patch', door, 0, -1).x === door.x - 130 && C._workPlace('patch', door, 0, 1).x === door.x + 130);
+  const pile = Array.from({ length: 6 }, (_, i) => C._workPlace('pile', door, i)), post = Array.from({ length: 4 }, (_, i) => C._workPlace('post', door, i)), bank = Array.from({ length: 4 }, (_, i) => C._workPlace('bank', { x: 900, y: 300 }, i));
+  check('37e. the pile and the post: either side of the door in turn, in front of it, facing it; the bank: along the water\'s near edge', pile[0].x < door.x && pile[1].x > door.x && pile.every(q => q.y > door.y && q.fx === door.x) && apart(pile)
+    && post[0].x < door.x && post[1].x > door.x && post.every(q => q.y === door.y + 20) && apart(post) && bank.every(q => q.y === 302) && apart(bank));
+  const far = C._roamPoint({ x: 0, y: 0 }, [{ x: 20, y: 0 }, { x: 900, y: 0 }, { x: 150, y: 0 }, { x: 240, y: 0 }]);
+  check('37f. a forager\'s next place: the nearest of a few that is a fair step away, never across the whole meadow when something nearer will do', far.x === 150 && C._roamPoint({ x: 0, y: 0 }, [{ x: 20, y: 0 }, { x: 900, y: 0 }]).x === 900 && C._roamPoint({ x: 0, y: 0 }, [{ x: 20, y: 0 }]).x === 20 && W.ROAM[0] === 70 && W.ROAM[1] === 260);
+  check('37g. a spell lasts 12–26 s (a forager\'s stop 5–9 s, a watch 20–40 s), then a rest of 1.5–4 s; about one spell in seven is spent indoors', W.MS[0] === 12000 && W.MS[1] === 26000 && O.forager.ms[1] === 9000 && O.soldier.ms[0] === 20000 && W.REST[0] === 1500 && W.REST[1] === 4000 && W.IN === 0.15);
+  check('37h. only by day and in the dry: at night and in the rain they work indoors as before', /const worksOutside = v => !!OUTDOOR\[v\.c\.role\] && !!workKey\(v\) && S\.phase !== 'night' && !inTheWet\(\);/.test(E));
+  check('37i. at work, an outdoor trade goes to a place of its own (or, now and then, indoors)', /if \(worksOutside\(v\) && S\.rand\(\) >= WORK\.IN\) \{ const p = workSpot\(v, d\); walkTo\(v, p, null\); v\.state = 'towork'; v\.workX = p\.fx; return; \}/.test(E) && /if \(v\.state === 'towork'\) \{ startWork\(v, now\); return; \}/.test(E));
+  const ws = E.slice(E.indexOf('  function workStep(v, now) {'), E.indexOf('  // ── Villagers ──'));
+  check('37j. the spell ends when its time is up, a break begins, or night or rain comes; the bubble goes up in a beat; chips fly from the woodcutter', /if \(!job \|\| now >= v\.until \|\| !working\(v, now\) \|\| !worksOutside\(v\)\) \{ setSay\(v, null\);/.test(ws) && /setSay\(v, beat < WORK\.ON \? job\.say : null\)/.test(ws) && /if \(job\.dust && now >= v\.puffAt\)/.test(ws) && O.woodcutter.dust === true);
+  check('37k. indoors with what they gathered, they come out again when their time is up (others stay in while working)', /if \(working\(v, now\) && !\(worksOutside\(v\) && now >= v\.until\)\) return;/.test(E));
+  check('37l. on opening a part of town, outdoor workers are already at their places', /else if \(first && wd && working\(v, now\) && worksOutside\(v\) && S\.rand\(\) >= WORK\.IN\) \{ const q = workSpot\(v, wd\); v\.x = v\.tx = q\.x; v\.y = v\.ty = q\.y; v\.workX = q\.fx; startWork\(v, now, 3000 \+ S\.rand\(\) \* WORK\.MS\[1\]\); \}/.test(E));
+  check('37m. anything that takes them from their work takes the bubble too; a press stops them, and they go back when let go', /if \(v\.wsay && v\.state !== 'work'\) \{ if \(v\.say === v\.wsay\) setSay\(v, null\); v\.wsay = null; \}/.test(E) && /if \(v\.state === 'work' \|\| v\.state === 'towork'\) v\.state = 'idle';/.test(E));
+  check('37n. someone at work outdoors is not the one sent indoors when the cast changes; they walk (not slide) to their place', /&& !buildSpot\(v\) && v\.state !== 'work' && v\.state !== 'towork' &&/.test(E) && /'tosite', 'towork', 'totend'/.test(E));
+  check('37o. the field lies on the side of the building with more open ground; the fisher uses the pond when there is one', /S\.patch\[d\.key\] = room\(1\) >= room\(-1\) \? 1 : -1;/.test(E) && /const pond = job\.where === 'water' \? \(S\.propSpots \|\| \[\]\)\.find\(q => String\(q\.id \|\| ''\)\.indexOf\('pond'\) === 0\) : null;/.test(E));
+
+  // The cast favours those who can be seen at work.
+  const mk = (id, o = {}) => Object.assign({ id, name: 'V' + id, role: 'idle', stage: 'adult', family_id: id, parent_ids: [] }, o);
+  const town = Array.from({ length: 40 }, (_, i) => mk(i + 1));
+  const opts = o => Object.assign({ cap: 14, area: 'town', areaOf: () => 'town', momentIds: [], rand: C._seeded(5) }, o);
+  const front = [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 30, 29];
+  const picked = C._pickCast(town, opts({ front, spare: 4 }));
+  check('37p. the cast: those working where they can be seen come first, in the order given, leaving four places for whoever else is about', picked.length === 14 && front.slice(0, 10).every(id => picked.includes(id)) && !picked.includes(30) && !picked.includes(29) && picked.slice(0, 10).join() === front.slice(0, 10).join());
+  check('37q. whoever is already out still stays (the cast changes slowly); moments come before all', C._pickCast(town, opts({ keep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], front, spare: 4 })).slice().sort((a, b) => a - b).join() === '1,2,3,4,5,6,7,8,9,10,11,12,13,14'
+    && C._pickCast(town, opts({ momentIds: [20], front, spare: 4 }))[0] === 20);
+  const turns = C._byTurns([{ id: 1, at: 'farm' }, { id: 2, at: 'farm' }, { id: 3, at: 'farm' }, { id: 4, at: 'farm' }, { id: 5, at: 'farm', on: true }, { id: 6, at: 'lumber_camp' }, { id: 7, at: 'fishing_post' }], 3, C._seeded(3));
+  check('37r. one from each workplace in turn, at most three from any one, someone already in the scene before the rest of their crew', turns.length === 5 && new Set(turns.slice(0, 3).map(id => (id <= 5 ? 'farm' : id))).size === 3 && turns.filter(id => id <= 5).length === 3 && turns.filter(id => id <= 5)[0] === 5 && W.CREW === 3 && W.FRONT === 4);
+  check('37s. wired: the cast is told who is at work outdoors here; none at night, in the rain or in the Neighbourhood; the newcomer of a change is more often one of them', /front: outsideNow\(all\), spare: WORK\.FRONT,/.test(E) && /if \(inHood\(\) \|\| S\.phase === 'night' \|\| inTheWet\(\)\) return \[\];/.test(E) && /const from = vis\.length && S\.rand\(\) < 0\.7 \? vis : pool;/.test(E));
+
+  // Who's here: the whole staff.
+  const st = C._staffNow([
+    { id: 1, name: 'Ada', cast: 'in', atWork: true },
+    { id: 2, name: 'Bo', cast: 'field', atWork: true, outdoor: true },
+    { id: 3, name: 'Cy', cast: null, atWork: true },
+    { id: 4, name: 'Di', cast: null, atWork: true, outdoor: true },
+    { id: 5, name: 'Ed', cast: null, atWork: false, onBreak: true },
+    { id: 6, name: 'Flo', cast: null, atWork: false },
+    { id: 7, name: 'Gus', cast: null, atWork: true, errand: true },
+    { id: 8, name: 'Hal', cast: 'out', atWork: true },
+    { id: 9, name: 'Ivy', cast: null, atWork: true, away: '⚔️ On Quest' },
+    { id: 10, name: 'Jo', cast: null, free: true, atWork: true },
+    { id: 11, name: 'Kit', cast: 'coming', atWork: true },
+  ]);
+  const by = Object.fromEntries(st.map(p => [p.name, p]));
+  check('37t. here: inside, in the field, on the way in, and anyone on shift whom the scene is not showing', ['Ada', 'Bo', 'Cy', 'Di', 'Kit'].every(n => by[n].here) && ['Ed', 'Flo', 'Gus', 'Hal', 'Ivy', 'Jo'].every(n => !by[n].here)
+    && by.Ada.why === 'working' && by.Bo.why === 'working outside' && by.Cy.why === 'working' && by.Di.why === 'working outside' && by.Kit.why === 'on the way in');
+  check('37u. the rest say where they are: on a break (by the clock, or out on an extra one), off work, on an errand in town, about town (an elder), or away (and where)', by.Ed.why === 'on a break' && by.Hal.why === 'on a break' && by.Flo.why === 'off work' && by.Gus.why === 'on an errand in town'
+    && by.Jo.why === 'about town' && by.Ivy.why === '⚔️ On Quest' && by.Ivy.away === true);
+  check('37v. those here first, the away last, by name within', st.map(p => p.name).join() === 'Ada,Bo,Cy,Di,Kit,Ed,Flo,Gus,Hal,Jo,Ivy');
+  check('37w. on a break: inside the working day between two spells (pure)', C._onBreak({ start: 10, end: 22, breaks: [[12, 13]] }, 12.5) && !C._onBreak({ start: 10, end: 22, breaks: [[12, 13]] }, 11) && !C._onBreak({ start: 10, end: 22, breaks: [[12, 13]] }, 23));
+  const so = E.slice(E.indexOf('  function staffOf(key) {'), E.indexOf('  function comeOut(v, now) {'));
+  check('37x. the staff are the living grown citizens whose job is at this building; an elder has no working day; the list adds the shift to whoever the scene has inside, nobody twice', /if \(!living\(c\) \|\| isChild\(c\) \|\| ROLE_BUILDING\[c\.role\] !== key\) continue;/.test(so) && /free = isElder\(c\)/.test(so)
+    && /return inn\.concat\(staffOf\(key\)\.filter\(p => p\.here && !seen\.has\(p\.id\)\)/.test(so) && /staff: key => staffOf\(key\)\.filter\(p => !p\.here\)/.test(E));
+  const g = { console, document: null }; g.window = g; vm.createContext(g); vm.runInContext(BJ, g);
+  const html = g.KWBuildingMenu._whoHtml('Farm <1>', [{ id: 1, name: 'Ada <b>', why: 'working outside' }], [{ id: 5, name: 'Ed Cole', why: 'on a break' }, { id: 9, name: 'Ivy', why: '⚔️ On Quest', away: true }]);
+  check('37y. the list: "At the …", those here, then "Also work here" with where each is; the away dimmed; names escaped', /At the Farm &lt;1&gt;/.test(html) && /data-kwb-cid="1"[^>]*>Ada &lt;b&gt;<span>working outside/.test(html) && html.indexOf('Also work here') > html.indexOf('data-kwb-cid="1"')
+    && html.indexOf('data-kwb-cid="5"') > html.indexOf('Also work here') && /kwb-who-away" data-kwb-cid="9"/.test(html) && !/Also work here/.test(g.KWBuildingMenu._whoHtml('Farm', [], [])) && /Nobody here right now/.test(g.KWBuildingMenu._whoHtml('Farm', [], [])));
+  check('37z. a name finds them wherever they are (the view stays put if they are in it); someone away gets a line saying where, and the list stays', /const r = C\.find\(id, \{ centre: false \}\);/.test(BJ) && /is away from town: \$\{r\.label\}/.test(BJ)
+    && /if \(f\.centre \|\| at < 70 \|\| at > sc\.clientWidth - 70\) sc\.scrollLeft = Math\.max\(0, v\.x \* k - sc\.clientWidth \/ 2\);/.test(E) && /centre: opts\.centre !== false/.test(E));
+  check('37za. someone looked for who is at work here comes out of their workplace, at once', /const sought = S\.find && S\.find\.id === id && !isChild\(c\) && !isElder\(c\) && outAtWork\(c\) \? doorOf\(ROLE_BUILDING\[c\.role\]\) : null;/.test(E));
+  check('37zb. still cosmetic: nothing here asks the server; the second heading is styled', !/apiFetch|fetch\(/.test(E) && /\.kwb-who-h2 \{/.test(CSS) && /\.kwb-who-away \{ opacity: 0\.6; \}/.test(CSS));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

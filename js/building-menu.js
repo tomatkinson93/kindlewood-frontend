@@ -57,6 +57,16 @@
 
   const cast = () => global.KWCast;
   const insideOf = key => { const C = cast(); return C && C.inside ? C.inside(key) : []; };
+  // The rest of the building's staff: on a break, off work, on an errand, away.
+  const staffOf = key => { const C = cast(); return C && C.staff ? C.staff(key) : []; };
+  // The Who's here list: those here (inside, or working outside), then the
+  // rest of the people who work here and where each is. Pure.
+  function whoHtml(label, here, rest) {
+    const row = v => `<button type="button" class="kwb-who-b${v.away ? ' kwb-who-away' : ''}" data-kwb-cid="${v.id}" data-kwb-name="${esc(String(v.name || '').split(' ')[0])}">${esc(v.name)}<span>${esc(v.why || '')}</span></button>`;
+    return `<div class="kwb-who-h">At the ${esc(label || 'building')}</div>`
+      + ((here || []).length ? here.map(row).join('') : '<div class="kwb-who-none">Nobody here right now.</div>')
+      + ((rest || []).length ? `<div class="kwb-who-h kwb-who-h2">Also work here</div>` + rest.map(row).join('') : '');
+  }
   const isPhone = () => !!(doc.body && doc.body.classList.contains('kw-shell'));
 
   // A click on a building's slot. `slot`: the .sv-slot; `o`: { key, label,
@@ -142,22 +152,29 @@
   function showWho() {
     if (!M.el) return;
     if (M.who) { M.who.remove(); M.who = null; return; }
-    const list = insideOf(M.key);
+    const list = insideOf(M.key), rest = staffOf(M.key);
     const box = doc.createElement('div');
     box.className = 'kwb-who';
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', "Who's here");
     box.style.left = M.el.style.left; box.style.top = (parseFloat(M.el.style.top) + (isPhone() ? 150 : 142)) + 'px';
-    box.innerHTML = `<div class="kwb-who-h">Inside the ${esc(M.opts.label || 'building')}</div>`
-      + (list.length ? list.map(v => `<button type="button" class="kwb-who-b" data-kwb-cid="${v.id}">${esc(v.name)}<span>${esc(v.why || '')}</span></button>`).join('')
-        : '<div class="kwb-who-none">Nobody inside right now.</div>');
+    box.innerHTML = whoHtml(M.opts.label, list, rest);
     box.addEventListener('click', ev => {
       ev.stopPropagation();
       const b = ev.target.closest('[data-kwb-cid]');
       if (!b) return;
       const id = Number(b.getAttribute('data-kwb-cid'));
+      const C = cast();
+      // Wherever they are: out of the door, in the field, on a break in
+      // another part of town. Someone away from town cannot be fetched: it says where they are.
+      if (C && C.find) {
+        const r = C.find(id, { centre: false });
+        if (!r.ok) { if (typeof global.showToastNotification === 'function') global.showToastNotification(r.why === 'away' ? `${b.getAttribute('data-kwb-name') || 'They'} is away from town: ${r.label}` : 'They cannot be found in town.', 'default'); return; }
+        close(false, true);
+        return;
+      }
       close(false, true);
-      const C = cast(); if (C && C.callOut) C.callOut(id);
+      if (C && C.callOut) C.callOut(id);
     });
     M.el.parentNode.appendChild(box);
     M.who = box;
@@ -226,7 +243,7 @@
   }
 
   global.KWBuildingMenu = {
-    click, open, close, items, ring, minimise, restore, toggleAll, allMin, apply, _whoPlace: whoPlace,
+    click, open, close, items, ring, minimise, restore, toggleAll, allMin, apply, _whoPlace: whoPlace, _whoHtml: whoHtml,
     isMin: k => minimised.has(k), get openKey() { return M.key; }, DOUBLE_MS, SOUND,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
