@@ -618,7 +618,7 @@
   // time of day. Seeded by the person and the stretch, so a reload shows the
   // same town. HOME_MS: someone seen going in at the Neighbourhood's door is
   // at home at least this long.
-  const PLACE = { MS: 20 * 60000, OUT: { dawn: 0.5, day: 0.6, dusk: 0.7, night: 0.12 }, HOME_MS: 6 * 60000 };
+  const PLACE = { MS: 20 * 60000, OUT: { dawn: 0.5, day: 0.6, dusk: 0.7, night: 0.04 }, HOME_MS: 6 * 60000 };
   // → 'town' or the Neighbourhood. Pure.
   function freePlace(id, ms, phase) {
     const n = Number(id) || 0, slot = Math.floor(((Number(ms) || 0) + (Math.imul(n, 2654435761) >>> 0) % PLACE.MS) / PLACE.MS);
@@ -1630,8 +1630,7 @@
     return 'cast';
   }
   // `centre: false` (from a building's Who's here): the view stays where it
-  // is if they are in it. `call`: someone indoors here comes straight to the
-  // door (the player is at the building and has picked them from its list).
+  // is if they are in it.
   function find(id, opts = {}) {
     const c = cits().find(x => Number(x.id) === Number(id));
     if (!c || !living(c)) return { ok: false, why: 'gone' };
@@ -1640,7 +1639,7 @@
     stopFollow(true);
     if (M.v) deselect(true, true);
     clearTag();
-    S.find = { id: Number(id), at: performanceNow(), moved: 0, cast: 0, centre: opts.centre !== false, call: !!opts.call };
+    S.find = { id: Number(id), at: performanceNow(), moved: 0, cast: 0, centre: opts.centre !== false };
     setTimeout(findStep, 0);   // (after the caller has opened Home)
     const w = whereOf(c);
     return { ok: true, area: w.area, how: w.how };
@@ -1677,8 +1676,7 @@
       const door = d || doorOf(v.inside) || S.exits.find(e => e.key === v.inside);
       if (!door) { callToDoor(f.id, v && v.inside, f.centre); return; }   // (nothing to hang a tag on)
       lookAt(door.x, f.centre);
-      // From the building's own list, with the player at it: straight to the door.
-      if (f.call && !f.moved) callToDoor(f.id, door.key, false); else showTag(c, door, w);
+      showTag(c, door, w);   // (the same from a building's Who's here: the tag first, the player calls them)
       return;
     }
     // Out of doors: the view on them, their menu open.
@@ -2018,8 +2016,9 @@
     const onWay = new Map(coming.map(t => [t.id, t]));
     const spot = memo && now - memo.at <= MEMO.SPOT_MS ? new Map(memo.vs.map(m => [m.id, m])) : new Map();
     let late = 0;   // newcomers arrive one after another
+    const asked = new Set(momentIds().map(Number));   // someone with a moment open is not kept waiting for room
     for (const id of want) {
-      if (present(id) || S.pending.has(id) || onStage() >= cap) continue;
+      if (present(id) || S.pending.has(id) || (onStage() >= cap && !asked.has(id))) continue;
       const c = byId.get(id);
       if (!c) continue;
       // Seen walking here a moment ago: they come in by the way they left
@@ -2058,8 +2057,8 @@
     syncSleep();
     markMoments();
   }
-  // Someone with a moment open stays in the part of town they were in when
-  // it opened, until it is dealt with: they are met in one place, not in
+  // Someone with a moment open comes to Town and waits there until it is
+  // dealt with, wherever they were: they are met in one place, not in
   // every part of town the player walks into.
   function pinMoments() {
     const ids = new Set(momentIds().map(Number));
@@ -2067,7 +2066,7 @@
     for (const id of ids) {
       if (S.pin.has(id)) continue;
       const c = cits().find(x => Number(x.id) === id);
-      if (c && living(c) && !awayOf(c)) S.pin.set(id, placeOf(c));
+      if (c && living(c) && !awayOf(c)) S.pin.set(id, 'town');   // they come to Town and wait there, wherever they were
     }
   }
   function signature(all) {
@@ -2633,8 +2632,9 @@
   // A starred citizen who was chosen for the cast but found no room at the
   // time (the street was full, the others still on their way off): the cast
   // is looked at again, so they are not left out until the town next changes.
+  // (The same for someone with a moment open.)
   function starMissing() {
-    const st = new Set(cits().filter(c => c.starred).map(c => Number(c.id)));
+    const st = new Set(cits().filter(c => c.starred).map(c => Number(c.id)).concat(momentIds().map(Number)));
     return !!st.size && (S.want || []).some(id => st.has(id) && !present(id) && !S.pending.has(id));
   }
   const running = () => S.shown && !S.paused && S.layer && !doc.hidden && !(V() && V().reducedMotion());
@@ -2654,6 +2654,15 @@
   // place, out }] (out: out of doors in the scene on screen). In the
   // Neighbourhood each house answers for its own beds; in Town the
   // Neighbourhood's door answers for everyone at home.
+  // The houses with someone still up, at night: one of the household is out
+  // of doors in the Neighbourhood. Every other house is dark. Pure. Null by
+  // day and at dusk (the windows follow the time of day then).
+  function housesUp(people, phase) {
+    if (phase !== 'night') return null;
+    const up = new Set();
+    for (const p of people) if (p.house != null && p.place === HOOD && p.out) up.add('house-' + p.house);
+    return up;
+  }
   function sleepersBy(people, phase, area) {
     const n = new Map();
     if (phase !== 'night') return n;
@@ -2666,9 +2675,18 @@
   }
   function syncSleep() {
     if (!S.zzz) S.zzz = new Map();
-    const want = S.shown && S.layer && !S.paused
-      ? sleepersBy(cits().filter(c => living(c) && !awayOf(c)).map(c => { const v = S.vs.get(Number(c.id)); return { house: c.house_id, place: placeOf(c), out: !!v && v.state !== 'gone' && v.state !== 'indoors' }; }), S.phase, S.area)
-      : new Map();
+    const on = S.shown && S.layer && !S.paused;
+    const people = on ? cits().filter(c => living(c) && !awayOf(c)).map(c => { const v = S.vs.get(Number(c.id)); return { house: c.house_id, place: placeOf(c), out: !!v && v.state !== 'gone' && v.state !== 'indoors' }; }) : [];
+    const want = on ? sleepersBy(people, S.phase, S.area) : new Map();
+    // Windows: a house is dark once nobody of it is still up.
+    const up = on && inHood() ? housesUp(people, S.phase) : null;
+    let turned = false;
+    for (const d of S.doors || []) {
+      if (!d.btn || String(d.key).indexOf('house-') !== 0) continue;
+      const dark = !!up && !up.has(d.key);
+      if (d.btn.classList.contains('kwh-asleep') !== dark) { d.btn.classList.toggle('kwh-asleep', dark); turned = true; }
+    }
+    if (turned) syncGlow();
     for (const [key, el] of [...S.zzz]) if (!want.has(key) || !doorOf(key) || el.parentNode !== S.layer) { el.remove(); S.zzz.delete(key); }
     for (const key of want.keys()) {
       const d = doorOf(key);
@@ -2794,7 +2812,7 @@
     // What is on their mind, and Follow (Part F.3, F.4).
     _thoughtOf: thoughtOf, _dayLog: dayLog, _seenLine: seenLine, follow, stopFollow: () => stopFollow(), get following() { return F.id; }, get followLines() { return F.lines.slice(); },
     // Find someone from a list (the People tab in the Families window).
-    find, FIND, _findNext: findNext, _sleepersBy: sleepersBy, get zzz() { return S.zzz ? [...S.zzz.keys()] : []; }, get finding() { return S.find ? S.find.id : null; },
+    find, FIND, _findNext: findNext, _sleepersBy: sleepersBy, _housesUp: housesUp, get zzz() { return S.zzz ? [...S.zzz.keys()] : []; }, get finding() { return S.find ? S.find.id : null; },
     // Where someone is right now: { how, area, key, text } (the People list, a profile).
     whereabouts: id => { const c = cits().find(x => Number(x.id) === Number(id)); if (!c || !living(c)) return null; const w = whereOf(c); return { ...w, text: whereLine(c) }; },
     _whereabouts: whereabouts, _whereText: whereText, _inWorkDay: inWorkDay, BREAK, BACK,

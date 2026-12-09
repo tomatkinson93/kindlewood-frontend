@@ -1230,7 +1230,7 @@ console.log('37. Work done outdoors, and a Who\'s here that lists the whole staf
   const html = g.KWBuildingMenu._whoHtml('Farm <1>', [{ id: 1, name: 'Ada <b>', why: 'working outside' }], [{ id: 5, name: 'Ed Cole', why: 'on a break' }, { id: 9, name: 'Ivy', why: '⚔️ On Quest', away: true }]);
   check('37y. the list: "At the …", those here, then "Also work here" with where each is; the away dimmed; names escaped', /At the Farm &lt;1&gt;/.test(html) && /data-kwb-cid="1"[^>]*>Ada &lt;b&gt;<span>working outside/.test(html) && html.indexOf('Also work here') > html.indexOf('data-kwb-cid="1"')
     && html.indexOf('data-kwb-cid="5"') > html.indexOf('Also work here') && /kwb-who-away" data-kwb-cid="9"/.test(html) && !/Also work here/.test(g.KWBuildingMenu._whoHtml('Farm', [], [])) && /Nobody here right now/.test(g.KWBuildingMenu._whoHtml('Farm', [], [])));
-  check('37z. a name finds them wherever they are (the view stays put if they are in it); someone away gets a line saying where, and the list stays', /const r = C\.find\(id, \{ centre: false, call: true \}\);/.test(BJ) && /is away from town: \$\{r\.label\}/.test(BJ)
+  check('37z. a name finds them wherever they are (the view stays put if they are in it); someone away gets a line saying where, and the list stays', /const r = C\.find\(id, \{ centre: false \}\);/.test(BJ) && /is away from town: \$\{r\.label\}/.test(BJ)
     && /if \(always \|\| at < 90 \|\| at > sc\.clientWidth - 90\) sc\.scrollLeft = Math\.max\(0, x \* k - sc\.clientWidth \/ 2\);/.test(E) && /centre: opts\.centre !== false/.test(E));
   check('37za. someone looked for who has to join the cast comes out of a building (their workplace in their working day, else any but the way home), never in by the signpost',
     /const sought = S\.find && S\.find\.id === id \? \(atJob\(c\) && doorOf\(ROLE_BUILDING\[c\.role\]\)\) \|\| \(inHood\(\) && own\) \|\| S\.doors\.filter\(q => q\.key !== 'neighbourhood'\)/.test(E)
@@ -1317,7 +1317,7 @@ console.log('39. Locate shows where they are; nobody is fetched (HOME_SCENE.md b
     && E.indexOf('if (v.back && S.event !== \'raid\')') < E.indexOf('const owls = S.owls.size'));
   check('39o. back in: the rest of the stay they had (never under 8 s), and off stage again if that is where they were', C.BACK.MIN === 8000 && C.BACK.STAY === 60000
     && /if \(v\.back\.key === key\) \{ v\.until = Math\.max\(now \+ BACK\.MIN, v\.back\.until \|\| 0\); if \(v\.back\.off\) \{ v\.off = true; v\.offAt = v\.back\.offAt \|\| now; \} \}\s+v\.back = null;/.test(E));
-  check('39p. Who\'s here: a name calls them straight to the door (the player is at the building), only when the view did not have to move', /if \(f\.call && !f\.moved\) callToDoor\(f\.id, door\.key, false\); else showTag\(c, door, w\);/.test(E) && /call: !!opts\.call/.test(E) && /C\.find\(id, \{ centre: false, call: true \}\)/.test(BJ));
+  check('39p. Who\'s here: a name shows the name tag over the door, as Locate does; the player calls them from it (step 35)', /showTag\(c, door, w\);   \/\/ \(the same from a building's Who's here/.test(E) && !/opts\.call/.test(E) && /C\.find\(id, \{ centre: false \}\)/.test(BJ));
   check('39q. Locate waits for the cast of the part of town it has gone to', /S\.ready = true;/.test(E) && /shown: !!\(S\.shown && S\.ready && S\.layer && !S\.paused && V\(\) && V\(\)\.meta\)/.test(E));
   // Starred citizens.
   const P = C._pickCast, mk = (id, o) => Object.assign({ id, stage: 'adult', family_id: id }, o || {});
@@ -1366,8 +1366,8 @@ console.log('40. One place at a time (HOME_SCENE.md build step 33, 2026-12-09)')
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast, fp = C._freePlace, P = C.PLACE, MIN = 60000;
   const share = ph => { let n = 0; for (let id = 1; id <= 400; id++) for (let k = 0; k < 10; k++) if (fp(id, k * P.MS, ph) === 'town') n++; return n / 4000; };
-  check('40a. the rest of the time (off work, no job, children, elders) is spent out in Town or at home: about 6 in 10 out by day, 7 in the evening, 5 at dawn, 1 in 8 at night', P.OUT.day === 0.6 && P.OUT.dusk === 0.7 && P.OUT.dawn === 0.5 && P.OUT.night === 0.12
-    && Math.abs(share('day') - 0.6) < 0.04 && Math.abs(share('dusk') - 0.7) < 0.04 && Math.abs(share('night') - 0.12) < 0.03, [share('day'), share('dusk'), share('night')].map(x => x.toFixed(2)).join(' '));
+  check('40a. the rest of the time (off work, no job, children, elders) is spent out in Town or at home: about 6 in 10 out by day, 7 in the evening, 5 at dawn, 1 in 25 at night', P.OUT.day === 0.6 && P.OUT.dusk === 0.7 && P.OUT.dawn === 0.5 && P.OUT.night === 0.04
+    && Math.abs(share('day') - 0.6) < 0.04 && Math.abs(share('dusk') - 0.7) < 0.04 && Math.abs(share('night') - 0.04) < 0.02, [share('day'), share('dusk'), share('night')].map(x => x.toFixed(2)).join(' '));
   check('40b. for twenty minutes at a time, the same on a reload', P.MS === 20 * MIN && fp(7, 5 * MIN, 'day') === fp(7, 5 * MIN, 'day') && Array.from({ length: 40 }, (_, i) => fp(3, i * MIN / 2, 'day')).filter((x, i, a) => i && x !== a[i - 1]).length <= 1);
   const flips = id => { for (let m = 0; m < 60; m++) if (fp(id, m * MIN, 'day') !== fp(id, (m + 1) * MIN, 'day')) return m; return -1; };
   check('40c. each person\'s twenty minutes start at their own minute, so people come and go one at a time, not all together', new Set(Array.from({ length: 60 }, (_, i) => Math.floor((Math.imul(i + 1, 2654435761) >>> 0) % P.MS / MIN))).size >= 15 && new Set([1, 2, 3, 4, 5, 6, 7, 8].map(flips)).size >= 5 && /\(Math\.imul\(n, 2654435761\) >>> 0\) % PLACE\.MS/.test(E));
@@ -1379,7 +1379,7 @@ console.log('40. One place at a time (HOME_SCENE.md build step 33, 2026-12-09)')
     && /S\.seen\.set\(v\.id, \{ area: HOOD, until: now \+ PLACE\.HOME_MS \}\);[\s\S]{0,700}drop\(v\);\s+return;/.test(E) && /if \(seen\) \{ if \(performanceNow\(\) < seen\.until\) return seen\.area; S\.seen\.delete\(id\); \}/.test(E));
   check('40h. nobody starts a visit to Town inside that door; someone new to Town who was at home comes out of it; else someone at work there comes out of their workplace', /const rooms = S\.area === 'town' \? S\.doors\.filter\(q => q\.key !== 'neighbourhood'\) : S\.doors;/.test(E)
     && /const fromHome = S\.area === 'town' && before\.get\(id\) === HOOD \? doorOf\('neighbourhood'\) : null;/.test(E) && /fromHome \|\| \(atJob\(c\) && doorOf\(ROLE_BUILDING\[c\.role\]\)\) \|\| \(rooms\.length/.test(E));
-  check('40i. someone with a moment open stays in the part of town they were in when it opened, so they are met in one place', /function pinMoments\(\) \{/.test(E) && /if \(c && living\(c\) && !awayOf\(c\)\) S\.pin\.set\(id, placeOf\(c\)\);/.test(E) && /for \(const id of \[\.\.\.S\.pin\.keys\(\)\]\) if \(!ids\.has\(id\)\) S\.pin\.delete\(id\);/.test(E)
+  check('40i. someone with a moment open comes to Town and waits there, so they are met in one place (step 35: always Town)', /function pinMoments\(\) \{/.test(E) && /if \(c && living\(c\) && !awayOf\(c\)\) S\.pin\.set\(id, 'town'\);/.test(E) && /for \(const id of \[\.\.\.S\.pin\.keys\(\)\]\) if \(!ids\.has\(id\)\) S\.pin\.delete\(id\);/.test(E)
     && /const pin = S\.pin && S\.pin\.get\(id\);\s+if \(pin\) return pin;/.test(E) && (E.match(/pinMoments\(\);/g) || []).length === 2);
   check('40j. Who\'s here at the Neighbourhood\'s door in Town lists everyone who is at home', /if \(key === 'neighbourhood' && S\.area === 'town'\) return cits\(\)\.filter\(c => living\(c\) && !awayOf\(c\) && placeOf\(c\) === HOOD\)/.test(E));
   check('40k. Locate on someone at home goes into the Neighbourhood, to the quarter their house is in, with the view on the house and its window shut; a house in another quarter than the one on screen is elsewhere too',
@@ -1414,6 +1414,12 @@ console.log('41. A smoother change of scene, and asleep at home (HOME_SCENE.md b
   check('41f. only at night', ['dawn', 'day', 'dusk'].every(ph => sl(town, ph, 'neighbourhood').size === 0));
   check('41g. the Zzz is kept in step: when the cast is made, every five seconds, when the time of day turns; it goes with the scene', /S\.ready = true;[^\n]*\n    syncSleep\(\);/.test(E) && /recast\(false\);\n      syncSleep\(\);/.test(E) && /syncGlow\(\);\n    syncSleep\(\);/.test(E) && /clearTag\(\);\n    clearSleep\(\);/.test(E)
     && /if \(!want\.has\(key\) \|\| !doorOf\(key\) \|\| el\.parentNode !== S\.layer\) \{ el\.remove\(\); S\.zzz\.delete\(key\); \}/.test(E));
+  const hu = e.KWCast._housesUp;
+  check('41i. at night a house is dark unless one of the household is still up and about outside it; by day and at dusk the windows follow the time of day', hu(town, 'night').has('house-2') && hu(town, 'night').size === 1 && hu(town, 'dusk') === null && hu(town, 'day') === null
+    && /const dark = !!up && !up\.has\(d\.key\);/.test(E) && /const up = on && inHood\(\) \? housesUp\(people, S\.phase\) : null;/.test(E) && /if \(turned\) syncGlow\(\);/.test(E)
+    && /#settlement-view \.kwh-asleep \.kwh-lit \{ opacity: 0; \}/.test(CSS) && /lit\.closest\('\.kwh-asleep'\)/.test(read('js/home-scene.js')));
+  check('41j. someone with a moment open is not kept waiting for room in the cast, and is tried again if they were missed (step 35)', /const asked = new Set\(momentIds\(\)\.map\(Number\)\);/.test(E) && /\(onStage\(\) >= cap && !asked\.has\(id\)\)\) continue;/.test(E)
+    && /const st = new Set\(cits\(\)\.filter\(c => c\.starred\)\.map\(c => Number\(c\.id\)\)\.concat\(momentIds\(\)\.map\(Number\)\)\);/.test(E));
   check('41h. it sits over the roof, never takes a click, each house in its own time, and is still under reduced motion', /el\.style\.top = Math\.round\(top \+ \(d\.y - top\) \* 0\.22\) \+ 'px';/.test(E) && /el\.style\.setProperty\('--kwv-zzz-d', -h \+ 'ms'\);/.test(E) && /el\.setAttribute\('aria-hidden', 'true'\);/.test(E)
     && /#settlement-view \.kwv-zzz \{ position: absolute; width: 0; height: 0; z-index: 1050; pointer-events: none; \}/.test(CSS) && /#settlement-view \.kwv-zzz i \{ position: static; animation: none; opacity: 0\.9; \}/.test(CSS));
 }

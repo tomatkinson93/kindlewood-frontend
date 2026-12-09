@@ -166,11 +166,11 @@
       if (!b) return;
       const id = Number(b.getAttribute('data-kwb-cid'));
       const C = cast();
-      // Wherever they are: in here (to the door), in the field (the view on
+      // Wherever they are: in here (a name tag over the door), in the field (the view on
       // them), elsewhere (the view goes there). Someone away from town
       // cannot be found: it says where they are.
       if (C && C.find) {
-        const r = C.find(id, { centre: false, call: true });
+        const r = C.find(id, { centre: false });
         if (!r.ok) { if (typeof global.showToastNotification === 'function') global.showToastNotification(r.why === 'away' ? `${b.getAttribute('data-kwb-name') || 'They'} is away from town: ${r.label}` : 'They cannot be found in town.', 'default'); return; }
         close(false, true);
         return;

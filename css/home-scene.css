@@ -207,6 +207,8 @@
 #settlement-view .kwh-lit { opacity: 0; transition: opacity 3s ease; }
 #settlement-view[data-phase="dusk"] .kwh-lit, #settlement-view[data-phase="night"] .kwh-lit { opacity: 1; }
 #settlement-view .kwh-dark .kwh-lit { opacity: 0 !important; }
+/* Everyone of the house is in bed (js/villager-engine.js syncSleep): the windows go out. */
+#settlement-view .kwh-asleep .kwh-lit { opacity: 0; }
 /* Shadows are drawn by code: a soft dark-green ellipse, 92 % of the width. */
 #settlement-view .kwh-art::before {
   content: ''; position: absolute; left: 4%; right: 4%; bottom: -6px; height: 22px; z-index: -1;
