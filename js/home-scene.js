@@ -66,7 +66,7 @@
     if (!t) return;
     if (global.KWPlaces && global.KWPlaces.go) global.KWPlaces.go('home'); else await call('openSettlementView');
     // Where they stood: the same part of town, the same place along it.
-    const put = () => { call('_svSwitchArea', t.area, true); const sc = doc.getElementById('sv-scene'); if (sc) sc.scrollLeft = t.x; };
+    const put = () => { call('_svSwitchArea', t.area, true, undefined, { instant: true }); const sc = doc.getElementById('sv-scene'); if (sc) sc.scrollLeft = t.x; };
     put(); setTimeout(put, 60); setTimeout(put, 400);   // (the scene sizes itself as it opens)
   }
   const forgetReturn = () => { ticket = null; };

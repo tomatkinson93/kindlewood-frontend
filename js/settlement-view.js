@@ -584,7 +584,7 @@ async function openSettlementBuild(buildingId) {
     || (home && !assign[home.id] ? home : null)
     || SV_SLOTS.find(function(s) { return s.area === (home ? home.area : 'town') && !s.type && !assign[s.id]; });
   if (!slot) return;
-  if (slot.area !== _svActiveArea) _svSwitchArea(slot.area);
+  if (slot.area !== _svActiveArea) _svSwitchArea(slot.area, false, undefined, { instant: true });   // (its panel opens at once)
   var b = _svBuildings.find(function(x) { return x.id === buildingId; });
   _openBuildPanel(slot, b && b.currentLevel > 0 ? b : null);
 }
@@ -613,9 +613,69 @@ function closeSettlementView() {
 window.closeSettlementView = closeSettlementView;
 
 // ── Area switching ────────────────────────────────────────────────────────────
-function _svSwitchArea(area, force, where) {
-  if (area === _svActiveArea && !force) return;
+// Another part of town: dark bars cross the scene from one side, out of step
+// with each other, until it is covered. The scene changes behind them, and
+// they go on off the other side (about 1.4 s in all). `opts.instant`: no
+// bars (a panel opens at once; Home is only opening where it was).
+// `opts.then()`: once the scene has changed.
+// IN/OUT: one bar's crossing; STAGGER: the last bar starts this long after
+// the first; HOLD: covered, while the new part is drawn.
+var SV_WIPE = { BARS: 9, IN: 380, OUT: 380, STAGGER: 240, HOLD: 120, ORDER: [0, 5, 2, 7, 3, 8, 1, 6, 4] };
+var SV_AREA_AT = { neighbourhood: -1, town: 0, outskirts: 1 };   // left to right: which way the bars cross
+var _svWipe = null;
+function _svSwitchArea(area, force, where, opts) {
+  var then = opts && opts.then;
+  // Covering already: it opens on the newest place asked for.
+  if (_svWipe && _svWipe.phase === 'in') { _svWipe.area = area; _svWipe.where = where; if (then) _svWipe.then.push(then); return; }
+  if (area === _svActiveArea && !force) { if (then) then(); return; }
   var changed = area !== _svActiveArea;
+  var root = document.getElementById('settlement-view');
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!changed || !_svOpen || !root || still || document.hidden || window._svNoWipe || (opts && opts.instant) || !root.animate) {
+    if (changed) _svWipeEnd();
+    if (changed || force) _svDoSwitch(area, where);
+    if (then) then();
+    return;
+  }
+  _svWipeEnd();
+  var rtl = (SV_AREA_AT[area] || 0) > (SV_AREA_AT[_svActiveArea] || 0);   // going right: the bars come from the right
+  var box = document.createElement('div');
+  box.className = 'sv-wipe';
+  box.setAttribute('aria-hidden', 'true');
+  var bars = [];
+  for (var i = 0; i < SV_WIPE.BARS; i++) {
+    var b = document.createElement('i');
+    b.style.top = (i * 100 / SV_WIPE.BARS) + '%';
+    b.style.height = 'calc(' + (100 / SV_WIPE.BARS) + '% + 1px)';
+    box.appendChild(b); bars.push(b);
+  }
+  root.appendChild(box);
+  var w = _svWipe = { box: box, area: area, where: where, then: then ? [then] : [], phase: 'in', t: 0 };
+  var from = 'translateX(' + (rtl ? 102 : -102) + '%)', to = 'translateX(' + (rtl ? -102 : 102) + '%)';
+  var delay = function(i) { return SV_WIPE.ORDER[i % SV_WIPE.ORDER.length] * SV_WIPE.STAGGER / (SV_WIPE.ORDER.length - 1); };
+  bars.forEach(function(b, i) { b.animate([{ transform: from }, { transform: 'translateX(0)' }], { duration: SV_WIPE.IN, delay: delay(i), easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' }); });
+  w.t = setTimeout(function() {
+    if (_svWipe !== w) return;
+    w.phase = 'out';
+    _svDoSwitch(w.area, w.where);
+    w.then.forEach(function(f) { try { f(); } catch (e) { /* the scene has changed all the same */ } });
+    w.t = setTimeout(function() {
+      if (_svWipe !== w) return;
+      bars.forEach(function(b, i) { b.animate([{ transform: 'translateX(0)' }, { transform: to }], { duration: SV_WIPE.OUT, delay: delay(i), easing: 'cubic-bezier(.7,0,.5,1)', fill: 'both' }); });
+      w.t = setTimeout(function() { if (_svWipe === w) _svWipeEnd(); }, SV_WIPE.OUT + SV_WIPE.STAGGER + 30);
+    }, SV_WIPE.HOLD);
+  }, SV_WIPE.IN + SV_WIPE.STAGGER + 20);
+}
+function _svWipeEnd() {
+  var w = _svWipe;
+  if (!w) return;
+  _svWipe = null;
+  clearTimeout(w.t);
+  if (w.box.parentNode) w.box.parentNode.removeChild(w.box);
+  // (Cut short while still covering: the place it was going to opens at once.)
+  if (w.phase === 'in') { _svDoSwitch(w.area, w.where); w.then.forEach(function(f) { try { f(); } catch (e) { /* as above */ } }); }
+}
+function _svDoSwitch(area, where) {
   _svActiveArea = area;
   _closeBuildPanel();
   if (window.KWBuildingMenu) KWBuildingMenu.close(false, true);
@@ -638,21 +698,9 @@ function _svSwitchArea(area, force, where) {
   // Villagers walk in whichever area is showing (js/villagers.js).
   if (_svOpen && window.KWVillagers) KWVillagers.sceneShown(_svAreaLayer(area));
   if (window.KWPlaces && KWPlaces.refreshTools) KWPlaces.refreshTools();
-  if (changed) _svAreaFade();
 }
 window._svSwitchArea = _svSwitchArea;
-// Another part of town: the scene comes up out of a quick fade (a quarter
-// of a second), so the buildings and people are not seen popping in.
-// (css/home-scene.css .sv-area-fade; nothing under reduced motion.)
-function _svAreaFade() {
-  var sc = document.getElementById('sv-scene');
-  if (!sc) return;
-  sc.classList.remove('sv-area-fade');
-  void sc.offsetWidth;
-  sc.classList.add('sv-area-fade');
-  clearTimeout(_svAreaFade.t);
-  _svAreaFade.t = setTimeout(function() { sc.classList.remove('sv-area-fade'); }, 400);
-}
+window.SV_WIPE = SV_WIPE;
 // Leaving Home for a full screen (the Market from a building's panel): Home
 // opens again where the player stood when that screen is closed.
 window._svLeaveFor = function(screen) { if (window.KWHome && KWHome.leaveFor) KWHome.leaveFor(screen); else closeSettlementView(); };

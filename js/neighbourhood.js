@@ -317,7 +317,8 @@
   async function reload(people) { await load(true); await changed({ people }); }
 
   // ── Opening the scene ───────────────────────────────────────────────────
-  // opts: { house } pans to that house and opens its window; { build } turns
+  // opts: { house } pans to that house and opens its window ({ quiet }: the
+  // window stays shut: Locate only shows where someone is); { build } turns
   // Build mode on.
   async function open(opts = {}) {
     if (typeof global._svIsOpen === 'function' && !global._svIsOpen()) await call('openSettlementView');
@@ -330,9 +331,11 @@
     // Centred on the house asked for, else the newest (the highest id).
     const n = hood(), lay = layout(plotsInUse(n), S.data.cols);
     const focus = target || n.houses.slice().sort((a, b) => b.id - a.id)[0];
-    call('_svSwitchArea', AREA, true, focus ? lay.at(focus.plot).x : lay.w / 2);
-    if (opts.build && !building()) call('_svToggleBuildMode', true);
-    if (target) openHouse(target.id);
+    // (Once the scene has changed: coming from another part of town it is covered for a moment first.)
+    call('_svSwitchArea', AREA, true, focus ? lay.at(focus.plot).x : lay.w / 2, { then: () => {
+      if (opts.build && !building()) call('_svToggleBuildMode', true);
+      if (target && !opts.quiet) openHouse(target.id);
+    } });
     load(true).then(() => { if (showing()) render(); });   // fresh, if what we drew was a little old
   }
 
