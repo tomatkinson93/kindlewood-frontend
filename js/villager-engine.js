@@ -205,6 +205,10 @@
   const CHAT_RANGE = 200, CHAT_GAP = 40, CHAT_COOLDOWN = 120000, CHAT_MS = [4000, 7000];
   const INDOORS_MS = [20000, 60000];
   const NIGHT_OUT = 3;   // at night most are indoors; two or three stay out
+  // Night is quiet, not silent: those still out now and then walk over to
+  // one another (SEEK, of their strolls) and stop to talk, far less often
+  // than by day (CHAT, of the day's chance).
+  const NIGHT = { SEEK: 0.4, CHAT: 0.3, NEAR: 46 };
   const SAY = ['…', '…', '…', '🐟', '❤', '🌰', '♪'];
 
   // One step toward (tx, ty), going round what stands in the way. `walls`:
@@ -263,7 +267,11 @@
     const outdoors = () => (near.length && rand() < STROLL.SPOT ? spot() : { kind: 'ground', ...ctx.ground() });
     const r = rand();
     if (ctx.phase === 'night') {
-      if (ctx.owl) return outdoors();   // the two or three still out stay out
+      if (ctx.owl) {   // the two or three still out stay out, and sometimes seek company
+        const mates = ctx.company || [];
+        if (mates.length && r < NIGHT.SEEK) { const m = mates[Math.floor(rand() * mates.length)]; return { kind: 'ground', x: m.x + (rand() < 0.5 ? -NIGHT.NEAR : NIGHT.NEAR), y: m.y }; }
+        return outdoors();
+      }
       return ctx.home ? door(ctx.home) : ctx.doors.length ? door(ctx.doors[Math.floor(rand() * ctx.doors.length)]) : outdoors();
     }
     if (ctx.phase === 'dusk') {   // the evening: the tavern fills up
@@ -857,6 +865,7 @@
     }
     const ctx = { phase: S.phase, work: workKey(v) ? null : doorOf(ROLE_BUILDING[v.c.role]), tavern: doorOf('tavern'), home, doors: S.doors,
       spots: (SPOTS[S.area] || []).map(px).concat(S.propSpots || []), owl: owls.has(v.id), from: { x: v.x, y: v.y },
+      company: S.phase === 'night' ? [...S.vs.values()].filter(o => o !== v && live(o) && !o.child && !o.off && o.state !== 'indoors' && o.state !== 'leave').map(o => ({ x: o.x, y: o.y })) : [],
       ground: () => strollPoint(v, Array.from({ length: STROLL.TRY }, () => px(groundPoint(S.area, S.rand))), S.rand) };   // a stroll, not a march across town
     let g = chooseErrand(ctx, S.rand);
     // By day, don't go in if that would leave too few outside.
@@ -973,10 +982,17 @@
   // who are at work here (in the field, or inside but not in the scene).
   function hereAt(key) {
     // The Neighbourhood's door in Town: everyone who is at home.
-    if (key === 'neighbourhood' && S.area === 'town') return cits().filter(c => living(c) && !awayOf(c) && placeOf(c) === HOOD).map(c => ({ id: Number(c.id), name: c.name || 'Villager', why: c.house_id != null ? 'at home' : 'no home' }))
+    if (key === 'neighbourhood' && S.area === 'town') return cits().filter(c => living(c) && !awayOf(c) && placeOf(c) === HOOD).map(c => ({ id: Number(c.id), name: c.name || 'Villager', why: c.house_id == null ? 'no home' : S.phase === 'night' ? 'asleep' : 'at home' }))
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    const inn = [...S.vs.values()].filter(v => v.state === 'indoors' && v.inside === key).map(v => ({ id: v.id, name: v.c.name || 'Villager', why: insideWhy(v, key) }));
+    const abed = S.phase === 'night';
+    const inn = [...S.vs.values()].filter(v => v.state === 'indoors' && v.inside === key).map(v => ({ id: v.id, name: v.c.name || 'Villager', why: abed && insideWhy(v, key) === 'at home' ? 'asleep' : insideWhy(v, key) }));
     const seen = new Set(inn.map(x => x.id));
+    // A house: with everyone of it who is at home, in the scene or not
+    // (most of a sleeping street is not in the scene).
+    if (key.indexOf('house-') === 0) {
+      for (const p of inAtHome(peopleNow(), key.slice(6))) if (!seen.has(p.id)) inn.push({ id: p.id, name: p.name, why: abed ? 'asleep' : 'at home' });
+      return inn.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    }
     return inn.concat(staffOf(key).filter(p => p.here && !seen.has(p.id)).map(p => ({ id: p.id, name: p.name, why: p.why })));
   }
   // Called to the door: how long at least they stay in once back (MIN), and
@@ -1601,6 +1617,77 @@
       inDay: !!ja && inWorkDay(routine(Number(c.id), k.day), k.hour), errand: !!(S.visitors && S.visitors.has(Number(c.id))), house: c.house_id != null ? c.house_id : null,
       place: placeOf(c), memo: memoOf(c) });
   }
+  // What someone is doing right now, for their profile's own line: a
+  // picture and a few words. Pure. `p`: { away: { icon, label }, state: their
+  // state in the scene (null: not in it), with: who they talk with, key: the
+  // building they are in, own: their house's key, work: their workplace's
+  // key, inDay: in their working day, kin: family lives in the house they are
+  // in, night, child, line: what their outdoor work is called, area: the part
+  // of town they are in, to: the part they are walking to, w: whereabouts() };
+  // `name(key)`: a building's name.
+  const SHOPS = { market: 1, smithy: 1, jeweller: 1, workshop: 1 };
+  function activityOf(p, name = () => null) {
+    if (p.away) return { icon: p.away.icon || 'walk', text: 'Away: ' + (p.away.label || 'Away') };
+    const the = k => 'the ' + (name(k) || 'building');
+    const part = AREA_NAME[p.area] || 'Town';
+    const inside = k => {
+      if (!k) return { icon: 'door', text: 'Indoors' };
+      if (k === p.own || k === 'neighbourhood') return p.night ? { icon: 'sleep', text: 'Asleep at home' } : { icon: 'home', text: 'At home' };
+      if (/^house-/.test(k)) return { icon: 'door', text: p.kin ? 'Visiting family' : 'Visiting a friend' };
+      if (k === p.work && p.inDay) return { icon: 'hammer', text: 'Working at ' + the(k) };
+      if (k === 'tavern') return { icon: 'tankard', text: p.child ? 'In the Tavern' : 'Drinking in the Tavern' };
+      if (k === 'library') return { icon: 'book', text: 'Reading in the Library' };
+      if (SHOPS[k]) return { icon: 'shop', text: 'Visiting ' + the(k) };
+      return { icon: 'door', text: 'In ' + the(k) };
+    };
+    const who = p.with ? ' with ' + p.with : '';
+    switch (p.state) {
+      case 'chat': return { icon: 'chat', text: 'Talking' + who };
+      case 'tochat': case 'waitchat': return { icon: 'chat', text: p.with ? 'Stopping to talk with ' + p.with : 'Stopping to talk' };
+      case 'solo': return { icon: 'dots', text: 'Thinking aloud' };
+      case 'indoors': return inside(p.key);
+      case 'work': return { icon: 'hammer', text: (p.line || 'Working') + (p.work ? ' at ' + the(p.work) : '') };
+      case 'towork': return { icon: 'walk', text: 'Walking to work' + (p.work ? ' at ' + the(p.work) : '') };
+      case 'build': case 'tend': return { icon: 'hammer', text: 'Hammering at the building site' };
+      case 'tosite': case 'totend': return { icon: 'walk', text: 'Walking to the building site' };
+      case 'dance': return { icon: 'music', text: 'Dancing on the green' };
+      case 'toring': return { icon: 'music', text: 'Joining the dance' };
+      case 'cheer': return { icon: 'cheer', text: 'Cheering' };
+      case 'chase': case 'ahead': return { icon: 'child', text: 'Playing chase' };
+      case 'act': return { icon: 'spark', text: 'Part of something happening in ' + part };
+      case 'tomoment': case 'waiting': return { icon: 'alert', text: 'Waiting to speak with you' };
+      case 'follow': return { icon: 'walk', text: 'Walking with family' };
+      case 'leave': return { icon: 'walk', text: p.to && AREA_NAME[p.to] ? 'Walking to ' + AREA_NAME[p.to] : 'Heading indoors' };
+      case 'idle': return { icon: 'dots', text: 'Thinking' };
+      case 'walk':
+        if (p.key) return { icon: 'walk', text: p.key === p.own || p.key === 'neighbourhood' ? 'Walking home' : 'Walking to ' + the(p.key) };
+        return { icon: p.night ? 'moon' : 'walk', text: p.night ? 'Out for a night walk' : 'Walking in ' + part };
+      default: break;
+    }
+    // Not in the scene showing: from where they are and their day.
+    const w = p.w || {};
+    if (w.how === 'home') return inside(p.own || 'neighbourhood');
+    if (w.how === 'in') return inside(w.key);
+    if (w.how === 'field') return { icon: 'hammer', text: (p.line || 'Working') + (w.key ? ' at ' + the(w.key) : '') };
+    if (w.how === 'site') return { icon: 'hammer', text: 'Building in ' + (AREA_NAME[w.area] || 'Town') };
+    if (w.how === 'about' && w.errand) return { icon: 'basket', text: 'On an errand in Town' };
+    return { icon: p.night ? 'moon' : 'walk', text: 'Out in ' + (AREA_NAME[w.area] || 'Town') };
+  }
+  function activityNow(c) {
+    const away = awayOf(c);
+    if (away) return activityOf({ away: { icon: away.icon, label: String(away.label || 'Away') } });
+    const v = S.shown ? S.vs.get(Number(c.id)) : null, on = !!v && v.state !== 'gone';
+    const jk = !isChild(c) && !isElder(c) ? ROLE_BUILDING[c.role] : null, ja = jk ? builtArea(jk) : null;
+    const k = gameClock(), w = whereOf(c);
+    const key = on ? (v.state === 'walk' ? (v.goal && v.goal.door) || null : v.inside || null) : w.key || null;
+    const mate = on && v.partner != null ? cits().find(x => Number(x.id) === Number(v.partner)) : null;
+    const fam = c.family_id, hk = key && /^house-/.test(key) ? Number(key.slice(6)) : null;
+    const kin = hk != null && cits().some(x => living(x) && Number(x.house_id) === hk && (Number(x.id) === Number(c.partner_id) || (fam != null && x.family_id === fam) || parentsOf(c).includes(Number(x.id)) || parentsOf(x).includes(Number(c.id))));
+    return activityOf({ state: on ? v.state : null, with: mate ? String(mate.name || '').split(' ')[0] : null, key, own: c.house_id != null ? 'house-' + c.house_id : null,
+      work: ja ? jk : null, inDay: !!ja && inWorkDay(routine(Number(c.id), k.day), k.hour), kin, night: (S.phase || clockPhase()) === 'night', child: isChild(c),
+      line: OUTDOOR[c.role] && OUTDOOR[c.role].line, area: on ? S.area : w.area, to: on && v.state === 'leave' && v.leaveTo !== S.area ? v.leaveTo : null, w }, buildingName);
+  }
+
   // Where the player last saw someone in another part of town, while that is still fresh.
   function memoOf(c) {
     const a = placeOf(c), m = a !== S.area || !S.shown ? S.memo[a] : null;
@@ -2600,11 +2687,11 @@
   // Every couple of seconds, maybe one pair stops for a chat.
   function maybeChat(now) {
     const free = [...S.vs.values()].map(v => ({ id: v.id, x: v.x, y: v.y, child: v.child, selected: !!v.selected || !!v.held,
-      free: live(v) && (v.state === 'idle' || v.state === 'walk') && !v.goal && !v.back && v.partner == null && (S.phase !== 'night') }));   // (not someone on their way back indoors)
+      free: live(v) && (v.state === 'idle' || v.state === 'walk') && !v.goal && !v.back && v.partner == null }));   // (not someone on their way back indoors)
     const pairs = chatPairs(free, now, S.cool);
     if (S.event === 'raid') return;
     const glum = S.mood && S.mood.happy != null && S.mood.happy < MOOD.LOW;   // an unhappy town chats less
-    if (pairs.length && S.rand() < 0.35 * (glum ? MOOD.LOW_CHAT : 1)) startChat(S.vs.get(pairs[0][0]), S.vs.get(pairs[0][1]), now);
+    if (pairs.length && S.rand() < 0.35 * (glum ? MOOD.LOW_CHAT : 1) * (S.phase === 'night' ? NIGHT.CHAT : 1)) startChat(S.vs.get(pairs[0][0]), S.vs.get(pairs[0][1]), now);
   }
   function tick(now) {
     S.raf = 0;
@@ -2661,6 +2748,12 @@
   // The houses with someone still up, at night: one of the household is out
   // of doors in the Neighbourhood. Every other house is dark. Pure. Null by
   // day and at dusk (the windows follow the time of day then).
+  // Who is in at one house: it is their home, the model has them at home,
+  // and the scene does not have them out of doors. The same test as
+  // sleepersBy, at any hour. Pure.
+  function inAtHome(people, house) {
+    return people.filter(p => p.house != null && Number(p.house) === Number(house) && p.place === HOOD && !p.out);
+  }
   function housesUp(people, phase) {
     if (phase !== 'night') return null;
     const up = new Set();
@@ -2677,10 +2770,17 @@
     }
     return n;
   }
+  // Everyone in town and where the model has them: the one list behind the
+  // Zzz, the dark windows and Who's here at a house, so the three agree.
+  // `out`: the scene has them out of doors.
+  function peopleNow() {
+    return cits().filter(c => living(c) && !awayOf(c)).map(c => { const v = S.vs.get(Number(c.id));
+      return { id: Number(c.id), name: c.name || 'Villager', house: c.house_id, place: placeOf(c), out: !!v && v.state !== 'gone' && v.state !== 'indoors' }; });
+  }
   function syncSleep() {
     if (!S.zzz) S.zzz = new Map();
     const on = S.shown && S.layer && !S.paused;
-    const people = on ? cits().filter(c => living(c) && !awayOf(c)).map(c => { const v = S.vs.get(Number(c.id)); return { house: c.house_id, place: placeOf(c), out: !!v && v.state !== 'gone' && v.state !== 'indoors' }; }) : [];
+    const people = on ? peopleNow() : [];
     const want = on ? sleepersBy(people, S.phase, S.area) : new Map();
     // Windows: a house is dark once nobody of it is still up.
     const up = on && inHood() ? housesUp(people, S.phase) : null;
@@ -2776,7 +2876,7 @@
     deselect: () => deselect(true),
     SOUND, _nameLine: nameLine, _menuItems: menuItems, _arc: arc, _assignMoments: assignMoments, _clearSpot: clearSpot,
     get marked() { return [...S.vs.values()].filter(v => v.moment).map(v => ({ id: v.id, moment: v.moment.id, state: v.state })); },
-    GROUND, SPOTS, CAP, ROLE_BUILDING, SPEED, IDLE_MS, SIT_MS, STROLL, _strollPoint: strollPoint, _nearSpots: nearSpots, CHAT_RANGE, CHAT_COOLDOWN, INDOORS_MS, NIGHT_OUT, MIN_OUT,
+    GROUND, SPOTS, CAP, ROLE_BUILDING, SPEED, IDLE_MS, SIT_MS, STROLL, _strollPoint: strollPoint, _nearSpots: nearSpots, CHAT_RANGE, CHAT_COOLDOWN, INDOORS_MS, NIGHT_OUT, NIGHT, MIN_OUT,
     _routine: routine, _atWork: atWork, _callOut: callOut, _stayMs: stayMs, _setClock: f => { S.clock = f || null; },
     _pickCast: pickCast, _wayOut: wayOut, _arrivals: arrivals, TRANSIT, MEMO, OFF, get onWay() { return [...S.transit.values()].map(t => ({ id: t.id, from: t.from, to: t.to })); },
     _areaOf: areaOf, _inPolygon: inPolygon, _groundPoint: groundPoint, _onGround: onGround, _doorPoint: doorPoint, _seeded: seeded,
@@ -2787,6 +2887,9 @@
     // again at the doors, and redraw the paths and props.
     // (Home's first cast is made before its buildings are drawn, so nobody's
     // workplace is known yet: once they are, the cast is made again at once.)
+    // The Neighbourhood now shows another quarter: a different street with
+    // different people. The cast is made again, as on coming to a part of town.
+    quarterChanged: () => { if (!S.shown || !S.layer || !inHood()) return; remember(); clear(); S.openedAt = performanceNow(); start(); },
     resurvey: () => {
       if (!(S.layer && S.shown && S.layer.clientHeight)) return;
       survey(); syncGlow();
@@ -2816,9 +2919,11 @@
     // What is on their mind, and Follow (Part F.3, F.4).
     _thoughtOf: thoughtOf, _dayLog: dayLog, _seenLine: seenLine, follow, stopFollow: () => stopFollow(), get following() { return F.id; }, get followLines() { return F.lines.slice(); },
     // Find someone from a list (the People tab in the Families window).
-    find, FIND, _findNext: findNext, _sleepersBy: sleepersBy, _housesUp: housesUp, get zzz() { return S.zzz ? [...S.zzz.keys()] : []; }, get finding() { return S.find ? S.find.id : null; },
+    find, FIND, _findNext: findNext, _sleepersBy: sleepersBy, _inAtHome: inAtHome, _housesUp: housesUp, get zzz() { return S.zzz ? [...S.zzz.keys()] : []; }, get finding() { return S.find ? S.find.id : null; },
     // Where someone is right now: { how, area, key, text } (the People list, a profile).
     whereabouts: id => { const c = cits().find(x => Number(x.id) === Number(id)); if (!c || !living(c)) return null; const w = whereOf(c); return { ...w, text: whereLine(c) }; },
+    activity: id => { const c = cits().find(x => Number(x.id) === Number(id)); return c && living(c) ? activityNow(c) : null; },
+    _activityOf: activityOf,
     _whereabouts: whereabouts, _whereText: whereText, _inWorkDay: inWorkDay, BREAK, BACK,
     // One place at a time: the part of town someone is in, whichever part is showing.
     PLACE, _freePlace: freePlace, placeOf: id => { const c = cits().find(x => Number(x.id) === Number(id)); return c && living(c) && !awayOf(c) ? placeOf(c) : null; },

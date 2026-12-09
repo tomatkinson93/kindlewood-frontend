@@ -390,6 +390,11 @@ body.kw-shell #settlement-view .sv-scene { width: auto; min-width: 0; right: 0; 
 #settlement-view .kwb-who-h { font-weight: 700; padding: 0 4px 2px; position: sticky; top: -8px; margin-top: -8px; padding-top: 8px; background: #fff6df; z-index: 1; }
 #settlement-view .sv-slot.kwb-open .kwh-plate { opacity: 0 !important; }   /* the menu's labels sit there */
 #settlement-view .kwb-who-none { padding: 2px 4px; color: #6b4a2e; }
+/* A long list (the Neighbourhood's door at night) comes a page at a time. */
+#settlement-view .kwb-who-pg { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; padding-top: 6px; border-top: 1px solid rgba(107, 74, 46, 0.3); color: #6b4a2e; font-size: 12px; }
+#settlement-view .kwb-who-pg button { min-width: 36px; min-height: 32px; border-radius: 8px; border: 1px solid #b98a4a; background: #fffaf0; color: #3a2414; font: 700 16px/1 system-ui, sans-serif; cursor: pointer; }
+#settlement-view .kwb-who-pg button:disabled { opacity: 0.35; cursor: default; }
+#settlement-view .kwb-who-pg button:not(:disabled):hover, #settlement-view .kwb-who-pg button:focus-visible { background: #ffe7a8; outline: none; box-shadow: 0 0 0 2px rgba(255, 210, 122, 0.9); }
 #settlement-view .kwb-who-h2 { position: static; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(107, 74, 46, 0.3); font-weight: 600; color: #6b4a2e; }   /* the rest of the staff, not here just now */
 #settlement-view .kwb-who-away { opacity: 0.6; }
 #settlement-view .kwb-who-b {
@@ -927,6 +932,7 @@ body.kw-photo #settlement-view .kwe { pointer-events: none; }
   display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; min-height: 40px;
   border-radius: 12px; border: 2px solid #ffd27a; background: rgba(38, 24, 10, 0.94); color: #fff3d6;
   font: inherit; font-size: 13px; line-height: 1.25; text-align: left; white-space: nowrap; cursor: pointer;
+  pointer-events: auto;   /* the Neighbourhood's layer passes presses through: the tag must take its own */
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
   animation: kwv-here-in 0.22s ease-out both, kwv-here-bob 1.8s ease-in-out 0.22s infinite;
 }
@@ -985,6 +991,8 @@ body.kw-photo #settlement-view .kwv-here { display: none; }
 /* Drawn icons on Home (build step 36): the menus round a citizen and a
    building, the name tag's pin, speech bubbles and the floating notes. */
 #settlement-view .kwv-rb-i .kwi { display: block; width: 24px; height: 24px; }
+/* On the cream menu buttons the tint is a little stronger, so it shows at this size. */
+#settlement-view .kwv-rb-i { --kwi-wash: 0.72; }
 #settlement-view .kwb-radial .kwv-rb.kwb-enter .kwv-rb-i .kwi { width: 30px; height: 30px; }
 #settlement-view .kwv-here-pin .kwi { display: block; width: 20px; height: 20px; color: #ffd27a; }
 #settlement-view .kwv-say .kwi { width: 18px; height: 18px; vertical-align: -4px; }

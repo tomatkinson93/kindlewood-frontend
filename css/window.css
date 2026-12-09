@@ -54,6 +54,26 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .kww-sub { font-size: var(--kw-fs-2); color: var(--kw-muted); margin-top: 2px; }
+/* A title the player may change: a pencil beside it, a box in its place. */
+.kww-title-row { display: flex; align-items: center; gap: var(--kw-s-1); min-width: 0; }
+.kww-title-row .kww-title { min-width: 0; }
+.kww-edit { width: calc(var(--kw-s-5) + var(--kw-s-2)); height: calc(var(--kw-s-5) + var(--kw-s-2)); }
+.kww-edit svg { width: 16px; height: 16px; }
+.kww-titles.is-editing .kww-title-row, .kww-titles.is-editing .kww-sub { display: none; }
+.kww-edit-row { display: flex; align-items: center; gap: var(--kw-s-1); }
+.kww-edit-in {
+  flex: 1; min-width: 0; height: var(--kw-touch);
+  padding: 0 var(--kw-s-3);
+  border: 1px solid var(--kw-line); border-radius: var(--kw-radius);
+  background: var(--kw-panel-2); color: var(--kw-cream);
+  font: inherit; font-size: var(--kw-fs-3);
+}
+.kww-edit-in:focus-visible { outline: 2px solid var(--kw-focus); outline-offset: 1px; }
+.kww-edit-in[aria-invalid="true"] { border-color: var(--kw-bad); }
+.kww-edit-ok { color: var(--kw-gold); }
+.kww-edit-note { font-size: var(--kw-fs-1); color: var(--kw-muted); margin-top: var(--kw-s-1); min-height: 1.3em; }
+.kww-edit-note.is-bad { color: var(--kw-bad); }
+.kww-edit-form.is-busy { opacity: 0.6; pointer-events: none; }
 .kww-hbtn {
   display: inline-flex; align-items: center; justify-content: center;
   width: var(--kw-touch); height: var(--kw-touch); flex: none;

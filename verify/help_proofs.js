@@ -40,7 +40,14 @@ check('1g. opened with no topic: the first topic, and on a phone the list of top
 calls.length = 0; w.KWHelp.open('raids');
 check('1h. asked for again while open: the same window comes to the front on the new topic', calls.join() === 'front' && win.state.topic === 'raids' && /raids<\/h3>/.test(body.innerHTML.match(/<h3[^\n]*/)[0]));
 check('1i. the search finds topics by their words, a match in the title first; nothing typed lists them all', w.KWHelp.match('raid')[0] === 'raids' && w.KWHelp.match('raid').length > 1 && w.KWHelp.match('').length === w.KWHelp.TOPICS.length && w.KWHelp.match('zzzzqq').length === 0 && w.KWHelp.match('FOOD starv')[0] === 'food');
-check('1j. each topic leads to the one before and the one after', /data-action="topic" data-topic="start"><span>‹ Before<\/span>/.test(w.KWHelp.html({ topic: 'food' })) && /class="kwhelp-next is-next" data-action="topic" data-topic="careers"/.test(w.KWHelp.html({ topic: 'food' })) && !/‹ Before/.test(w.KWHelp.html({ topic: 'start' })));
+check('1j. each topic leads to the one before and the one after', /data-action="topic" data-topic="home"><span>‹ Before<\/span>/.test(w.KWHelp.html({ topic: 'food' })) && /class="kwhelp-next is-next" data-action="topic" data-topic="careers"/.test(w.KWHelp.html({ topic: 'food' })) && !/‹ Before/.test(w.KWHelp.html({ topic: 'start' })));
+{
+  const T = w.KWHelp.TOPICS, all = T.map(t => t.title + ' ' + t.body).join(' '), home = T.find(t => t.id === 'home');
+  check('1k. Home has a topic of its own, second in the list: the three parts of town, the two menus, day and night, Locate, the Right now line, a home\'s name', T[1].id === 'home' && !!home
+    && ['Outskirts', 'Neighbourhood', "Who's here", 'Minimise', 'Change work', 'Follow', 'Zzz', 'Locate', 'right now', 'pencil', 'quarter'].every(x => home.body.includes(x)));
+  check('1l. the text points at places that exist (The Land, The Road, The Clan), not at the old Settlement panel; no long dashes', !/Settlement panel|settlement panel|tab beside Citizens/.test(all) && !/—/.test(all) && /on The Land/.test(all) && /The Road, then Quests/.test(all)
+    && /Elders with no job are left to their rest/.test(all));
+}
 check('1k. it opens over whichever screen asked: windows stack above the older overlays, and Help no longer borrows one', /if \(!global\.KWWindow\) return null;/.test(HJ) && !/community-modal/.test(HJ) && !/kw-help-top/.test(read('css/dialog.css'))
   && /--z-window:\s+100200/.test(read('css/tokens.css')) && /w\.el\.style\.zIndex = `calc\(var\(--z-window\) \+ \$\{i\}\)`/.test(read('js/window.js')));
 

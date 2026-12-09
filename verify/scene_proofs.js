@@ -843,8 +843,8 @@ console.log('24. The Neighbourhood scene');
     /KWBuildingMenu\.click\(slot, \{ key: 'house-' \+ h\.id, label: h\.display, enter: \(\) => openHouse\(h\.id\), demolish: \(\) => demolish\(h\.id\) \}, e\)/.test(NJ)
     && /KWDialog\.confirm\(\{ title: `Pull down \$\{h\.display\}\?`, danger: true/.test(NJ) && /post\(`\/houses\/\$\{id\}\/demolish`\)/.test(NJ));
   check('24h. the house\'s window: who lives there (each one opens their profile), move in and out, rename, change its look (looks only)',
-    /id: 'house', icon: '🏡', size: 'S'/.test(NJ) && /who\(el\) \{ call\('openCitizenProfile'/.test(NJ) && /housing\('\/unassign'/.test(NJ) && /housing\('\/assign'/.test(NJ)
-    && /'\/api\/housing\/' \+ w\.state\.id \+ '\/name'/.test(NJ) && /post\(`\/houses\/\$\{w\.state\.id\}\/style`/.test(NJ) && /Looks only: every home holds four\./.test(NJ));
+    /id: 'house', icon: 'home', size: 'S'/.test(NJ) && /who\(el\) \{ call\('openCitizenProfile'/.test(NJ) && /housing\('\/unassign'/.test(NJ) && /housing\('\/assign'/.test(NJ)
+    && /'\/api\/housing\/' \+ houseId \+ '\/name'/.test(NJ) && /post\(`\/houses\/\$\{w\.state\.id\}\/style`/.test(NJ) && /Looks only: every home holds four\./.test(NJ));
   check('24i. Build mode: a free plot builds a home in a chosen style; a house is picked up and put on a plot or swapped with another, or pulled down',
     /post\(`\/\$\{n\.id\}\/houses`, \{ plot, style: S\.style \|\| 'thatch' \}\)/.test(NJ) && /if \(S\.picked && \(!h \|\| h\.id !== S\.picked\)\) return void moveTo\(plot\);/.test(NJ)
     && /post\(`\/houses\/\$\{id\}\/move`, \{ plot, neighbourhood_id: S\.hoodId \}\)/.test(NJ) && /KWHood\.buildModeChanged\(\)/.test(S) && /\.kwn-picked \.kwh-art/.test(CSS));
@@ -1154,7 +1154,7 @@ console.log('36. Locate (was Find in town): Home opens where one citizen is (202
   check('36m. KWFamilies.locate: asks the scene, then closes the profile, the old roster and the Families window and goes Home', /const r = C\.find\(id\);/.test(fit) && /closeCitizenProfile\(true\)/.test(fit) && /closeAllCitizens\(\)/.test(fit) && /KWWindow\.close\('families'\)/.test(fit) && /KWPlaces\.go\('home'\)/.test(fit)
     && fit.indexOf('C.find(id)') < fit.indexOf("KWPlaces.go('home')"));
   check('36n. someone away: a line saying where they are, and nothing closes', /is away from town: \$\{r\.label\}/.test(fit) && fit.indexOf('return false;') < fit.indexOf("KWWindow.close('families')"));
-  check('36o. the profile has Locate (not for the dead or the away); nothing says Find in town any more', /onclick="KWFamilies\.locate\(\$\{Number\(c\.id\)\}\)" title="Home opens where they are">\$\{_cpIco\('pin'\)\} Locate<\/button>/.test(CJ) && !/Find in town|findInTown/.test(CJ + FJ + PL + read('js/help.js')) && /c\.life_stage !== 'deceased' && !citizenAway\(c\)/.test(CJ));
+  check('36o. the profile has Locate (not for the dead or the away); nothing says Find in town any more', /onclick="KWFamilies\.locate\(\$\{Number\(c\.id\)\}\)" title="Home opens where they are">\$\{_cpIco\('pin'\)\} Locate<\/button>/.test(CJ) && !/Find in town|findInTown/.test(CJ + FJ + PL + read('js/help.js')) && /if \(c\.life_stage === 'deceased'\) return '';/.test(CJ) && /KWFamilies\.locate && !citizenAway\(c\)/.test(CJ));
   check('36p. Home has a People button that opens the Families window on its People tab', /key: 'people',\s+label: 'People',\s+glyph: 'people'/.test(PL) && /KWFamilies\.open\(n \? \{ tab: 'people', filter: 'needs' \} : \{ tab: 'people' \}\)/.test(PL));
 }
 
@@ -1294,7 +1294,7 @@ console.log('39. Locate shows where they are; nobody is fetched (HOME_SCENE.md b
     && txt(wh({ cast: 'out', here: 'town' })) === 'Out in Town' && txt(wh({ cast: 'out', here: 'outskirts' })) === 'In the Outskirts' && txt(wh({ here: 'town', house: null, place: 'town' })) === 'Out in Town' && txt(wh({ here: 'town', house: null, place: 'neighbourhood' })) === 'About the Neighbourhood'
     && txt(wh({ here: 'town', job, inDay: true, errand: true })) === 'On an errand in Town' && txt(wh({ here: 'town', site: 'town' })) === 'Building in Town');
   check('39g. KWCast.whereabouts(id) gives both; the People list and the profile say it', /whereabouts: id => \{/.test(E) && /return \{ \.\.\.w, text: whereLine\(c\) \};/.test(E) && /where: c => \{ const C = global\.KWCast, w = C && C\.whereabouts \? C\.whereabouts\(c\.id\) : null; return w \? w\.text : ''; \}/.test(FJ)
-    && /<span class="kwf-pwhere">\$\{esc\(where\)\}<\/span>/.test(FJ) && /function cpWhereHtml\(c\)/.test(CJ) && /<span class="cp-where">/.test(CJ));
+    && /<span class="kwf-pwhere">\$\{esc\(where\)\}<\/span>/.test(FJ) && /function cpNowHtml\(c\)/.test(CJ) && /KWCast\.activity \? KWCast\.activity\(c\.id\) : null/.test(CJ));
   const row = e2 => e2;
   void row;
   // The working day.
@@ -1335,7 +1335,7 @@ console.log('39. Locate shows where they are; nobody is fetched (HOME_SCENE.md b
   check('39u. another part of town: nine dark bars cross the scene out of step, cover it, and go on off the other side, in under two seconds; the scene changes while it is covered', (() => {
     const W = { BARS: 9, IN: 340, OUT: 340, STAGGER: 220, HOLD: 80, WAIT: 450 };
     return /var SV_WIPE = \{ BARS: 9, IN: 340, OUT: 340, STAGGER: 220, HOLD: 80, WAIT: 450, ORDER: \[0, 5, 2, 7, 3, 8, 1, 6, 4\],/.test(SV) && W.IN + W.STAGGER + W.WAIT + W.OUT + W.STAGGER + 50 < 2000
-      && /w\.phase = 'out';\s+var at = Date\.now\(\);\s+_svDoSwitch\(w\.area, w\.where\);/.test(SV) && /\}, SV_WIPE\.IN \+ SV_WIPE\.STAGGER \+ 20\);/.test(SV) && /#settlement-view \.sv-wipe i \{ position: absolute; left: -1%; width: 102%; color: #120b06; background: currentColor;/.test(CSS) && !/sv-area-fade/.test(SV + CSS);
+      && /w\.phase = 'out';\s+var at = Date\.now\(\);\s+if \(w\.before\) \{[^\n]*\}\s+_svDoSwitch\(w\.area, w\.where\);/.test(SV) && /\}, SV_WIPE\.IN \+ SV_WIPE\.STAGGER \+ 20\);/.test(SV) && /#settlement-view \.sv-wipe i \{ position: absolute; left: -1%; width: 102%; color: #120b06; background: currentColor;/.test(CSS) && !/sv-area-fade/.test(SV + CSS);
   })());
   check('39ua. the bars come from the side the player is going towards (the Outskirts are to the right, the Neighbourhood to the left) and leave by the other', /var SV_AREA_AT = \{ neighbourhood: -1, town: 0, outskirts: 1 \};/.test(SV) && /var rtl = \(SV_AREA_AT\[area\] \|\| 0\) > \(SV_AREA_AT\[_svActiveArea\] \|\| 0\);/.test(SV)
     && /var from = 'translateX\(' \+ \(rtl \? 102 : -102\) \+ '%\)', to = 'translateX\(' \+ \(rtl \? -102 : 102\) \+ '%\)';/.test(SV));
@@ -1354,7 +1354,7 @@ console.log('39. Locate shows where they are; nobody is fetched (HOME_SCENE.md b
   check('39x. every profile tab is its picture over its word; something waiting there is a small pulsing mark that takes no room', /^<span class="cp-tab-i" aria-hidden="true"><\/span><span class="cp-tab-l">Career<\/span>$/.test(t0) && /cpTabLabel\('book', 'Career'/.test(CJ) && /<span class="cp-tab-i" aria-hidden="true">\$\{_cpIco\(icon\)\}<\/span>/.test(CJ) && /<span class="cp-tab-new" role="img" aria-label="New: 1 perk point to spend"/.test(t1)
     && /\.cp-tab \{ position: relative; display: inline-flex; flex-direction: column; align-items: center;/.test(MC) && /\.cp-tab-new \{\s+position: absolute;/.test(MC) && /animation: cpTabNew 1\.6s ease-out infinite;/.test(MC) && !/cr-tab-dot"><\/span>'\s*:\s*''\}<\/button>/.test(CJ.slice(CJ.indexOf('cp-tabs'), CJ.indexOf('cp-tab-overview">'))));
   check('39y. the Career tab says what is waiting: a path to choose, or perk points to spend', /c\.career && c\.career\.fork_ready \? 'A path to choose' : c\.career && c\.career\.points_free \? `\$\{c\.career\.points_free\} perk point/.test(CJ));
-  check('39z. the Locate button on a profile has its own colour (it inherited none and came out dark); the dim lines on Traits and Scars are readable', /\.cp-find \.cp-housing-btn \{\s+color: #e6c878;/.test(MC) && /\.cp-no-traits \{\s+font-size: 0\.78rem;\s+color: rgba\(214,190,130,0\.72\);/.test(MC) && /\.cp-hidden-note \{\s+font-size: 0\.78rem;\s+color: rgba\(214,190,130,0\.72\);/.test(MC));
+  check('39z. the Locate button on a profile has its own colour (it inherited none and came out dark); the dim lines on Traits and Scars are readable', /\.cp-locate \{\s+flex: none;\s+display: inline-flex; align-items: center; gap: 5px;\s+color: #e6c878;/.test(MC) && /\.cp-no-traits \{\s+font-size: 0\.78rem;\s+color: rgba\(214,190,130,0\.72\);/.test(MC) && /\.cp-hidden-note \{\s+font-size: 0\.78rem;\s+color: rgba\(214,190,130,0\.72\);/.test(MC));
   check('39za. the old roster\'s buttons open the People tab (Assign a Tavernkeep, Choose a builder, First steps, Manage Citizens)', /global\.openPeople = opts => people\(opts \|\| \{\}\);/.test(FJ) && /const people = \(opts = \{\}\) => open\(\{ tab: 'people', filter: 'all', \.\.\.opts \}\);/.test(FJ)
     && /\(window\.openPeople \|\| openAllCitizens\)\(\)/.test(read('js/tavern.js')) && /global\.openPeople\(\)/.test(read('js/construction.js')) && /global\.openPeople \? global\.openPeople\(\)/.test(read('js/first-steps.js')) && /\(window\.openPeople \|\| openAllCitizens\)\(\)/.test(read('js/main.js')));
 }
@@ -1422,6 +1422,64 @@ console.log('41. A smoother change of scene, and asleep at home (HOME_SCENE.md b
     && /const st = new Set\(cits\(\)\.filter\(c => c\.starred\)\.map\(c => Number\(c\.id\)\)\.concat\(momentIds\(\)\.map\(Number\)\)\);/.test(E));
   check('41h. it sits over the roof, never takes a click, each house in its own time, and is still under reduced motion', /el\.style\.top = Math\.round\(top \+ \(d\.y - top\) \* 0\.22\) \+ 'px';/.test(E) && /el\.style\.setProperty\('--kwv-zzz-d', -h \+ 'ms'\);/.test(E) && /el\.setAttribute\('aria-hidden', 'true'\);/.test(E)
     && /#settlement-view \.kwv-zzz \{ position: absolute; width: 0; height: 0; z-index: 1050; pointer-events: none; \}/.test(CSS) && /#settlement-view \.kwv-zzz i \{ position: static; animation: none; opacity: 0\.9; \}/.test(CSS));
+}
+
+// ── 42. Step 37: the tag takes its press, one rule for who is at home, pages, night talk, quarters, a home's name, the Right now line ──
+console.log('42. Step 37');
+{
+  const E = read('js/villager-engine.js'), SV = read('js/settlement-view.js'), CSS = read('css/home-scene.css'), NJ = read('js/neighbourhood.js'), BJ = read('js/building-menu.js'), CJ = read('js/citizens.js'), MC = read('css/main.css'), WJ = read('js/window.js'), WC = read('css/window.css');
+  const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
+  e.window = e; vm.createContext(e); vm.runInContext(E, e);
+  const C = e.KWCast;
+  check('42a. the name tag over a door takes its own press (the Neighbourhood\'s layer passes presses through)', /#settlement-view \.kwv-here \{[^}]*pointer-events: auto;/.test(CSS));
+  const ppl = [{ id: 1, name: 'Ada', house: 3, place: 'neighbourhood', out: false }, { id: 2, name: 'Bo', house: 3, place: 'neighbourhood', out: true }, { id: 3, name: 'Cy', house: 3, place: 'town', out: false },
+    { id: 4, name: 'Di', house: 4, place: 'neighbourhood', out: false }, { id: 5, name: 'Ed', house: null, place: 'neighbourhood', out: false }];
+  check('42b. who is in at home: lives there, is in the Neighbourhood and is not out of doors (pure)', C._inAtHome(ppl, 3).map(p => p.id).join() === '1' && C._inAtHome(ppl, '4').map(p => p.id).join() === '4' && C._inAtHome(ppl, 9).length === 0);
+  check('42c. Zzz and Who\'s here count the same people: both read peopleNow(); a house\'s list adds everyone in at home', /function peopleNow\(\) \{/.test(E) && /const people = on \? peopleNow\(\) : \[\];/.test(E)
+    && /for \(const p of inAtHome\(peopleNow\(\), key\.slice\(6\)\)\) if \(!seen\.has\(p\.id\)\) inn\.push\(\{ id: p\.id, name: p\.name, why: abed \? 'asleep' : 'at home' \}\);/.test(E));
+  const g = { console, document: null }; g.window = g; vm.createContext(g); vm.runInContext(BJ, g);
+  const many = Array.from({ length: 19 }, (_, i) => ({ id: i + 1, name: 'P' + String(i + 1).padStart(2, '0'), why: 'at home' }));
+  const p0 = g.KWBuildingMenu._whoHtml('Neighbourhood', many, [], 0), p2 = g.KWBuildingMenu._whoHtml('Neighbourhood', many, [], 2), p9 = g.KWBuildingMenu._whoHtml('Neighbourhood', many, [], 9);
+  const rows = h => (h.match(/data-kwb-cid=/g) || []).length;
+  check('42d. a long Who\'s here list comes in pages of eight, with the page and the count between two arrows; a short one has no pager', rows(p0) === 8 && rows(p2) === 3 && rows(p9) === 3 && /1 of 3 · 19 people/.test(p0) && /3 of 3 · 19 people/.test(p2)
+    && /data-kwb-pg="-1"[^>]*disabled/.test(p0) && /data-kwb-pg="1"[^>]*disabled/.test(p2) && !/kwb-who-pg/.test(g.KWBuildingMenu._whoHtml('Farm', many.slice(0, 8), [])) && /\.kwb-who-pg/.test(CSS));
+  // Night: owls seek company now and then, and a chat can start, far less often than by day.
+  const N = C.NIGHT, seq = xs => { let i = 0; return () => xs[i++ % xs.length]; };
+  const owl = { owl: true, phase: 'night', company: [{ x: 300, y: 200 }], doors: [], exits: [], area: 'town' };
+  let seek = null, alone = null;
+  try { seek = C._chooseErrand(Object.assign({}, owl), seq([0.1, 0, 0.9])); alone = C._chooseErrand(Object.assign({}, owl, { company: [] }), seq([0.1, 0.5, 0.5])); } catch (err) { seek = null; }
+  check('42e. at night someone still out walks over to another now and then (NIGHT.SEEK), stopping a step to one side', N && N.SEEK > 0 && N.SEEK < 1 && N.CHAT > 0 && N.CHAT < 0.5
+    && /if \(mates\.length && r < NIGHT\.SEEK\)/.test(E) && /x: m\.x \+ \(rand\(\) < 0\.5 \? -NIGHT\.NEAR : NIGHT\.NEAR\), y: m\.y/.test(E) && (!seek || (seek.kind === 'ground' && Math.abs(seek.x - 300) === N.NEAR && seek.y === 200)));
+  check('42f. a chat can start at night, at a fraction of the day\'s chance (NIGHT.CHAT); nothing bars it outright any more', /\(S\.phase === 'night' \? NIGHT\.CHAT : 1\)/.test(E) && !/S\.phase !== 'night' && !v\.child && live\(v\)/.test(E));
+  // Another quarter.
+  check('42g. another quarter changes as a part of town does: the bars cover, the street is drawn under them, and the people on it are cast again', /function goQuarter\(id\) \{/.test(NJ)
+    && /call\('_svSwitchArea', AREA, true, 'start', \{ wipe: true, before: swap, then: recast \}\);/.test(NJ) && /var changed = area !== _svActiveArea \|\| !!\(opts && opts\.wipe\);/.test(SV) && /if \(w\.before\) \{ try \{ w\.before\(\); \}/.test(SV)
+    && /quarterChanged: \(\) => \{ if \(!S\.shown \|\| !S\.layer \|\| !inHood\(\)\) return; remember\(\); clear\(\); S\.openedAt = performanceNow\(\); start\(\); \}/.test(E));
+  // A home's own name.
+  const h = { console, Math, Date, Map, Set, Promise, setTimeout, document: null }; h.window = h; vm.createContext(h); vm.runInContext(NJ, h);
+  const KD = h.KWHood, np = KD.nameProblem;
+  KD._state.data = { neighbourhoods: [{ id: 1, houses: [{ id: 1, name: 'Willow Hut #1', display: 'The Oakpaw home' }, { id: 2, name: 'Rose Cottage', display: 'Rose Cottage', custom_name: true }] }] };
+  check('42h. a home\'s name is checked before it is sent: 2 to 30 letters, numbers, spaces, apostrophes, hyphens or full stops, with a letter in it (pure)', np('Rose Arbour', 1) === null && np('No. 4', 1) === null && np("Éclair’s Rest", 1) === null
+    && /at least 2/.test(np('a', 1)) && /30 characters at most/.test(np('x'.repeat(31), 1)) && /letters, numbers/.test(np('<b>hi</b>', 1)) && /letters, numbers/.test(np('Home & Hearth', 1)) && /needs a letter/.test(np('1234', 1)) && KD.NAME.MAX === 30);
+  check('42i. no two homes share a name, whatever the capitals (its own name is fine); an empty name is allowed: it gives the family\'s name back', /already has that name/.test(np('rose cottage', 1)) && /already has that name/.test(np('The Oakpaw Home', 2)) && np('Rose Cottage', 2) === null && np('', 1) === null && np('   ', 1) === null);
+  check('42j. the pencil beside the home\'s name opens the box; the old "Its name" section is gone; the server\'s answer is shown when it refuses', /editTitle: \{\s+label: 'Rename this home', maxlength: NAME\.MAX,/.test(NJ) && /check: \(text, w\) => nameProblem\(text, w\.state\.id\),/.test(NJ) && /save: \(text, w\) => rename\(w\.state\.id, text\),/.test(NJ)
+    && !/Its name/.test(NJ) && !/id="kwn-name"/.test(NJ) && /if \(!r\.ok\) \{ const j = await r\.json\(\)\.catch\(\(\) => \(\{\}\)\); return j\.error \|\| 'That name did not work\.'; \}/.test(NJ));
+  check('42k. any window may have a title the player can change: a pencil, a box in its place, Enter saves, Escape puts the title back, nothing kept until check() and save() pass', /data-kww-act="edit-title"/.test(WJ) && /function editTitle\(w\) \{/.test(WJ)
+    && /let problem = typeof E\.check === 'function' \? E\.check\(text, w\) : null;\s+if \(problem\) \{ say\(problem, true\); inp\.focus\(\); return; \}/.test(WJ) && /problem = typeof E\.save === 'function' \? await E\.save\(text, w\) : null;/.test(WJ)
+    && /if \(w\.editing\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); if \(!w\.saving\) endEdit\(w, true\); return; \}/.test(WJ) && /\.kww-titles\.is-editing \.kww-title-row, \.kww-titles\.is-editing \.kww-sub \{ display: none; \}/.test(WC) && /<symbol id="kw-i-pencil"/.test(read('index.html')));
+  // The Right now line.
+  const act = C._activityOf, nm = k => ({ tavern: 'Tavern', market: 'Market', farm: 'Farm', smithy: 'Smithy' }[k] || null), tx = (p) => act(p, nm).text;
+  check('42l. what someone is doing, in words: talking with a name, working, asleep at home at night, in the Tavern, at a shop, visiting (pure)', tx({ state: 'chat', with: 'Hazel' }) === 'Talking with Hazel' && tx({ state: 'idle' }) === 'Thinking'
+    && tx({ state: 'indoors', key: 'house-3', own: 'house-3', night: true }) === 'Asleep at home' && tx({ state: 'indoors', key: 'house-3', own: 'house-3' }) === 'At home' && tx({ state: 'indoors', key: 'tavern' }) === 'Drinking in the Tavern'
+    && tx({ state: 'indoors', key: 'tavern', child: true }) === 'In the Tavern' && tx({ state: 'indoors', key: 'market' }) === 'Visiting the Market' && tx({ state: 'indoors', key: 'house-9', own: 'house-3' }) === 'Visiting a friend'
+    && tx({ state: 'indoors', key: 'house-9', own: 'house-3', kin: true }) === 'Visiting family' && tx({ state: 'indoors', key: 'smithy', work: 'smithy', inDay: true }) === 'Working at the Smithy' && tx({ state: 'work', line: 'Working in the field', work: 'farm' }) === 'Working in the field at the Farm');
+  check('42m. walking says where to; someone not in the scene is read from their day; someone away says so', tx({ state: 'walk', key: 'tavern' }) === 'Walking to the Tavern' && tx({ state: 'walk', key: 'house-3', own: 'house-3' }) === 'Walking home' && tx({ state: 'walk', night: true }) === 'Out for a night walk'
+    && tx({ state: 'leave', to: 'outskirts' }) === 'Walking to the Outskirts' && tx({ state: null, own: 'house-3', night: true, w: { how: 'home' } }) === 'Asleep at home' && tx({ state: null, work: 'farm', inDay: true, w: { how: 'in', key: 'farm' } }) === 'Working at the Farm'
+    && tx({ state: null, w: { how: 'about', area: 'town', errand: true } }) === 'On an errand in Town' && tx({ state: null, w: { how: 'about', area: 'town' } }) === 'Out in Town' && act({ away: { icon: 'map', label: 'On expedition' } }, nm).text === 'Away: On expedition'
+    && act({ state: 'chat', with: 'Hazel' }, nm).icon === 'chat' && act({ state: 'indoors', key: 'house-3', own: 'house-3', night: true }, nm).icon === 'sleep');
+  check('42n. the profile: the facts one to a line (partner, parents, home), then Right now on a line of its own with Locate; the line keeps up while the profile is open', /<div class="cp-about">\s+\$\{factsHtml\}\s+\$\{cpNowHtml\(c\)\}\s+<\/div>/.test(CJ)
+    && /<span class="cp-now-lbl">Right now<\/span>/.test(CJ) && /function cpNowWatch\(\) \{/.test(CJ) && /if \(inner && inner !== el\.innerHTML\) el\.innerHTML = inner;/.test(CJ) && /\.cp-fact \{\s+display: grid; grid-template-columns: 22px 1fr;/.test(MC) && /\.cp-now \{\s+display: flex; align-items: center; gap: 12px;/.test(MC)
+    && !/cp-housing|cp-partner|cp-parents|cp-where/.test(CJ + MC));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

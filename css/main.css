@@ -5247,10 +5247,8 @@ body.login-mode .hero-text-welcome {
 .cp-header {
   display: flex;
   gap: 18px;
-  align-items: flex-start;
-  padding-bottom: 18px;
-  border-bottom: 1px solid rgba(192,160,80,0.15);
-  margin-bottom: 16px;
+  align-items: center;
+  margin-bottom: 14px;
 }
 .cp-avatar-wrap {
   position: relative;
@@ -5289,50 +5287,56 @@ body.login-mode .hero-text-welcome {
   color: rgba(192,160,80,0.55);
   margin-bottom: 8px;
 }
-.cp-housing {
-  font-size: 0.8rem;
-  padding: 5px 10px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+/* Under the header: the facts about them, one to a line with its picture in
+   a column, then what they are doing right now on a line of its own. */
+.cp-about {
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(192,160,80,0.15);
+  margin-bottom: 16px;
 }
-.cp-housing.housed {
-  background: rgba(60,90,40,0.4);
-  border: 1px solid rgba(80,160,60,0.3);
-  color: #90d070;
+.cp-facts { display: grid; gap: 6px; margin-bottom: 12px; }
+.cp-fact {
+  display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start;
+  font-size: 0.82rem; line-height: 1.35;
+  color: rgba(226,208,164,0.82);
 }
-.cp-housing.unhoused {
-  background: rgba(90,60,20,0.4);
-  border: 1px solid rgba(180,120,40,0.3);
-  color: #d4a040;
+.cp-fact .kwi { width: 18px; height: 18px; margin-top: 1px; color: rgba(212,184,112,0.75); vertical-align: 0; }
+.cp-fact strong { color: #f0dfb4; font-weight: 600; }
+.cp-fact-partner .kwi { color: #e79ab8; }
+.cp-fact-warn { color: #e2b25c; }
+.cp-fact-warn .kwi { color: #e2b25c; }
+.cp-link {
+  background: none; border: 0; padding: 0;
+  font: inherit; color: #e6c878; cursor: pointer;
+  text-decoration: underline; text-decoration-color: rgba(230,200,120,0.45); text-underline-offset: 3px;
 }
-.cp-housing-btn {
-  background: none;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  color: inherit;
-  font-size: 0.72rem;
-  padding: 2px 7px;
-  cursor: pointer;
-  transition: opacity 0.15s;
+.cp-link:hover { color: #ffe3a0; text-decoration-color: currentColor; }
+.cp-link:focus-visible, .cp-locate:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; border-radius: 4px; }
+.cp-now {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 10px 9px 12px;
+  border-radius: 10px;
+  background: rgba(239,159,39,0.07);
+  border: 1px solid rgba(212,184,112,0.22);
 }
-.cp-housing-btn:hover { opacity: 0.75; }
-/* Locate: a button of its own, in the profile's gold (it used to inherit a
-   colour from a row that set none, and came out near black). */
-.cp-housing.cp-find { padding: 0; gap: 10px; flex-wrap: wrap; }
-.cp-where { color: rgba(226,208,164,0.9); font-size: 0.8rem; }
-.cp-find .cp-housing-btn {
+.cp-now-what { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: #f0dfb4; font-size: 0.92rem; }
+.cp-now-what > .kwi { width: 24px; height: 24px; flex: none; color: #e6c878; vertical-align: 0; }
+.cp-now-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.cp-now-lbl { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(212,184,112,0.6); }
+/* Locate: a button of its own, in the profile's gold. */
+.cp-locate {
+  flex: none;
+  display: inline-flex; align-items: center; gap: 5px;
   color: #e6c878;
-  border-color: rgba(212,184,112,0.45);
+  border: 1px solid rgba(212,184,112,0.45);
   background: rgba(239,159,39,0.1);
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 5px 11px;
-  border-radius: 6px;
-  white-space: nowrap;
+  font: inherit; font-size: 0.8rem; font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 8px;
+  white-space: nowrap; cursor: pointer;
 }
-.cp-find .cp-housing-btn:hover { opacity: 1; background: rgba(239,159,39,0.2); }
+.cp-locate:hover { background: rgba(239,159,39,0.2); }
+.cp-locate .kwi { width: 16px; height: 16px; vertical-align: 0; }
 
 /* ── Condition pills ── */
 .cp-condition-row {
@@ -5623,19 +5627,6 @@ body.login-mode .hero-text-welcome {
   color: rgba(214,190,130,0.72);
   font-style: italic;
   padding: 4px 0;
-}
-
-/* ── Citizen profile — partner / parents ── */
-.cp-partner {
-  font-size: 0.78rem;
-  color: #e090c0;
-  margin-bottom: 4px;
-}
-.cp-partner strong { color: #f0b0d8; }
-.cp-parents {
-  font-size: 0.72rem;
-  color: rgba(192,160,80,0.5);
-  margin-bottom: 4px;
 }
 
 /* ── Child citizen row styling ── */
@@ -11342,4 +11333,7 @@ body.kw-shell #screen-game .map-zoom-ctrls { display: none !important; }   /* ph
 /* Drawn icons (js/icons.js, the sprite in index.html): sized by the text
    beside them, drawn in its colour. */
 .kwi { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.25em; flex: none; overflow: visible; }
+/* The soft colour inside a drawn icon (the tinted shapes in the sprite carry
+   their own colour). A place that wants plain line icons sets --kwi-wash: 0. */
+.kw-w { fill-opacity: var(--kwi-wash, 0.5); }
 .kwi-dot { display: inline-block; width: 0.62em; height: 0.62em; margin: 0 0.3em; border-radius: 50%; background: #4caf50; vertical-align: 0.04em; }
