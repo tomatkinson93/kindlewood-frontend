@@ -18,6 +18,8 @@
   const doc = global.document;
   const SOUND = { on: 'ui/pop_on.mp3', off: 'ui/pop_off.mp3', min: 'ui/minimize.wav' };
   const sound = k => { if (typeof global.playSfx === 'function') global.playSfx(SOUND[k]); };
+  // An icon by name from the sprite (js/icons.js); anything else is shown as text.
+  const ico = n => global.KWIcon && /^[a-z][a-z0-9-]*$/.test(n) ? global.KWIcon.html(n) : esc(n);
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const DOUBLE_MS = 450;
 
@@ -27,13 +29,13 @@
   // The buttons for a building, in order (Enter first). `o`: { enter,
   // upgrade?, demolish?, who? }. Pure.
   function items(o, inside = 0) {
-    const out = [{ key: 'enter', icon: '🚪', label: 'Enter', big: true }, { key: 'min', icon: '👁', label: 'Minimise' }];
-    if (o.upgrade) out.push({ key: 'upgrade', icon: '⬆', label: 'Upgrade' });
-    if (o.demolish) out.push({ key: 'demolish', icon: '🔨', label: 'Demolish' });
+    const out = [{ key: 'enter', icon: 'door', label: 'Enter', big: true }, { key: 'min', icon: 'eye', label: 'Minimise' }];
+    if (o.upgrade) out.push({ key: 'upgrade', icon: 'up', label: 'Upgrade' });
+    if (o.demolish) out.push({ key: 'demolish', icon: 'pick', label: 'Demolish' });
     // A place with no inside (the village green, the Wonder site) has nobody in it.
-    if (!o.open) out.push({ key: 'who', icon: '👥', label: "Who's here" + (inside ? ' (' + inside + ')' : '') });
+    if (!o.open) out.push({ key: 'who', icon: 'people', label: "Who's here" + (inside ? ' (' + inside + ')' : '') });
     // A building's own extras (the Guild Hall: today's news). [{ key, icon, label, run }]
-    for (const x of o.extra || []) if (x && x.key && x.run) out.push({ key: 'x-' + x.key, icon: x.icon || '•', label: x.label || x.key });
+    for (const x of o.extra || []) if (x && x.key && x.run) out.push({ key: 'x-' + x.key, icon: x.icon || 'spark', label: x.label || x.key });
     return out;
   }
   // Where the buttons round Enter go: evenly round a circle from the top.
@@ -105,7 +107,7 @@
     m.innerHTML = list.map((it, i) => {
       const p = i ? pts[i - 1] : { x: 0, y: 0 };
       return `<button type="button" class="kwv-rb${it.big ? ' kwb-enter' : ''}" role="menuitem" data-kwb="${it.key}" style="--rx:${p.x}px;--ry:${p.y}px">`
-        + `<span class="kwv-rb-i" aria-hidden="true">${it.icon}</span><span class="kwv-rb-l">${esc(it.label)}</span></button>`;
+        + `<span class="kwv-rb-i" aria-hidden="true">${ico(it.icon)}</span><span class="kwv-rb-l">${esc(it.label)}</span></button>`;
     }).join('');
     m.addEventListener('click', ev => { ev.stopPropagation(); const b = ev.target.closest('[data-kwb]'); if (b) go(b.getAttribute('data-kwb')); });
     m.addEventListener('dblclick', ev => ev.stopPropagation());

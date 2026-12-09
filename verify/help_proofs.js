@@ -44,7 +44,7 @@ check('1j. each topic leads to the one before and the one after', /data-action="
 check('1k. it opens over whichever screen asked: windows stack above the older overlays, and Help no longer borrows one', /if \(!global\.KWWindow\) return null;/.test(HJ) && !/community-modal/.test(HJ) && !/kw-help-top/.test(read('css/dialog.css'))
   && /--z-window:\s+100200/.test(read('css/tokens.css')) && /w\.el\.style\.zIndex = `calc\(var\(--z-window\) \+ \$\{i\}\)`/.test(read('js/window.js')));
 
-check('1f. every topic icon is one emoji (joined emoji split apart on some systems)', w.KWHelp.TOPICS.every(t => !/\u200d/.test(t.icon) && Array.from(t.icon.replace(/\ufe0f/g, '')).length === 1)
+check('1f. every topic icon is a drawn one that the sprite has', w.KWHelp.TOPICS.every(t => /^[a-z][a-z0-9-]*$/.test(t.icon) && read('index.html').includes('<symbol id="kw-i-' + t.icon + '"'))
   && /\.kwhelp-ico \{ flex: none; width: 1\.6em; text-align: center; \}/.test(WCSS));
 
 console.log('2. Numbers match the game');

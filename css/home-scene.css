@@ -981,3 +981,15 @@ body.kw-photo #settlement-view .kwv-here { display: none; }
   #settlement-view .kwv-zzz { width: auto; height: auto; white-space: nowrap; transform: translate(-30%, -100%); }
   #settlement-view .kwv-zzz i { position: static; animation: none; opacity: 0.9; }
 }
+
+/* Drawn icons on Home (build step 36): the menus round a citizen and a
+   building, the name tag's pin, speech bubbles and the floating notes. */
+#settlement-view .kwv-rb-i .kwi { display: block; width: 24px; height: 24px; }
+#settlement-view .kwb-radial .kwv-rb.kwb-enter .kwv-rb-i .kwi { width: 30px; height: 30px; }
+#settlement-view .kwv-here-pin .kwi { display: block; width: 20px; height: 20px; color: #ffd27a; }
+#settlement-view .kwv-say .kwi { width: 18px; height: 18px; vertical-align: -4px; }
+#settlement-view .kwv-float .kwi { width: 17px; height: 17px; vertical-align: -3px; }
+#settlement-view :is(.kwv-say, .kwv-float) :is(.kwi-heart, .kwi-bond) { color: #b3362f; }
+#settlement-view .kwv-say :is(.kwi-star, .kwi-spark, .kwi-lantern, .kwi-cheer) { color: #a8700c; }
+#settlement-view .kwv-say :is(.kwi-rain, .kwi-storm, .kwi-sad, .kwi-tear) { color: #4a5a78; }
+#settlement-view .kwv-follow-h .kwi { width: 18px; height: 18px; }

@@ -26,7 +26,7 @@ console.log('1. The town card');
   const h = K.townHtml();
   check('1a. the name (escaped), tier, species and beds', /Visual &lt;Camp&gt;/.test(h) && /Village · Mice · Beds 6 of 20/.test(h));
   check('1b. children, youths, adults, elders (the dead left out)', /<b>2<\/b><span>Children/.test(h) && /<b>1<\/b><span>Youths/.test(h) && /<b>2<\/b><span>Adults/.test(h) && /<b>1<\/b><span>Elders/.test(h));
-  check('1c. happiness and food; food falling is marked', /70% happy/.test(h) && /kwc-bad">🍖 food -2\.5\/hr/.test(h));
+  check('1c. happiness and food; food falling is marked', /70% happy/.test(h) && /kwc-bad">(<svg class="kwi kwi-food"[^>]*><use href="#kw-i-food"><\/use><\/svg>)? food -2\.5\/hr/.test(h) && !/🍖|😊/.test(h));
   check('1d. under way: a raid first, an outpost building going up, citizens on quests (no construction timers exist for town buildings)', /Under way/.test(h) && h.indexOf('Raiders strike the Farmstead') < h.indexOf('Bunkhouse at Logging Camp') && !/Sawpit/.test(h) && /1 on a quest/.test(h));
   check('1e. first steps sit on the card (one #fs-slot in the page: the panel leaves it out)', /id="fs-slot"/.test(h) && /window\.KWPlaces \? '' : '<div id="fs-slot">'/.test(MJ));
   check('1f. today\'s chronicle from /api/families/all/chronicle, at most three lines, cached a minute', /\/api\/families\/all\/chronicle/.test(J) && /slice\(0, 3\)/.test(J) && /< 60000/.test(J));

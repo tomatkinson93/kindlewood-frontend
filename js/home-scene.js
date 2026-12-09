@@ -24,6 +24,7 @@
   const doc = global.document;
   const fn = name => typeof global[name] === 'function';
   const call = (name, ...a) => { if (fn(name)) return global[name](...a); };
+  const ico = n => global.KWIcon ? global.KWIcon.html(n) : '';   // a drawn icon by name (js/icons.js)
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // ── Leaving for a full screen, and coming back ─────────────────────────
   // The Tavern, the Market and Fishing are full screens that sit over the
@@ -376,14 +377,14 @@
   const has = t => !fn('_hasBuilding') || global._hasBuilding(t);
   function townList() {
     return [
-      { key: 'stores',   label: '🎒 Stores',          run: () => call('openInventoryModal') },
-      { key: 'upgrade',  label: '⬆️ Upgrade the town', run: () => call('openTierUpgradeModal') },
-      { key: 'tavern',   label: '🍺 Tavern',           run: () => { leaveFor('tavern'); call('visitTavern'); } },
-      { key: 'fishing',  label: '🎣 Fishing',          run: () => { leaveFor('fishing'); call('visitFishingPost'); } },
-      { key: 'research', label: '📚 Research',         run: () => call('openLibrary'), unlock: () => has('library') },
-      { key: 'crafting', label: '🔨 Crafting',         run: () => call('openCraftingAny'), unlock: () => has('craft:any') },
-      { key: 'festival', label: '🎉 Festival',         run: () => global.KWTown && global.KWTown.open('festival'), unlock: () => !!global.KWTown },
-      { key: 'wonders',  label: '🏛 Wonders',          run: () => global.KWTown && global.KWTown.open('wonders'), unlock: () => !!global.KWTown && has('tier:city') },
+      { key: 'stores',   icon: 'inventory', label: 'Stores', run: () => call('openInventoryModal') },
+      { key: 'upgrade',  icon: 'up', label: 'Upgrade the town', run: () => call('openTierUpgradeModal') },
+      { key: 'tavern',   icon: 'tankard', label: 'Tavern', run: () => { leaveFor('tavern'); call('visitTavern'); } },
+      { key: 'fishing',  icon: 'fish', label: 'Fishing', run: () => { leaveFor('fishing'); call('visitFishingPost'); } },
+      { key: 'research', icon: 'book', label: 'Research', run: () => call('openLibrary'), unlock: () => has('library') },
+      { key: 'crafting', icon: 'anvil', label: 'Crafting', run: () => call('openCraftingAny'), unlock: () => has('craft:any') },
+      { key: 'festival', icon: 'festival', label: 'Festival', run: () => global.KWTown && global.KWTown.open('festival'), unlock: () => !!global.KWTown },
+      { key: 'wonders',  icon: 'wonder', label: 'Wonders', run: () => global.KWTown && global.KWTown.open('wonders'), unlock: () => !!global.KWTown && has('tier:city') },
     ].filter(t => !t.unlock || t.unlock());
   }
   function fillProfile() {
@@ -391,8 +392,8 @@
     if (!box) return;
     const on = namesOn();
     box.innerHTML = '<div class="profile-menu-label">In town</div>'
-      + townList().map(t => `<button type="button" class="profile-menu-item" role="menuitem" data-kwh-pm="${t.key}">${esc(t.label)}</button>`).join('')
-      + `<button type="button" class="profile-menu-item" role="menuitemcheckbox" aria-checked="${on}" data-kwh-pm="names">🏷 Show names: ${on ? 'on' : 'off'}</button>`;
+      + townList().map(t => `<button type="button" class="profile-menu-item" role="menuitem" data-kwh-pm="${t.key}">${ico(t.icon)} ${esc(t.label)}</button>`).join('')
+      + `<button type="button" class="profile-menu-item" role="menuitemcheckbox" aria-checked="${on}" data-kwh-pm="names">${ico('tag')} Show names: ${on ? 'on' : 'off'}</button>`;
     if (!box._wired) {
       box._wired = true;
       box.addEventListener('click', e => {

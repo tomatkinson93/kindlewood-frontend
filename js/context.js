@@ -22,6 +22,7 @@
   'use strict';
   const doc = global.document;
   const isPhone = () => !!(doc.body && doc.body.classList.contains('kw-shell'));
+  const ico = n => (global.KWIcon ? global.KWIcon.html(n) : '');   // a drawn icon by name (js/icons.js)
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const g = name => { try { return global[name] !== undefined ? global[name] : (0, eval)(`typeof ${name} !== 'undefined' ? ${name} : undefined`); } catch (e) { return undefined; } };
 
@@ -108,7 +109,7 @@
     const happy = working.length ? Math.round(working.reduce((t, c) => t + (c.life?.happiness ?? c.happiness ?? 70), 0) / working.length) : null;
     return `<button type="button" class="kwc-strip-town" data-kwc="card" aria-expanded="${open}" aria-controls="kwc-card-more">`
       + `<span class="kwc-town-name">${esc(s.name || 'Your town')}</span>`
-      + `<span class="kwc-strip-facts">${esc(cap(s.tier || 'camp'))}${beds != null ? ` · Beds ${cits.length}/${beds}` : ''}${happy != null ? ` · 😊 ${happy}%` : ''}</span>`
+      + `<span class="kwc-strip-facts">${esc(cap(s.tier || 'camp'))}${beds != null ? ` · Beds ${cits.length}/${beds}` : ''}${happy != null ? ` · ${ico('happy')} ${happy}%` : ''}</span>`
       + `<span class="kwc-chev" aria-hidden="true">${open ? '▴' : '▾'}</span></button>`;
   }
   // `opts.card`: the desktop card (no first steps, no name line: the strip has it).
@@ -136,7 +137,7 @@
       + `<div class="kwc-town-sub">${esc(cap(s.tier || 'camp'))} · ${esc(cap(gd.species || s.species || ''))}${beds != null ? ` · Beds ${cits.length} of ${beds}` : ''}</div>`
       + `<div class="kwc-ages">${[['Children', n('child')], ['Youths', n('youth')], ['Adults', n('adult')], ['Elders', n('elder')]]
           .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>`
-      + `<div class="kwc-mood">${happy != null ? `<span>😊 ${happy}% happy</span>` : ''}${food != null ? `<span class="${food < 0 ? 'kwc-bad' : ''}">🍖 food ${food >= 0 ? '+' : ''}${Math.round(food * 10) / 10}/hr</span>` : ''}${global.KWDecor ? global.KWDecor.charmHtml() : ''}</div>`
+      + `<div class="kwc-mood">${happy != null ? `<span>${ico('happy')} ${happy}% happy</span>` : ''}${food != null ? `<span class="${food < 0 ? 'kwc-bad' : ''}">${ico('food')} food ${food >= 0 ? '+' : ''}${Math.round(food * 10) / 10}/hr</span>` : ''}${global.KWDecor ? global.KWDecor.charmHtml() : ''}</div>`
       + (opts.card ? '' : `<div class="kwc-needs">${global.KWFamilies && global.KWFamilies.needsChipHtml ? global.KWFamilies.needsChipHtml() : ''}</div>`)
       + (opts.card ? '' : `<div class="kwc-going">${global.KWBuild ? global.KWBuild.chipHtml() : ''}</div><div class="kwc-upkeep">${global.KWUpkeep ? global.KWUpkeep.chipHtml() : ''}</div>`)
       + (opts.card ? '' : fs ? `<div id="fs-slot" class="kwc-fs">${fs}</div>` : '<div id="fs-slot"></div>')

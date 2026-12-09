@@ -31,6 +31,10 @@
 // ══════════════════════════════════════════════════════════════════════════
 (function (global) {
   const doc = global.document;
+  // Drawn icons (js/icons.js): one by name, and text with its picture
+  // characters drawn (speech bubbles, the little floating notes).
+  const ico = n => global.KWIcon ? global.KWIcon.html(n) : '';
+  const pic = t => global.KWIcon ? global.KWIcon.rich(t) : String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
   // ── Pure rules (verify/scene_proofs.js) ─────────────────────────────────
 
@@ -1486,7 +1490,7 @@
     }
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const lines = F.lines.slice(-6);
-    el.innerHTML = `<div class="kwv-follow-h"><span aria-hidden="true">👣</span> <b>Following ${esc(F.name)}</b><button type="button" class="kwv-follow-x" data-kwv-unfollow aria-label="Stop following">×</button></div>`
+    el.innerHTML = `<div class="kwv-follow-h">${ico('follow')} <b>Following ${esc(F.name)}</b><button type="button" class="kwv-follow-x" data-kwv-unfollow aria-label="Stop following">×</button></div>`
       + (lines.length ? `<ol class="kwv-follow-l" aria-live="polite">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : '<p class="kwv-follow-n">Nothing to tell yet today.</p>');
   }
   // Each frame: keep them centred; say what they do; go with them.
@@ -1698,7 +1702,7 @@
     const says = w.how === 'home' ? 'is at home' : w.key && w.key === ROLE_BUILDING[c.role] ? 'is at work here' : 'is in here';
     el.setAttribute('aria-label', `${first} ${says}. Call them to the door`);
     el.title = 'Call them to the door';
-    const pin = doc.createElement('span'); pin.className = 'kwv-here-pin'; pin.setAttribute('aria-hidden', 'true'); pin.textContent = '📍';
+    const pin = doc.createElement('span'); pin.className = 'kwv-here-pin'; pin.setAttribute('aria-hidden', 'true'); pin.innerHTML = ico('pin');
     const who = doc.createElement('span'); who.className = 'kwv-here-t';
     const line = doc.createElement('span');
     const b = doc.createElement('b'); b.textContent = first;
@@ -1877,7 +1881,7 @@
     if (!S.layer) return;
     const f = doc.createElement('span');
     f.className = 'kwv-float' + (tone ? ' kwv-float-' + tone : '');
-    f.textContent = text;
+    f.innerHTML = pic(text);
     f.style.left = Math.round(x) + 'px'; f.style.top = Math.round(y) + 'px';
     S.layer.appendChild(f);
     setTimeout(() => f.remove(), 2200);
@@ -1888,7 +1892,7 @@
     let b = v.el.querySelector('.kwv-say');
     if (!text) { if (b) b.remove(); return; }
     if (!b) { b = doc.createElement('span'); b.className = 'kwv-say'; v.el.appendChild(b); }
-    b.textContent = text;
+    b.innerHTML = pic(text);
   }
 
   // A child: walks a little behind a parent, now and then runs ahead and
@@ -2137,17 +2141,17 @@
   // for them) adds Talk to… and Praise, greyed (`off`) once used. Pure.
   function menuItems(c, social) {
     const youth = c.stage === 'youth', child = !youth && (c.stage === 'child' || (!c.stage && c.life_stage === 'child'));
-    const items = [{ key: 'inspect', icon: '🔍', label: 'Inspect' }];
+    const items = [{ key: 'inspect', icon: 'inspect', label: 'Inspect' }];
     if (social) {
-      items.push({ key: 'talk', icon: '💬', label: social.talked ? 'Chatted today' : 'Talk to…', off: !!social.talked });
+      items.push({ key: 'talk', icon: 'chat', label: social.talked ? 'Chatted today' : 'Talk to…', off: !!social.talked });
       const none = social.ready && !social.praised && social.praiseLeft <= 0;
-      items.push({ key: 'praise', icon: '👏', label: social.praised ? 'Praised today' : none ? 'No praise left' : social.ready ? `Praise (${social.praiseLeft})` : 'Praise', off: !!social.praised || none });
+      items.push({ key: 'praise', icon: 'praise', label: social.praised ? 'Praised today' : none ? 'No praise left' : social.ready ? `Praise (${social.praiseLeft})` : 'Praise', off: !!social.praised || none });
     }
-    items.push({ key: 'family', icon: '👪', label: 'Family' });
-    if (youth) items.push({ key: 'apprentice', icon: '🎓', label: 'Apprenticeship' });
-    else if (!child) items.push({ key: 'work', icon: '🛠️', label: 'Change work' });
-    items.push({ key: 'house', icon: '🏡', label: 'House' });
-    if (social) items.push({ key: 'follow', icon: '👣', label: 'Follow' });   // (with the newer buttons, where the engine's page has them)
+    items.push({ key: 'family', icon: 'families', label: 'Family' });
+    if (youth) items.push({ key: 'apprentice', icon: 'book', label: 'Apprenticeship' });
+    else if (!child) items.push({ key: 'work', icon: 'spade', label: 'Change work' });
+    items.push({ key: 'house', icon: 'home', label: 'House' });
+    if (social) items.push({ key: 'follow', icon: 'follow', label: 'Follow' });   // (with the newer buttons, where the engine's page has them)
     return items;
   }
   // Where the buttons go: an arc of `n` around `centre` degrees (−90 is
@@ -2239,7 +2243,7 @@
     m.style.left = Math.round(v.x) + 'px';
     m.style.top = Math.round(v.y - head) + 'px';
     m.innerHTML = items.map((it, i) => `<button type="button" class="kwv-rb${it.off ? ' kwv-rb-off' : ''}" role="menuitem" data-kwv-act="${it.key}"${it.off ? ' aria-disabled="true"' : ''} style="--rx:${pts[i].x}px;--ry:${pts[i].y}px">`
-      + `<span class="kwv-rb-i" aria-hidden="true">${it.icon}</span><span class="kwv-rb-l">${it.label}</span></button>`).join('');
+      + `<span class="kwv-rb-i" aria-hidden="true">${ico(it.icon)}</span><span class="kwv-rb-l">${it.label}</span></button>`).join('');
     m.addEventListener('click', e => {
       e.stopPropagation();
       const b = e.target.closest('[data-kwv-act]');

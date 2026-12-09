@@ -16,7 +16,7 @@ const ADMIN = ['life-admin.js', 'funnel-admin.js', 'item_admin.js', 'happenings-
 
 console.log('1. Out of the page');
 {
-  check('1a. no ⚗ panel markup in index.html (about 480 lines lighter)', !/id="cheat-modal"/.test(H) && !/class="cheat-tab"/.test(H) && H.split('\n').length < 1600, H.split('\n').length + ' lines');
+  check('1a. no ⚗ panel markup in index.html (about 480 lines lighter)', !/id="cheat-modal"/.test(H) && !/class="cheat-tab"/.test(H) && H.split('\n').length < 1700, H.split('\n').length + ' lines');
   check('1b. nor its admin-only scripts', ADMIN.every(f => !H.includes('/js/' + f)) && !H.includes('card-admin'));
   check('1c. index.html loads only the small loader, and keeps the ⚗ button (hidden until admin)', /js\/dev-tools\.js/.test(H) && /class="btn-cheat"[^>]*style="display:none"/.test(H));
   // The host (Porkbun static hosting, NGINX) ignores .htaccess: the file is off the site because it isn't in the repo.

@@ -51,7 +51,7 @@ console.log('3. In the scene');
   check('3e. a click on them opens the news instead of their menu', /if \(v\.act && v\.act\.onClick\) \{ if \(M\.v\) deselect\(true, true\); sound\('on'\); try \{ v\.act\.onClick\(v\.id\); \}/.test(E));
   check('3f. a screen reader hears who they are, and their own name comes back after', /v\.el\.setAttribute\('aria-label', opts\.label\)/.test(E) && /if \(v\.act && v\.act\.was\) v\.el\.setAttribute\('aria-label', v\.act\.was\);/.test(E));
   check('3g. no Guild Hall: no crier (the script needs its door)', /const d = doorOf\(st\.door\);\n      if \(!d\) return null;/.test(E));
-  check('3h. the same news is on the Guild Hall\'s menu at any hour', /extra: o\.id === 'guild_hall' && window\.KWCrier \? \[\{ key: 'news', icon: '📜', label: "Today's news"/.test(SV) && /for \(const x of o\.extra \|\| \[\]\)/.test(BM) && /what\.indexOf\('x-'\) === 0/.test(BM));
+  check('3h. the same news is on the Guild Hall\'s menu at any hour', /extra: o\.id === 'guild_hall' && window\.KWCrier \? \[\{ key: 'news', icon: 'quests', label: "Today's news"/.test(SV) && /for \(const x of o\.extra \|\| \[\]\)/.test(BM) && /what\.indexOf\('x-'\) === 0/.test(BM));
 }
 
 console.log('4. It reads only');

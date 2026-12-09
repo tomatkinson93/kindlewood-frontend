@@ -47,7 +47,7 @@ console.log('2. Size and name');
 
 console.log('3. Photo mode');
 {
-  check('3a. a camera chip on Home, pressed while on', /key: 'photo',\s+label: 'Photo',\s+glyph: '📷'/.test(P) && /on: \(\) => !!\(global\.KWPhoto && global\.KWPhoto\.on\)/.test(P));
+  check('3a. a camera chip on Home, pressed while on', /key: 'photo',\s+label: 'Photo',\s+glyph: 'camera'/.test(P) && /on: \(\) => !!\(global\.KWPhoto && global\.KWPhoto\.on\)/.test(P));
   check('3b. the interface over the scene steps aside', /body\.kw-photo #kw-moments, body\.kw-photo #kw-town-card, body\.kw-photo #settlement-view \.sv-header/.test(CSS) && /body\.kw-photo #settlement-view \.kwh-plate/.test(CSS) && /body\.kw-photo #kw-place-tools > :not\(\[data-tool="photo"\]\) \{ display: none !important; \}/.test(CSS));
   check('3c. four times of day and four skies to choose from', K.PHASES.map(p => p[0]).join() === 'dawn,day,dusk,night' && K.SKIES.map(p => p[0]).join() === 'clear,cloudy,rain,snow');
   check('3d. the choice is a look held on this device', /C\.preview\(S\.phase\)/.test(J) && /A\.preview\(S\.phase\)/.test(J) && /W\.preview\(S\.sky\)/.test(J));

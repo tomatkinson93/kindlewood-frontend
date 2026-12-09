@@ -162,7 +162,7 @@ const tick = () => new Promise(r => setImmediate(r));
       await K.loadDefs();
       env.win.gameData = { buildings: [{ type: 'farm', level: 1 }] };
       const opts = K.roleOptionsHtml({ role: 'farmer', class_levels: { farmer: 10, porter: 3 } });
-      check('4. job picker: levels per job; jobs without their building can\'t be picked', /🌾 Farmer · Lv 10/.test(opts) && /value="miner"\s+disabled>⛏️ Miner · needs a Mine/.test(opts) && /🎒 Porter · Lv 3/.test(opts) && !/merchant/.test(opts));
+      check('4. job picker (words only: a list cannot hold a drawing): levels per job; jobs without their building can\'t be picked', />Farmer · Lv 10</.test(opts) && /value="miner"\s+disabled>Miner · needs a Mine/.test(opts) && />Porter · Lv 3</.test(opts) && !/merchant/.test(opts));
       const badge = K.badgeHtml({ career: { class_key: 'farmer', level: 10, title: 'Farmer', pct: 0.5, points_free: 8, fork_ready: true, years: 7 } });
       check('4b. profile badge: title, level, years, a ring, an alert when a path waits', /Farmer · Lv 10 · 7 yrs/.test(badge) && /--deg:180deg/.test(badge) && /cr-dot/.test(badge));
       const tab = env.getEl('cp-career-content');

@@ -22,9 +22,9 @@ const ROLE_ICONS = {
   forager: '🍄', archer: '🏹', porter: '🎒', wizard: '🔮', hearthkeeper: '🔥',
 };
 const TRAIT_ICONS = {
-  strong:'💪', quick:'⚡', hardy:'🛡', genius:'🧠', charming:'✨',
-  frail:'🩹', clumsy:'🌀', slow_learner:'🐢', night_worker:'🌙',
-  greedy:'🍖', loyal:'❤️', wanderer:'🗺', brave:'🦁', shaken:'😨', shield:'🛡️',
+  strong:'strong', quick:'energy', hardy:'clan', genius:'quill', charming:'spark',
+  frail:'scar', clumsy:'swirl', slow_learner:'snail', night_worker:'moon',
+  greedy:'wealth', loyal:'heart', wanderer:'map', brave:'sword', shaken:'shaken', shield:'clan',
 };
 const TRAIT_LABELS = {
   strong:'Strong', quick:'Quick', hardy:'Hardy', genius:'Genius', charming:'Charming',
@@ -46,6 +46,8 @@ function loadTraitDefs() {
   return _traitDefsLoading;
 }
 const _cpEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+// A drawn icon by name, from the sprite (js/icons.js).
+function _cpIco(name) { return window.KWIcon ? KWIcon.html(name) : ''; }
 // One trait: its name, what it is, and what it does. All of it is on the
 // chip (a phone has no hover); pointing at it says the same in one line.
 // `defs`: id → { label, desc, does: [..] }. Pure.
@@ -54,7 +56,7 @@ function traitChipHtml(t, defs = TRAIT_DEFS) {
   const name = (d && d.label) || TRAIT_LABELS[t] || t;
   const tip = d ? [d.desc].concat(does).filter(Boolean).join(' · ') : '';
   return `<div class="cp-trait cp-trait-full" data-trait="${_cpEsc(t)}" tabindex="0"${tip ? ` title="${_cpEsc(tip)}"` : ''}>
-          <span class="cp-trait-icon">${TRAIT_ICONS[t] || '✦'}</span>
+          <span class="cp-trait-icon">${_cpIco(TRAIT_ICONS[t] || 'spark')}</span>
           <div>
             <div class="cp-trait-name">${_cpEsc(name)}</div>${d && d.desc ? `
             <div class="cp-trait-desc">${_cpEsc(d.desc)}</div>` : ''}${does.length ? `
@@ -76,7 +78,7 @@ function cpWhereHtml(c) {
 // A profile tab's face: the picture over the word, and a small pulsing mark
 // when something waits there (`fresh`: what, for the tooltip). Pure.
 function cpTabLabel(icon, label, fresh) {
-  return `<span class="cp-tab-i" aria-hidden="true">${icon}</span><span class="cp-tab-l">${label}</span>`
+  return `<span class="cp-tab-i" aria-hidden="true">${_cpIco(icon)}</span><span class="cp-tab-l">${label}</span>`
     + (fresh ? `<span class="cp-tab-new" role="img" aria-label="New: ${_cpEsc(fresh)}" title="${_cpEsc(fresh)}"></span>` : '');
 }
 const STAT_LABELS = {
@@ -294,15 +296,15 @@ function renderCitizensList() {
 // null. Shopkeepers and merchants minding an order are at home, so not away.
 function citizenAway(c) {
   if (!c) return null;
-  if (c.dungeon) return { icon: '💀', label: (c.dungeon.walking === 'out' ? '💀 Walking to ' : c.dungeon.walking === 'home' ? '💀 Walking home from ' : '💀 In ') + (c.dungeon.name || 'a dungeon') };
-  if (c.active_quest) return { icon: '⚔️', label: '⚔️ ' + (c.active_quest.clan ? 'On a clan quest' : 'On Quest') };
-  if (window._diploEnvoyIds && window._diploEnvoyIds.has(c.id)) return { icon: '📨', label: '📨 Diplomat' };
-  if (c.expedition) return { icon: '🗺', label: '🗺 Scouting' };
-  if (c.haul && c.haul.kind === 'post') return { icon: '🚶', label: '🚶 Walking to the ' + (c.haul.outpost_name || 'outpost') };
-  if (c.haul && c.haul.kind === 'return') return { icon: '🏠', label: '🏠 Walking home from the ' + (c.haul.outpost_name || 'outpost') };
-  if (c.haul) return { icon: '🧺', label: '🧺 ' + (c.haul.status === 'returning' ? 'Hauling home from ' : 'Fetching from ') + (c.haul.outpost_name || 'an outpost') };
-  if (c.trade && c.trade.on_road) return { icon: c.trade.porter === 'ironhaven' ? '🏰' : c.trade.porter ? '🧺' : '🐾', label: c.trade.porter === 'ironhaven' ? '🏰 Off to Ironhaven' : c.trade.porter ? '🧺 Porter run' : '🐾 Trading' };
-  if (c.outpost) return { icon: c.outpost.post === 'garrison' ? '🛡️' : c.outpost.post === 'hauler' ? '🧺' : '👷', label: (c.outpost.post === 'garrison' ? '🛡️ Guarding ' : c.outpost.post === 'hauler' ? '🧺 Hauling for ' : '👷 At ') + 'the ' + c.outpost.name };
+  if (c.dungeon) return { icon: 'skull', label: (c.dungeon.walking === 'out' ? 'Walking to ' : c.dungeon.walking === 'home' ? 'Walking home from ' : 'In ') + (c.dungeon.name || 'a dungeon') };
+  if (c.active_quest) return { icon: 'battles', label: c.active_quest.clan ? 'On a clan quest' : 'On Quest' };
+  if (window._diploEnvoyIds && window._diploEnvoyIds.has(c.id)) return { icon: 'letter', label: 'Diplomat' };
+  if (c.expedition) return { icon: 'map', label: 'Scouting' };
+  if (c.haul && c.haul.kind === 'post') return { icon: 'walk', label: 'Walking to the ' + (c.haul.outpost_name || 'outpost') };
+  if (c.haul && c.haul.kind === 'return') return { icon: 'home', label: 'Walking home from the ' + (c.haul.outpost_name || 'outpost') };
+  if (c.haul) return { icon: 'basket', label: (c.haul.status === 'returning' ? 'Hauling home from ' : 'Fetching from ') + (c.haul.outpost_name || 'an outpost') };
+  if (c.trade && c.trade.on_road) return { icon: c.trade.porter === 'ironhaven' ? 'tower' : c.trade.porter ? 'basket' : 'paw', label: c.trade.porter === 'ironhaven' ? 'Off to Ironhaven' : c.trade.porter ? 'Porter run' : 'Trading' };
+  if (c.outpost) return { icon: c.outpost.post === 'garrison' ? 'clan' : c.outpost.post === 'hauler' ? 'basket' : 'tent', label: (c.outpost.post === 'garrison' ? 'Guarding ' : c.outpost.post === 'hauler' ? 'Hauling for ' : 'At ') + 'the ' + c.outpost.name };
   return null;
 }
 
@@ -339,11 +341,11 @@ function renderFamilyStatus(bs) {
   if (!bs) return '';
   const ready    = bs.sameHouse && bs.happyOk && bs.chance > 0;
   const statusColor = ready ? '#8ecf7e' : '#e8a06a';
-  const statusIcon  = ready ? '🍼' : '⏳';
+  const statusIcon  = _cpIco(ready ? 'child' : 'hourglass');
   const statusLabel = ready ? 'Can have children' : 'Not ready';
 
   const blockerHtml = bs.blockers.length
-    ? bs.blockers.map(b => `<div class="bs-blocker">⚠ ${b}</div>`).join('')
+    ? bs.blockers.map(b => `<div class="bs-blocker">${_cpIco('warn')} ${b}</div>`).join('')
     : '';
 
   const chanceBar = ready
@@ -352,12 +354,12 @@ function renderFamilyStatus(bs) {
         <div class="bs-chance-track"><div class="bs-chance-fill" style="width:${Math.min(100, bs.chance * (100/35))}%"></div></div>
         <span class="bs-chance-val">${bs.chance}%</span>
        </div>
-       ${bs.seasonBonus > 0 ? '<div class="bs-season-bonus">🌸 Spring bonus active (+' + bs.seasonBonus + '%)</div>' : ''}
-       ${bs.seasonBonus < 0 ? '<div class="bs-season-bonus neg">❄️ Winter penalty (' + bs.seasonBonus + '%)</div>' : ''}`
+       ${bs.seasonBonus > 0 ? '<div class="bs-season-bonus">' + _cpIco('flower') + ' Spring bonus active (+' + bs.seasonBonus + '%)</div>' : ''}
+       ${bs.seasonBonus < 0 ? '<div class="bs-season-bonus neg">Winter penalty (' + bs.seasonBonus + '%)</div>' : ''}`
     : '';
 
   return `
-    <div class="cp-section-label" style="margin-bottom:8px">🍼 Family</div>
+    <div class="cp-section-label" style="margin-bottom:8px">${_cpIco('child')} Family</div>
     <div class="bs-panel">
       <div class="bs-status-row">
         <span class="bs-status-icon">${statusIcon}</span>
@@ -374,7 +376,7 @@ function renderChildStatus(c) {
   const yearsLeft = Math.max(0, 16 - age);
   const pct = Math.min(100, (age / 16) * 100);
   return `
-    <div class="cp-section-label" style="margin-bottom:8px">🌱 Growing Up</div>
+    <div class="cp-section-label" style="margin-bottom:8px">${_cpIco('sprout')} Growing Up</div>
     <div class="bs-panel">
       <div class="bs-chance-row">
         <span class="bs-chance-label">Age ${age} — adult in ${yearsLeft} year${yearsLeft !== 1 ? 's' : ''}</span>
@@ -410,7 +412,7 @@ function _childStatsHtml(statBarBlurred) {
     + '<div class="cp-child-skills-veil">'
     + '<div class="cp-child-skills-blur">' + _childSkillBarsHtml() + '</div>'
     + '<div class="cp-child-skills-overlay">'
-    + '<div class="cp-child-skills-icon">🌱</div>'
+    + '<div class="cp-child-skills-icon">' + _cpIco('sprout') + '</div>'
     + '<div class="cp-child-skills-text">Still finding their path…</div>'
     + '<div class="cp-child-skills-sub">Skills reveal at adulthood</div>'
     + '</div></div></div></div>';
@@ -443,8 +445,8 @@ function renderCitizenProfile(c) {
   if (c.partner_id) {
     const partner = citizensData.find(p => p.id === c.partner_id);
     partnerHtml = partner
-      ? `<div class="cp-partner">💕 Partnered with <strong>${partner.name}</strong></div>`
-      : `<div class="cp-partner">💕 Has a partner</div>`;
+      ? `<div class="cp-partner">${_cpIco('bond')} Partnered with <strong>${partner.name}</strong></div>`
+      : `<div class="cp-partner">${_cpIco('bond')} Has a partner</div>`;
   }
 
   // Parents display
@@ -454,7 +456,7 @@ function renderCitizenProfile(c) {
     const pa = citizensData.find(p => p.id === parentIds[0]);
     const pb = citizensData.find(p => p.id === parentIds[1]);
     if (pa || pb) {
-      parentsHtml = `<div class="cp-parents">👨‍👩‍👧 Born to: ${[pa?.name, pb?.name].filter(Boolean).join(' & ')}</div>`;
+      parentsHtml = `<div class="cp-parents">${_cpIco('families')} Born to: ${[pa?.name, pb?.name].filter(Boolean).join(' & ')}</div>`;
     }
   }
 
@@ -467,14 +469,14 @@ function renderCitizenProfile(c) {
     let house = null;
     for (const n of hoods) house = house || n.houses.find(h => h.id === c.house_id);
     const hn = String(house?.display || 'a home in the Neighbourhood').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-    housingHtml = `<div class="cp-housing housed">🏡 Lives in <button class="cp-housing-btn" onclick="closeCitizenProfile(true); KWHood.open({ house: ${Number(c.house_id)} })">${hn}</button></div>`;
+    housingHtml = `<div class="cp-housing housed">${_cpIco('home')} Lives in <button class="cp-housing-btn" onclick="closeCitizenProfile(true); KWHood.open({ house: ${Number(c.house_id)} })">${hn}</button></div>`;
   } else {
-    housingHtml = `<div class="cp-housing unhoused">🚶 No bed — <button class="cp-housing-btn" onclick="closeCitizenProfile(true); KWHood.open()">Find them a home</button></div>`;
+    housingHtml = `<div class="cp-housing unhoused">${_cpIco('nohome')} No bed: <button class="cp-housing-btn" onclick="closeCitizenProfile(true); KWHood.open()">Find them a home</button></div>`;
   }
 
   // Where they are in the scene: Home opens where they are (js/families.js → KWCast.find).
   const findHtml = (window.KWFamilies && KWFamilies.locate && c.life_stage !== 'deceased' && !citizenAway(c))
-    ? `<div class="cp-housing cp-find">${cpWhereHtml(c)}<button class="cp-housing-btn" onclick="KWFamilies.locate(${Number(c.id)})" title="Home opens where they are">📍 Locate</button></div>` : '';
+    ? `<div class="cp-housing cp-find">${cpWhereHtml(c)}<button class="cp-housing-btn" onclick="KWFamilies.locate(${Number(c.id)})" title="Home opens where they are">${_cpIco('pin')} Locate</button></div>` : '';
 
   // Traits
   const visibleTraits = (c.visible_traits || []);
@@ -516,7 +518,7 @@ function renderCitizenProfile(c) {
 
   // Role selector
   const roleOptions = (window.KWCareers && KWCareers.roleOptionsHtml(c)) || getAvailableRoles().map(r =>
-    `<option value="${r}" ${c.role===r?'selected':''}>${ROLE_ICONS[r]||'?'} ${r.charAt(0).toUpperCase()+r.slice(1)}</option>`
+    `<option value="${r}" ${c.role===r?'selected':''}>${r.charAt(0).toUpperCase()+r.slice(1)}</option>`
   ).join('');
 
   const health = c.life?.health ?? 100;
@@ -542,16 +544,16 @@ function renderCitizenProfile(c) {
 
     <div class="cp-condition-row">
       <div class="cp-cond-pill" style="--col:${healthColor}">
-        <span>❤️</span><span>${health}%</span><span class="cp-cond-lbl">Health</span>
+        <span>${_cpIco('heart')}</span><span>${health}%</span><span class="cp-cond-lbl">Health</span>
       </div>
       <div class="cp-cond-pill cp-cond-pill--hoverable" id="cp-happiness-pill" style="--col:#a0c8e0;cursor:help">
-        <span>😊</span><span>${c.happiness_computed ?? happiness}%</span><span class="cp-cond-lbl">Happy ▾</span>
+        <span>${_cpIco('happy')}</span><span>${c.happiness_computed ?? happiness}%</span><span class="cp-cond-lbl">Happy ▾</span>
       </div>
       <div class="cp-cond-pill" style="--col:#c8a060">
-        <span>🍖</span><span>${c.life?.hunger??'?'}%</span><span class="cp-cond-lbl">Hunger</span>
+        <span>${_cpIco('meal')}</span><span>${c.life?.hunger??'?'}%</span><span class="cp-cond-lbl">Hunger</span>
       </div>
       <div class="cp-cond-pill" style="--col:#80c0a0">
-        <span>⚡</span><span>${c.life?.energy??'?'}%</span><span class="cp-cond-lbl">Energy</span>
+        <span>${_cpIco('energy')}</span><span>${c.life?.energy??'?'}%</span><span class="cp-cond-lbl">Energy</span>
       </div>
     </div>
 
@@ -559,18 +561,18 @@ function renderCitizenProfile(c) {
       <div class="cp-section-label">Role</div>
       ${c.stage === 'youth' ? _apprenticeHtml(c) : c.life_stage === 'child' ? `
         <div class="cp-child-labour-note">
-          <span class="cp-child-labour-icon">🚫</span>
+          <span class="cp-child-labour-icon">${_cpIco('child')}</span>
           <span>Child labour is frowned upon in <strong>${gameData?.settlement?.name || 'your settlement'}</strong>. Let them play for now.</span>
         </div>
       ` : isScouting ? `
-        <div class="cp-scouting-note">🗺 On expedition — returns in <strong>${formatDuration(Math.max(0, Math.ceil((new Date(c.expedition.completes_at) - Date.now()) / 1000)))}</strong></div>
+        <div class="cp-scouting-note">${_cpIco('map')} On expedition, back in <strong>${formatDuration(Math.max(0, Math.ceil((new Date(c.expedition.completes_at) - Date.now()) / 1000)))}</strong></div>
       ` : c.outpost ? `
-        <div class="cp-scouting-note">👷 Working at the ${c.outpost.name} (${c.outpost.q}·${c.outpost.r}). Bring them home from the outpost's tile on the map.</div>
+        <div class="cp-scouting-note">${_cpIco('tent')} Working at the ${c.outpost.name} (${c.outpost.q}·${c.outpost.r}). Bring them home from the outpost's tile on the map.</div>
       ` : c.trade ? `
         <div class="cp-scouting-note">${c.trade.on_road
-          ? `${c.trade.porter === 'ironhaven' ? '🏰 Carrying goods to Ironhaven' : c.trade.porter ? '🧺 Collecting goods for you' : '🐾 On a trade run'} — ${c.trade.status === 'returning' ? 'back home' : 'arrives'} in <strong>${formatDuration(Math.max(0, Math.ceil((new Date(c.trade.completes_at) - Date.now()) / 1000)))}</strong>`
-          : c.trade.shop ? `🏪 Minding the ${({ smithy: 'Smithy', jeweller: 'Jeweller', fishing_post: 'Fishing Post' })[c.trade.shop] || 'shop'}.`
-          : '⚖️ Working as a merchant at the Market.'}
+          ? `${c.trade.porter === 'ironhaven' ? _cpIco('tower') + ' Carrying goods to Ironhaven' : c.trade.porter ? _cpIco('basket') + ' Collecting goods for you' : _cpIco('paw') + ' On a trade run'}, ${c.trade.status === 'returning' ? 'back home' : 'arrives'} in <strong>${formatDuration(Math.max(0, Math.ceil((new Date(c.trade.completes_at) - Date.now()) / 1000)))}</strong>`
+          : c.trade.shop ? `${_cpIco('shop')} Minding the ${({ smithy: 'Smithy', jeweller: 'Jeweller', fishing_post: 'Fishing Post' })[c.trade.shop] || 'shop'}.`
+          : _cpIco('market') + ' Working as a merchant at the Market.'}
           <button class="cp-market-btn" onclick="if(typeof openMarket==='function'){openMarket({tab:'${c.trade.shop ? 'shops' : 'caravans'}'})}">Open Market</button></div>
       ` : `
         <select class="cp-role-select" onchange="updateCitizenRoleFromProfile(${c.id}, this.value)">
@@ -580,20 +582,20 @@ function renderCitizenProfile(c) {
     </div>
 
     <div class="cp-tabs">
-      <button class="cp-tab active" onclick="cpSwitchTab(this,'cp-tab-overview')">${cpTabLabel('📊', 'Stats')}</button>
-      <button class="cp-tab" data-cp="career" onclick="cpSwitchTab(this,'cp-tab-career'); KWCareers.renderTab(${c.id})">${cpTabLabel('🎓', 'Career', c.career && c.career.fork_ready ? 'A path to choose' : c.career && c.career.points_free ? `${c.career.points_free} perk point${c.career.points_free === 1 ? '' : 's'} to spend` : '')}</button>
+      <button class="cp-tab active" onclick="cpSwitchTab(this,'cp-tab-overview')">${cpTabLabel('stats', 'Stats')}</button>
+      <button class="cp-tab" data-cp="career" onclick="cpSwitchTab(this,'cp-tab-career'); KWCareers.renderTab(${c.id})">${cpTabLabel('book', 'Career', c.career && c.career.fork_ready ? 'A path to choose' : c.career && c.career.points_free ? `${c.career.points_free} perk point${c.career.points_free === 1 ? '' : 's'} to spend` : '')}</button>
       ${window.KWAbilities ? KWAbilities.tabHtml(c) : ''}
-      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-traits')">${cpTabLabel('✦', 'Traits')}</button>
-      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-rels')">${cpTabLabel('💛', 'Relationships')}</button>
-      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-family'); loadFamilyTree(${c.id})">${cpTabLabel('🌳', 'Family')}</button>
-      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-scars'); loadCitizenScars(${c.id})">${cpTabLabel('🩹', 'Scars')}</button>
+      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-traits')">${cpTabLabel('spark', 'Traits')}</button>
+      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-rels')">${cpTabLabel('heart', 'Relationships')}</button>
+      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-family'); loadFamilyTree(${c.id})">${cpTabLabel('tree', 'Family')}</button>
+      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-scars'); loadCitizenScars(${c.id})">${cpTabLabel('scar', 'Scars')}</button>
     </div>
 
     <div class="cp-tab-panel" id="cp-tab-overview">
       ${c.breeding_status ? renderFamilyStatus(c.breeding_status) : ''}
       ${c.life_stage === 'child' ? renderChildStatus(c) : ''}
       ${_heirloomsHtml(c)}
-      ${c.stage === 'elder' ? '<div class="cp-elder-note">🦉 An elder: still works, at 60% of their strength, and cheers the household. More easily hurt on the road.</div>' : ''}
+      ${c.stage === 'elder' ? '<div class="cp-elder-note">' + _cpIco('owl') + ' An elder: still works, at 60% of their strength, and cheers the household. More easily hurt on the road.</div>' : ''}
       ${c.life_stage === 'child' && c.family_hint ? `<div class="cr-hint">${c.family_hint.icon} ${c.family_hint.text}</div>` : ''}
       ${c.life_stage === 'child' ? _childStatsHtml(statBarBlurred) : _adultStatsHtml(c, statBar, skillBar)}
     </div>
@@ -642,14 +644,14 @@ function renderCitizenProfile(c) {
     }).join('');
     const _tipHtml =
       '<div class="cp-hb-row cp-hb-base">'
-      + '<span class="cp-hb-icon">⚖️</span>'
+      + '<span class="cp-hb-icon">' + _cpIco('market') + '</span>'
       + '<span class="cp-hb-label">Base happiness</span>'
       + '<span class="cp-hb-val">' + _base + '</span>'
       + '</div>'
       + _rows
       + '<div class="cp-hb-divider"></div>'
       + '<div class="cp-hb-row cp-hb-total">'
-      + '<span class="cp-hb-icon">😊</span>'
+      + '<span class="cp-hb-icon">' + _cpIco('happy') + '</span>'
       + '<span class="cp-hb-label">Total</span>'
       + '<span class="cp-hb-val">' + _hComputed + '</span>'
       + '</div>';
@@ -769,11 +771,11 @@ function renderCitizenScars(data) {
 
 function _severityIcon(severity) {
   switch (severity) {
-    case 'scratch':   return '🩹';
-    case 'wound':     return '🩸';
-    case 'scar':      return '⚔';
-    case 'crippling': return '💢';
-    case 'fatal':     return '🕯';
+    case 'scratch':   return _cpIco('scar');
+    case 'wound':     return _cpIco('scar');
+    case 'scar':      return _cpIco('sword');
+    case 'crippling': return _cpIco('warn');
+    case 'fatal':     return _cpIco('candle');
     default:          return '·';
   }
 }
@@ -822,7 +824,7 @@ function renderFamilyTree(data) {
     const isSubject = type === 'subject' && c.id === data.subject?.id;
     const icon = c.gender === 'female' ? '♀' : '♂';
     const iconColor = c.gender === 'female' ? '#e090c0' : '#70a8e0';
-    const badge = c.life_stage === 'child' ? '<span class="ft-child-badge">🍼</span>' : '';
+    const badge = c.life_stage === 'child' ? '<span class="ft-child-badge">' + _cpIco('child') + '</span>' : '';
     const gen = c.generation ? `<span class="ft-gen">Gen ${c.generation}</span>` : '';
     return `<div class="ft-card${isSubject ? ' ft-card--subject' : ''}" onclick="openCitizenProfile(${c.id})" title="${c.name}">
       <span class="ft-card-gender" style="color:${iconColor}">${icon}</span>
@@ -840,7 +842,7 @@ function renderFamilyTree(data) {
   // Siblings section below if any
   const siblingsHtml = data.siblings?.length
     ? `<div class="ft-siblings-section">
-        <div class="ft-siblings-label">👫 Siblings (${data.siblings.length})</div>
+        <div class="ft-siblings-label">${_cpIco('people')} Siblings (${data.siblings.length})</div>
         <div class="ft-siblings-row">${data.siblings.map(c => nodeCard(c, 'sibling')).join('')}</div>
       </div>`
     : '';
@@ -881,10 +883,10 @@ function _apprenticeHtml(c) {
   const teacher = a.mentor_name ? `Taught by <strong>${esc(a.mentor_name)}</strong>: learning at the full rate.`
     : a.class_key ? 'No mentor free: learning at half the rate. Another adult in this trade could teach them.' : '';
   return `<div class="cp-apprentice">
-      <div class="cp-apprentice-head">🎓 Apprentice${a.class_key ? ` ${esc(label(a.class_key))} · Lv ${a.level || 1}` : ''}</div>
+      <div class="cp-apprentice-head">${_cpIco('book')} Apprentice${a.class_key ? ` ${esc(label(a.class_key))} · Lv ${a.level || 1}` : ''}</div>
       ${a.class_key ? `<div class="kw-bar"><span style="width:${Math.max(0, Math.min(100, a.pct || 0))}%"></span></div>` : ''}
       <div class="cp-apprentice-note">${source} ${teacher} They help a little with the work (a quarter of an adult's output) and take up the trade for good at 12.</div>
-      ${a.hint ? `<div class="cr-hint">🔎 ${esc(a.hint)}</div>` : ''}
+      ${a.hint ? `<div class="cr-hint">${_cpIco('inspect')} ${esc(a.hint)}</div>` : ''}
       <label class="cp-apprentice-field">Trade
         <select class="cp-role-select" onchange="setApprenticeship(${c.id}, this.value, null)" aria-label="Trade to learn">${tradeOpts}</select></label>
       ${a.class_key ? `<label class="cp-apprentice-field">Mentor
@@ -899,7 +901,7 @@ function _rememberedHtml() {
   const rows = [...citizensRemembered].sort((a, b) => new Date(b.died_at || 0) - new Date(a.died_at || 0)).map(c => {
     const open = c.inheritance && c.inheritance.status === 'open';
     return `<button type="button" class="kwl-row" onclick="KWLife.openMemorial(${c.id})">
-      <span class="kwl-row-name">🕯 ${esc(c.name)}</span>
+      <span class="kwl-row-name">${_cpIco('candle')} ${esc(c.name)}</span>
       <span class="kwl-row-sub">${c.age != null ? 'aged ' + c.age : ''}${open ? ' · <b>their things wait for an heir</b>' : ''}</span></button>`;
   }).join('');
   return `<div class="kwl-list">${rows}</div>`;
@@ -909,7 +911,7 @@ function _rememberedHtml() {
 function _heirloomsHtml(c) {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   if (!c.heirlooms || !c.heirlooms.length) return '';
-  return `<div class="cp-heirlooms">🗝 ${c.heirlooms.map(h => `<span title="Handed down ${h.generations} time${h.generations === 1 ? '' : 's'}, from ${esc(h.from)}">${esc(h.name)}${h.bonus ? ` <b>+${h.bonus}%</b>` : ''}</span>`).join(', ')}</div>`;
+  return `<div class="cp-heirlooms">${_cpIco('key')} ${c.heirlooms.map(h => `<span title="Handed down ${h.generations} time${h.generations === 1 ? '' : 's'}, from ${esc(h.from)}">${esc(h.name)}${h.bonus ? ` <b>+${h.bonus}%</b>` : ''}</span>`).join(', ')}</div>`;
 }
 
 async function setApprenticeship(id, classKey, mentorId) {
@@ -1091,7 +1093,7 @@ function renderAllCitizens(sortKey, sortDir, filter) {
   const isChild = c => c.life_stage === 'child';
 
   tbody.innerHTML = list.map(c => {
-    const traits = (c.visible_traits||[]).map(t => '<span title="' + (TRAIT_LABELS[t]||t) + '">' + (TRAIT_ICONS[t]||'✦') + '</span>').join('');
+    const traits = (c.visible_traits||[]).map(t => '<span title="' + (TRAIT_LABELS[t]||t) + '">' + _cpIco(TRAIT_ICONS[t]||'spark') + '</span>').join('');
     const health = c.life?.health??100;
     const hc = health>60?'#4CAF50':health>30?'#FF9800':'#F44336';
     const happiness = c.happiness_computed ?? c.life?.happiness ?? 70;

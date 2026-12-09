@@ -26,10 +26,13 @@
 // ══════════════════════════════════════════════════════════════════════════
 (function (global) {
   'use strict';
+  const ico = n => (n && global.KWIcon ? global.KWIcon.html(n) : '');   // a drawn icon by name (js/icons.js)
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const townSpecies = () => { const gd = global.gameData; return (gd && (gd.species || (gd.settlement && gd.settlement.species))) || 'Mice'; };
-  const STAGE = { child: ['🍼', 'Child'], youth: ['🌱', 'Youth'], adult: ['', 'Adult'], elder: ['🦉', 'Elder'], deceased: ['🕯', 'Remembered'] };
-  const KIND = { birth: '🍼', came_of_age: '🎓', partnership: '💕', death: '🕯', inheritance: '📜', settler: '🧳', quest: '📜', raid: '🛡', discovery: '💎', craft: '⚒', town: '🏡' };
+  const STAGE = { child: ['child', 'Child'], youth: ['sprout', 'Youth'], adult: ['', 'Adult'], elder: ['owl', 'Elder'], deceased: ['candle', 'Remembered'] };
+  // → [the stage's icon as HTML, its word], or null for a stage we do not know.
+  const stage = k => (STAGE[k] ? [ico(STAGE[k][0]), STAGE[k][1]] : null);
+  const KIND = { birth: 'child', came_of_age: 'book', partnership: 'bond', death: 'candle', inheritance: 'key', settler: 'inventory', quest: 'quests', raid: 'clan', discovery: 'spark', craft: 'anvil', town: 'home' };
 
   const st = { lines: null, family: null, chronicle: { all: null }, more: {}, busy: false, error: null,
     view: { q: '', sort: 'size', open: {} },             // Family lines: search, order, which groups are unfolded
@@ -90,15 +93,15 @@
       <button type="button" class="kw-box kwf-card${f.living.length ? '' : ' kwf-gone'}" data-action="family" data-id="${f.id}">
         <div class="kw-box-title">The ${esc(f.name)} family</div>
         <div class="kw-list-row-sub">${f.head ? `Head: <b>${esc(f.head.name)}</b>, ${f.head.age}` : f.living.length ? 'No grown head yet' : 'The line has ended'}</div>
-        <div class="kwf-stages">${f.living.length ? esc(stageCounts(f.stages)) : ''}${f.remembered ? `${f.living.length ? ' · ' : ''}🕯 ${f.remembered} remembered` : ''}</div>
-        <div class="kwf-names">${f.living.slice(0, 6).map(m => `<span class="kw-chip">${STAGE[m.stage] ? STAGE[m.stage][0] : ''} ${esc(m.name.split(' ')[0])}</span>`).join(' ')}${f.living.length > 6 ? ` <span class="kw-chip">+${f.living.length - 6}</span>` : ''}</div>
-        ${f.heirlooms.length ? `<div class="kwf-heir">🗝 ${f.heirlooms.map(h => esc(h.name)).join(', ')}</div>` : ''}
+        <div class="kwf-stages">${f.living.length ? esc(stageCounts(f.stages)) : ''}${f.remembered ? `${f.living.length ? ' · ' : ''}${ico('candle')} ${f.remembered} remembered` : ''}</div>
+        <div class="kwf-names">${f.living.slice(0, 6).map(m => `<span class="kw-chip">${(stage(m.stage) || [''])[0]} ${esc(m.name.split(' ')[0])}</span>`).join(' ')}${f.living.length > 6 ? ` <span class="kw-chip">+${f.living.length - 6}</span>` : ''}</div>
+        ${f.heirlooms.length ? `<div class="kwf-heir">${ico('key')} ${f.heirlooms.map(h => esc(h.name)).join(', ')}</div>` : ''}
         ${f.generations > 1 ? `<div class="kw-list-row-sub">${f.generations} generations</div>` : ''}
       </button>`;
   }
   // Someone who is a line of one: a small button that opens their profile.
   function singleHtml(f) {
-    const m = f.living[0], [icon, label] = STAGE[m.stage] || ['', 'Adult'];
+    const m = f.living[0], [icon, label] = stage(m.stage) || ['', 'Adult'];
     return `<button type="button" class="kwf-single" data-action="person" data-id="${m.id}">${face(33)}<span class="kwf-ptext">`
       + `<span class="kwf-pname">${icon ? icon + ' ' : ''}${esc(m.name)}</span>`
       + `<span class="kw-list-row-sub">${label}${m.age != null ? ', ' + m.age : ''}${m.role && m.stage !== 'child' ? ' · ' + esc(roleName(m.role)) : ''}</span></span></button>`;
@@ -155,7 +158,7 @@
   // What needs the player: the reasons, most pressing kind of fix first (a
   // job and a home are one choice each; happiness has many causes).
   // [key, the words by the count, glyph, what the row says].
-  const NEEDS = [['idle', 'no job', '💤', 'no job'], ['homeless', 'no home', '🏚️', 'No home'], ['sad', 'unhappy', '😟', 'Unhappy']];
+  const NEEDS = [['idle', 'no job', 'sleep', 'no job'], ['homeless', 'no home', 'nohome', 'No home'], ['sad', 'unhappy', 'sad', 'Unhappy']];
   const noAway = () => null;
   // Why one citizen needs the player → reason keys, in NEEDS order. Pure.
   function needsOf(c, away = noAway) { return alive(c) ? NEEDS.map(n => n[0]).filter(k => P_IS[k](c, away)) : []; }
@@ -178,9 +181,9 @@
   function needsChipHtml(n) {
     if (!n || !n.total) return '';
     return `<div class="kwn-chip" role="group" aria-label="Needs you">`
-      + `<button type="button" class="kwn-all" data-kwn="needs" title="Everyone who needs you, in one list"><span aria-hidden="true">❗</span> Needs you <b>${n.total}</b></button>`
+      + `<button type="button" class="kwn-all" data-kwn="needs" title="Everyone who needs you, in one list">${ico('alert')} Needs you <b>${n.total}</b></button>`
       + NEEDS.filter(([k]) => n.by[k]).map(([k, words, glyph]) =>
-        `<button type="button" class="kwn-why" data-kwn="${k}" title="${n.by[k]} ${words}: open the list"><span aria-hidden="true">${glyph}</span> ${n.by[k]} ${words}</button>`).join('')
+        `<button type="button" class="kwn-why" data-kwn="${k}" title="${n.by[k]} ${words}: open the list">${ico(glyph)} ${n.by[k]} ${words}</button>`).join('')
       + `</div>`;
   }
   // Who is listed, in order. o: { q, filter, sort, away(c), families: { id:
@@ -216,9 +219,9 @@
   // youth, someone away and someone trading (their job cannot change here).
   function jobHtml(c, o = {}) {
     const away = (o.away || (() => null))(c);
-    if (away) return `<span class="kwf-pjob-t">${esc(away.label || 'Away')}</span>`;
-    if (c.life_stage === 'child' || young(c)) { const s = STAGE[stageOf(c)] || STAGE.child; return `<span class="kwf-pjob-t">${s[0]} ${s[1]}</span>`; }
-    if (c.trade) return `<span class="kwf-pjob-t">${c.trade.on_road ? (c.trade.porter ? '🧺 Porter' : '🐾 Trading') : c.trade.shop ? '🏪 Shopkeeper' : '⚖️ Merchant'}</span>`;
+    if (away) return `<span class="kwf-pjob-t">${ico(away.icon)} ${esc(away.label || 'Away')}</span>`;
+    if (c.life_stage === 'child' || young(c)) { const s = stage(stageOf(c)) || stage('child'); return `<span class="kwf-pjob-t">${s[0]} ${s[1]}</span>`; }
+    if (c.trade) return `<span class="kwf-pjob-t">${c.trade.on_road ? (c.trade.porter ? ico('basket') + ' Porter' : ico('paw') + ' Trading') : c.trade.shop ? ico('shop') + ' Shopkeeper' : ico('market') + ' Merchant'}</span>`;
     const opts = o.roleOptions ? o.roleOptions(c) : null;
     if (!opts) return `<span class="kwf-pjob-t">${esc((o.roleLabel || roleName)(c.role))}</span>`;
     return `<select class="kwf-role" data-kwf-role="${c.id}" aria-label="Job of ${esc(c.name)}">${opts}</select>`;
@@ -226,7 +229,7 @@
   const tone = (n, good, mid) => (n > good ? 'good' : n > mid ? 'mid' : 'bad');
   function personRowHtml(c, o = {}) {
     const away = (o.away || (() => null))(c), fam = (o.families || {})[c.family_id];
-    const [icon, label] = STAGE[stageOf(c)] || ['', 'Adult'];
+    const [icon, label] = stage(stageOf(c)) || ['', 'Adult'];
     const mood = moodOf(c), health = healthOf(c);
     // Where they are right now, in words (KWCast.whereabouts); someone away says so by their job.
     const where = !away && o.where ? o.where(c) : '';
@@ -243,9 +246,9 @@
       + `<span class="kwf-pname">${icon ? icon + ' ' : ''}${esc(c.name)}</span>`
       + `<span class="kw-list-row-sub">${label}, ${ageOf(c)}${fam ? ` · ${esc(fam)} family` : ''}</span>${where ? `<span class="kwf-pwhere">${esc(where)}</span>` : ''}${says ? `<span class="kwf-pwhy kwf-warn">${says}</span>` : ''}</span></button>`
       + `<span class="kwf-pjob">${jobHtml(c, o)}</span>`
-      + `<span class="kwf-pnum kwf-n-${tone(mood, 70, 45)}" title="Happiness">😊 ${mood}%</span>`
-      + `<span class="kwf-pnum kwf-n-${tone(health, 60, 30)}" title="Health">❤️ ${health}%</span>`
-      + (away ? '<span class="kwf-find"></span>' : `<button type="button" class="kw-btn quiet small kwf-find" data-action="find" data-id="${c.id}" title="Home opens where they are">📍 Locate</button>`)
+      + `<span class="kwf-pnum kwf-n-${tone(mood, 70, 45)}" title="Happiness">${ico('happy')} ${mood}%</span>`
+      + `<span class="kwf-pnum kwf-n-${tone(health, 60, 30)}" title="Health">${ico('heart')} ${health}%</span>`
+      + (away ? '<span class="kwf-find"></span>' : `<button type="button" class="kw-btn quiet small kwf-find" data-action="find" data-id="${c.id}" title="Home opens where they are">${ico('pin')} Locate</button>`)
       + `</div>`;
   }
   function peopleBodyHtml(citizens, o = {}) {
@@ -281,7 +284,7 @@
     const gens = Object.keys(byGen).map(Number).sort((a, b) => a - b);
     const byId = new Map(all.map(m => [m.id, m]));
     const person = m => {
-      const [icon, label] = STAGE[m.stage] || ['', ''];
+      const [icon, label] = stage(m.stage) || ['', ''];
       const parents = m.parent_ids.map(id => byId.get(id)).filter(Boolean).map(p => p.name.split(' ')[0]);
       // Their face from the villager sprite (js/villagers.js), smaller for a child.
       const face = global.KWVillagers && global.KWVillagers.faceHtml
@@ -311,7 +314,7 @@
   function chronicleHtml(entries, moreKey) {
     if (!entries) return '<div class="kw-empty">Reading the chronicle…</div>';
     if (!entries.length) return '<div class="kw-empty">Nothing written yet. Births, comings of age, partnerships and passings will be kept here.</div>';
-    return `<div class="kwf-chron">${entries.map(e => `<div class="kw-list-row"><span class="kw-list-row-icon">${KIND[e.kind] || '📜'}</span><span class="kw-list-row-main">${esc(e.text)}</span><span class="kw-list-row-sub">${when(e.at)}</span></div>`).join('')}</div>
+    return `<div class="kwf-chron">${entries.map(e => `<div class="kw-list-row"><span class="kw-list-row-icon">${ico(KIND[e.kind] || 'quests')}</span><span class="kw-list-row-main">${esc(e.text)}</span><span class="kw-list-row-sub">${when(e.at)}</span></div>`).join('')}</div>
       ${moreKey ? `<div class="kwf-more"><button type="button" class="kw-btn quiet small" data-action="more" data-key="${esc(moreKey)}">Older entries</button></div>` : ''}`;
   }
 
@@ -319,7 +322,7 @@
     if (!list.length) return '<div class="kw-empty">No one has died yet.</div>';
     return list.slice().sort((a, b) => new Date(b.died_at || 0) - new Date(a.died_at || 0)).map(c => `
       <button type="button" class="kw-list-row kwf-rem" data-action="memorial" data-id="${c.id}">
-        <span class="kw-list-row-icon">🕯</span>
+        <span class="kw-list-row-icon">${ico('candle')}</span>
         <span class="kw-list-row-main">${esc(c.name)}<div class="kw-list-row-sub">${esc(c.memorial || '')}</div></span>
         ${c.inheritance && c.inheritance.status === 'open' ? '<span class="kw-chip short">Things wait for an heir</span>' : ''}
       </button>`).join('');
