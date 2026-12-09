@@ -943,10 +943,11 @@ body.kw-photo #settlement-view .kwe { pointer-events: none; }
 #settlement-view[data-phase="night"] .kwv-here { filter: url(#kwn-undo-night); }
 #settlement-view[data-phase="dusk"] .kwv-here { filter: url(#kwn-undo-dusk); }
 body.kw-photo #settlement-view .kwv-here { display: none; }
-/* Another part of town: up out of a quick fade (js/settlement-view.js). */
-#settlement-view .sv-scene.sv-area-fade .sv-track { animation: sv-area-fade 0.28s ease-out both; }
-@keyframes sv-area-fade { from { opacity: 0; } 35% { opacity: 0.25; } to { opacity: 1; } }
+/* Another part of town: dark bars cross the scene, out of step with each
+   other, cover it, and go on off the other side (js/settlement-view.js). */
+#settlement-view .sv-wipe { position: absolute; inset: 0; z-index: 2000; overflow: hidden; pointer-events: auto; }
+#settlement-view .sv-wipe i { position: absolute; left: -1%; width: 102%; background: #120b06; will-change: transform; }
+#settlement-view .sv-wipe i:nth-child(odd) { background: #1b110a; }
 @media (prefers-reduced-motion: reduce) {
   #settlement-view .kwv-here { animation: none; }
-  #settlement-view .sv-scene.sv-area-fade .sv-track { animation: none; }
 }
