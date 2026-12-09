@@ -1,15 +1,17 @@
 // ══════════════════════════════════════════════════════════════════════════
 //  Help — the "❓ Help" page (profile menu, More sheet on phones).
 //
-//  Short topics in the community modal, each with a button that opens the
-//  screen it talks about when that screen exists. Keep the numbers in step
+//  A window of its own (KWWindow), so it opens over whichever screen asked.
+//  The topics are listed down the left and the chosen one is read on the
+//  right; on a phone it is the list, then the topic. Each topic can carry
+//  buttons that open the screen it talks about, when that screen exists. Keep the numbers in step
 //  with the server: upkeep (famine.js), careers (career_math), trust
 //  (npc_trade), outposts (outposts_config), tavern pay (tavern_pay).
 // ══════════════════════════════════════════════════════════════════════════
 (function (global) {
   'use strict';
 
-  const link = (fn, ...args) => `KWHelp.go('${fn}'${args.map(a => `,'${a}'`).join('')})`;   // a button's onclick
+  const link = (fn, ...args) => [fn, ...args].join('|');   // a button: the function to call, then what to pass it
   const TOPICS = [
     { id: 'start', icon: '🌱', title: 'Getting started', body: `
       <p>Your settlement grows on its own while you're away. Every hour it gathers food, timber, stone, iron and wealth — the numbers along the top, with the hourly rate beside each.</p>
@@ -134,49 +136,114 @@
       open: [['✉ Letters', link('KWMail.open')], ['🐞 Feedback', link('openFeedback')]] },
   ];
 
-  function html() {
-    const available = fnName => typeof resolve(fnName) === 'function';
-    return `<div class="help-page">
-      <p class="help-intro">New to Kindlewood, or wondering how something works? Pick a topic.</p>
-      ${global.KWGuide ? `<p class="help-tour"><button type="button" class="help-open" onclick="KWHelp.replayTour()">🌿 Take the tour again</button> <span class="help-tour-note">${global.KWGuide.view && global.KWGuide.view.elder ? global.KWGuide.view.elder.name : 'Your elder'} walks you through a first day. Nothing is given twice.</span></p>` : ''}
-      ${TOPICS.map(t => `<details class="help-topic" id="help-${t.id}">
-        <summary><span class="help-icon" aria-hidden="true">${t.icon}</span> ${t.title}</summary>
-        <div class="help-body">${t.body}
-          ${(t.open || []).filter(([, js]) => available(/KWHelp\.go\('([^']+)'/.exec(js)[1])).map(([label, js]) => `<button type="button" class="help-open" onclick="${js}">${label}</button>`).join('')}
-        </div></details>`).join('')}
-    </div>`;
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const topicOf = id => TOPICS.find(t => t.id === id) || null;
+  const plain = h => String(h).replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
+  let text = null;   // each topic's words, lower case, for the search
+  // The topics a search finds, best first: the words in the title, then in the text. Pure.
+  function match(q) {
+    const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return TOPICS.map(t => t.id);
+    if (!text) text = new Map(TOPICS.map(t => [t.id, { title: t.title.toLowerCase(), body: plain(t.body).toLowerCase() }]));
+    const hit = TOPICS.map((t, i) => { const x = text.get(t.id); return { id: t.id, i, inTitle: words.every(w => x.title.includes(w)), any: words.every(w => x.title.includes(w) || x.body.includes(w)) }; }).filter(x => x.any);
+    return hit.sort((a, b) => (b.inTitle - a.inTitle) || (a.i - b.i)).map(x => x.id);
   }
 
   function resolve(name) {
     return String(name).split('.').reduce((o, k) => (o ? o[k] : undefined), global);
   }
+  const available = fnName => typeof resolve(fnName) === 'function';
+
+  // The list of topics. `cur`: the one being read.
+  function navHtml(cur) {
+    return `<nav class="kwhelp-nav" aria-label="Help topics">
+      <input type="search" class="kwhelp-find" placeholder="Search help" aria-label="Search help" autocomplete="off">
+      <ul class="kwhelp-list">${TOPICS.map(t => `<li data-topic="${t.id}"><button type="button" class="kwhelp-item${t.id === cur ? ' is-on' : ''}" data-action="topic" data-topic="${t.id}"${t.id === cur ? ' aria-current="true"' : ''}><span class="kwhelp-ico" aria-hidden="true">${t.icon}</span><span class="kwhelp-name">${esc(t.title)}</span></button></li>`).join('')}</ul>
+      <p class="kwhelp-none" hidden>Nothing matches. Try another word.</p>
+      ${global.KWGuide ? `<div class="kwhelp-tour"><button type="button" class="kw-btn" data-action="tour">Take the tour again</button><span class="kwhelp-tour-note">${global.KWGuide.view && global.KWGuide.view.elder ? esc(global.KWGuide.view.elder.name) + ' walks you through Home once more.' : 'The elder walks you through Home once more.'}</span></div>` : ''}
+    </nav>`;
+  }
+  // One topic, to read: its words, the screens it can open, and the topics either side.
+  function topicHtml(id) {
+    const t = topicOf(id) || TOPICS[0], i = TOPICS.indexOf(t), prev = TOPICS[i - 1], next = TOPICS[i + 1];
+    const opens = (t.open || []).filter(([, to]) => available(to.split('|')[0]));
+    return `<article class="kwhelp-page" aria-labelledby="kwhelp-h" tabindex="-1">
+      <button type="button" class="kwhelp-back" data-action="list">‹ All topics</button>
+      <h3 class="kwhelp-h" id="kwhelp-h"><span class="kwhelp-ico" aria-hidden="true">${t.icon}</span>${esc(t.title)}</h3>
+      <div class="kwhelp-body">${t.body}</div>
+      ${opens.length ? `<div class="kwhelp-open">${opens.map(([label, to]) => `<button type="button" class="kw-btn" data-action="go" data-go="${esc(to)}">${label}</button>`).join('')}</div>` : ''}
+      <div class="kwhelp-step">
+        ${prev ? `<button type="button" class="kwhelp-next" data-action="topic" data-topic="${prev.id}"><span>‹ Before</span><b>${esc(prev.title)}</b></button>` : '<span></span>'}
+        ${next ? `<button type="button" class="kwhelp-next is-next" data-action="topic" data-topic="${next.id}"><span>Next ›</span><b>${esc(next.title)}</b></button>` : ''}
+      </div>
+    </article>`;
+  }
+  // `st`: { topic, view: 'list' | 'topic' }. The view only matters on a phone, where one of the two shows.
+  function html(st = {}) {
+    const cur = topicOf(st.topic) ? st.topic : TOPICS[0].id;
+    return `<div class="kwhelp" data-view="${st.view === 'list' ? 'list' : 'topic'}">${navHtml(cur)}${topicHtml(cur)}</div>`;
+  }
+
   // Close Help, then open the screen a topic points to.
   function go(name, ...args) {
     const fn = resolve(name);
     if (typeof fn !== 'function') return;
-    if (typeof global.closeCommunity === 'function') global.closeCommunity();
+    close();
     const owner = name.includes('.') ? resolve(name.split('.').slice(0, -1).join('.')) : global;
     fn.apply(owner, args);
   }
+  function close() { if (global.KWWindow) global.KWWindow.close('help'); }
 
+  // The search box narrows the list as the player types (the list is not drawn again, so the box keeps its place).
+  function wire(body, st, w) {
+    const box = body.querySelector('.kwhelp-find'), none = body.querySelector('.kwhelp-none');
+    if (!box || !box.addEventListener) return;
+    const show = () => {
+      const ids = match(box.value), list = body.querySelector('.kwhelp-list');
+      st.q = box.value;
+      const rows = new Map([...list.children].map(li => [li.getAttribute('data-topic'), li]));
+      ids.forEach(id => { const li = rows.get(id); if (li) { li.hidden = false; list.appendChild(li); } });
+      rows.forEach((li, id) => { if (!ids.includes(id)) li.hidden = true; });
+      none.hidden = ids.length > 0;
+      return ids;
+    };
+    box.value = st.q || '';
+    if (box.value) show();
+    box.addEventListener('input', show);
+    box.addEventListener('keydown', e => { if (e.key === 'Enter') { const ids = show(); if (ids[0]) { st.topic = ids[0]; st.view = 'topic'; w.refresh(); focusPage(w); } } });
+  }
+  function focusPage(w) {
+    const pg = w.body && w.body.querySelector('.kwhelp-page');
+    if (!pg) return;
+    pg.scrollTop = 0;
+    try { pg.focus({ preventScroll: true }); } catch (_) { /* old browser */ }
+  }
+
+  // `topic`: open on that one (the "?" on a screen). With none: the first topic, and on a phone the list.
   function open(topic) {
-    const title = document.getElementById('community-title');
-    const body = document.getElementById('community-body');
-    const modal = document.getElementById('community-modal');
-    if (!body || !modal) return;
-    if (title) title.textContent = '❓ Help';
-    body.innerHTML = html();
-    modal.classList.add('open');
-    if (topic) modal.classList.add('kw-help-top'); else if (modal.classList.remove) modal.classList.remove('kw-help-top');   // over whatever screen asked
-    if (topic) { const d = document.getElementById('help-' + topic); if (d) { d.open = true; try { d.scrollIntoView({ block: 'start' }); } catch (_) { /* old browser */ } } }
+    if (!global.KWWindow) return null;
+    const known = !!topicOf(topic);
+    const was = global.KWWindow.get('help');
+    if (was) { if (known) { was.state.topic = topic; was.state.view = 'topic'; } was.focus(); was.refresh(); if (known) focusPage(was); return was; }
+    return global.KWWindow.open({
+      id: 'help', title: 'Help', subtitle: 'How things work in Kindlewood', icon: 'help', size: 'L',
+      state: { topic: known ? topic : TOPICS[0].id, view: known ? 'topic' : 'list', q: '' },
+      render(body, st, w) { body.classList.add('kwhelp-wrap'); body.innerHTML = html(st); wire(body, st, w); },
+      actions: {
+        topic(el, e, w) { w.state.topic = el.getAttribute('data-topic'); w.state.view = 'topic'; w.refresh(); focusPage(w); },
+        list(el, e, w) { w.state.view = 'list'; w.refresh(); },
+        go(el) { const [fn, ...args] = String(el.getAttribute('data-go') || '').split('|'); go(fn, ...args); },
+        tour() { replayTour(); },
+      },
+    });
   }
 
   // The guide's tour again (js/guide.js): Help closes, Home opens, and the elder starts over.
   function replayTour() {
-    if (typeof global.closeCommunity === 'function') global.closeCommunity();
+    close();
     if (global.KWPlaces && global.KWPlaces.go) global.KWPlaces.go('home');
     if (global.KWGuide && global.KWGuide.replay) global.KWGuide.replay();
   }
 
-  global.KWHelp = { open, go, replayTour, TOPICS, html };
+  global.KWHelp = { open, close, go, replayTour, TOPICS, html, match };
 })(typeof window !== 'undefined' ? window : this);

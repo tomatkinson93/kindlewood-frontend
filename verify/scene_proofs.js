@@ -1333,9 +1333,9 @@ console.log('39. Locate shows where they are; nobody is fetched (HOME_SCENE.md b
     && /\(S\.want \|\| \[\]\)\.some\(id => st\.has\(id\) && !present\(id\) && !S\.pending\.has\(id\)\)/.test(E));
   // The quick fade between parts of town.
   check('39u. another part of town: nine dark bars cross the scene out of step, cover it, and go on off the other side, in under two seconds; the scene changes while it is covered', (() => {
-    const W = { BARS: 9, IN: 380, OUT: 380, STAGGER: 240, HOLD: 120 };
-    return /var SV_WIPE = \{ BARS: 9, IN: 380, OUT: 380, STAGGER: 240, HOLD: 120, ORDER: \[0, 5, 2, 7, 3, 8, 1, 6, 4\] \};/.test(SV) && W.IN + W.STAGGER + W.HOLD + W.OUT + W.STAGGER + 50 < 2000
-      && /w\.phase = 'out';\s+_svDoSwitch\(w\.area, w\.where\);/.test(SV) && /\}, SV_WIPE\.IN \+ SV_WIPE\.STAGGER \+ 20\);/.test(SV) && /#settlement-view \.sv-wipe i \{ position: absolute; left: -1%; width: 102%; background: #120b06;/.test(CSS) && !/sv-area-fade/.test(SV + CSS);
+    const W = { BARS: 9, IN: 340, OUT: 340, STAGGER: 220, HOLD: 80, WAIT: 450 };
+    return /var SV_WIPE = \{ BARS: 9, IN: 340, OUT: 340, STAGGER: 220, HOLD: 80, WAIT: 450, ORDER: \[0, 5, 2, 7, 3, 8, 1, 6, 4\],/.test(SV) && W.IN + W.STAGGER + W.WAIT + W.OUT + W.STAGGER + 50 < 2000
+      && /w\.phase = 'out';\s+var at = Date\.now\(\);\s+_svDoSwitch\(w\.area, w\.where\);/.test(SV) && /\}, SV_WIPE\.IN \+ SV_WIPE\.STAGGER \+ 20\);/.test(SV) && /#settlement-view \.sv-wipe i \{ position: absolute; left: -1%; width: 102%; color: #120b06; background: currentColor;/.test(CSS) && !/sv-area-fade/.test(SV + CSS);
   })());
   check('39ua. the bars come from the side the player is going towards (the Outskirts are to the right, the Neighbourhood to the left) and leave by the other', /var SV_AREA_AT = \{ neighbourhood: -1, town: 0, outskirts: 1 \};/.test(SV) && /var rtl = \(SV_AREA_AT\[area\] \|\| 0\) > \(SV_AREA_AT\[_svActiveArea\] \|\| 0\);/.test(SV)
     && /var from = 'translateX\(' \+ \(rtl \? 102 : -102\) \+ '%\)', to = 'translateX\(' \+ \(rtl \? -102 : 102\) \+ '%\)';/.test(SV));
@@ -1394,6 +1394,28 @@ console.log('40. One place at a time (HOME_SCENE.md build step 33, 2026-12-09)')
     && C._findNext({ shown: true, present: false, area: 'neighbourhood', at: 'neighbourhood', door: true }) === 'tag' && C._findNext({ shown: true, present: false, area: 'town', at: 'neighbourhood', door: false, pending: true }) === 'travel');
   check('40lc. someone called to the door and let go walks straight back in: nobody stops them for a chat', /\(v\.state === 'idle' \|\| v\.state === 'walk'\) && !v\.goal && !v\.back && v\.partner == null/.test(E));
   check('40l. Follow goes home with them by the same way', /followNote\(t === 'outskirts' \? 'Walked out to the Outskirts' : t === 'town' \? 'Walked back to town' : 'Went home'\);\s+goTo\(t, c\);/.test(E));
+}
+
+console.log('41. A smoother change of scene, and asleep at home (HOME_SCENE.md build step 34, 2026-12-09)');
+{
+  const E = read('js/villager-engine.js'), SV = read('js/settlement-view.js'), CSS = read('css/home-scene.css');
+  check('41a. the bars leave only once the new part is drawn: its pictures in view decoded, then two frames; never sooner than HOLD, never later than WAIT', /function _svWhenDrawn\(root, cb\) \{/.test(SV)
+    && /return im\.decode\(\)\.catch\(/.test(SV) && /var frames = function\(\) \{ raf\(function\(\) \{ raf\(function\(\) \{ cb\(\); \}\); \}\); \};/.test(SV)
+    && /w\.cap = setTimeout\(leave, SV_WIPE\.WAIT\);/.test(SV) && /w\.t = setTimeout\(leave, Math\.max\(0, SV_WIPE\.HOLD - \(Date\.now\(\) - at\)\)\);/.test(SV) && !/requestIdleCallback/.test(SV.slice(SV.indexOf('function _svWhenDrawn'), SV.indexOf('function _svWipeEnd'))));
+  check('41b. they leave once, and a wipe cut short clears both its timers', /if \(left \|\| _svWipe !== w\) return;\s+left = true;/.test(SV) && /_svWipe = null;\s+clearTimeout\(w\.t\); clearTimeout\(w\.cap\);/.test(SV));
+  check('41c. a bar answers the press at once and lands softly, then gathers speed as it leaves; each end has a soft lip', /EASE_IN: 'cubic-bezier\(\.25,\.6,\.3,1\)', EASE_OUT: 'cubic-bezier\(\.6,0,\.75,\.45\)'/.test(SV) && /easing: SV_WIPE\.EASE_IN, fill: 'both'/.test(SV) && /easing: SV_WIPE\.EASE_OUT, fill: 'both'/.test(SV)
+    && /#settlement-view \.sv-wipe i::before \{ right: 100%; background: linear-gradient\(to left, currentColor, transparent\); \}/.test(CSS) && /#settlement-view \.sv-wipe \{[^}]*contain: strict;/.test(CSS));
+  const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
+  e.window = e; vm.createContext(e); vm.runInContext(E, e);
+  const sl = e.KWCast._sleepersBy, P = (house, place, out) => ({ house, place, out: !!out });
+  const town = [P(1, 'neighbourhood'), P(1, 'neighbourhood'), P(2, 'neighbourhood', true), P(3, 'town'), P(null, 'neighbourhood'), P(4, 'outskirts')];
+  check('41d. at night, in the Neighbourhood, each house with someone in bed has its count: not someone out of doors, out in Town, at work, or with no bed', sl(town, 'night', 'neighbourhood').get('house-1') === 2 && sl(town, 'night', 'neighbourhood').size === 1);
+  check('41e. in Town the Neighbourhood\'s door answers for everyone asleep at home; the Outskirts have none', sl(town, 'night', 'town').get('neighbourhood') === 2 && sl(town, 'night', 'town').size === 1 && sl(town, 'night', 'outskirts').size === 0);
+  check('41f. only at night', ['dawn', 'day', 'dusk'].every(ph => sl(town, ph, 'neighbourhood').size === 0));
+  check('41g. the Zzz is kept in step: when the cast is made, every five seconds, when the time of day turns; it goes with the scene', /S\.ready = true;[^\n]*\n    syncSleep\(\);/.test(E) && /recast\(false\);\n      syncSleep\(\);/.test(E) && /syncGlow\(\);\n    syncSleep\(\);/.test(E) && /clearTag\(\);\n    clearSleep\(\);/.test(E)
+    && /if \(!want\.has\(key\) \|\| !doorOf\(key\) \|\| el\.parentNode !== S\.layer\) \{ el\.remove\(\); S\.zzz\.delete\(key\); \}/.test(E));
+  check('41h. it sits over the roof, never takes a click, each house in its own time, and is still under reduced motion', /el\.style\.top = Math\.round\(top \+ \(d\.y - top\) \* 0\.22\) \+ 'px';/.test(E) && /el\.style\.setProperty\('--kwv-zzz-d', -h \+ 'ms'\);/.test(E) && /el\.setAttribute\('aria-hidden', 'true'\);/.test(E)
+    && /#settlement-view \.kwv-zzz \{ position: absolute; width: 0; height: 0; z-index: 1050; pointer-events: none; \}/.test(CSS) && /#settlement-view \.kwv-zzz i \{ position: static; animation: none; opacity: 0\.9; \}/.test(CSS));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
