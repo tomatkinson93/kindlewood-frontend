@@ -916,3 +916,37 @@ body.kw-photo #settlement-view .kwe { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { #settlement-view .kwl-pic { animation: none; } }
 
 #settlement-view .kwd-palette[hidden] { display: none; }   /* a build panel is open (js/decor.js) */
+
+/* ── Locate (js/villager-engine.js, HOME_SCENE.md build step 32) ─────────
+   Someone in a building: the building glows and a name tag hangs over its
+   door. Pressing the tag calls them to the door. */
+#settlement-view .kwv-here {
+  position: absolute; z-index: 1550; transform: translate(-50%, -100%);
+  display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; min-height: 40px;
+  border-radius: 12px; border: 2px solid #ffd27a; background: rgba(38, 24, 10, 0.94); color: #fff3d6;
+  font: inherit; font-size: 13px; line-height: 1.25; text-align: left; white-space: nowrap; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  animation: kwv-here-in 0.22s ease-out both, kwv-here-bob 1.8s ease-in-out 0.22s infinite;
+}
+#settlement-view .kwv-here::after {
+  content: ''; position: absolute; left: 50%; top: 100%; margin-left: -7px;
+  border: 7px solid transparent; border-top-color: #ffd27a; border-bottom: 0;
+}
+#settlement-view .kwv-here:hover, #settlement-view .kwv-here:focus-visible { background: rgba(70, 44, 16, 0.97); outline: none; border-color: #fff; }
+#settlement-view .kwv-here-pin { font-size: 18px; }
+#settlement-view .kwv-here-t { display: grid; }
+#settlement-view .kwv-here-t b { color: #ffd27a; }
+#settlement-view .kwv-here-h { font-size: 11px; color: rgba(255, 243, 214, 0.75); }
+@keyframes kwv-here-in { from { opacity: 0; transform: translate(-50%, -80%) scale(0.9); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
+@keyframes kwv-here-bob { 0%, 100% { transform: translate(-50%, -100%); } 50% { transform: translate(-50%, calc(-100% - 4px)); } }
+#settlement-view .kwh-btn.kwh-located { filter: drop-shadow(0 0 6px #ffd27a) drop-shadow(0 0 14px rgba(255, 210, 122, 0.75)); }
+#settlement-view[data-phase="night"] .kwv-here { filter: url(#kwn-undo-night); }
+#settlement-view[data-phase="dusk"] .kwv-here { filter: url(#kwn-undo-dusk); }
+body.kw-photo #settlement-view .kwv-here { display: none; }
+/* Another part of town: up out of a quick fade (js/settlement-view.js). */
+#settlement-view .sv-scene.sv-area-fade .sv-track { animation: sv-area-fade 0.28s ease-out both; }
+@keyframes sv-area-fade { from { opacity: 0; } 35% { opacity: 0.25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #settlement-view .kwv-here { animation: none; }
+  #settlement-view .sv-scene.sv-area-fade .sv-track { animation: none; }
+}

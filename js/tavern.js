@@ -62,7 +62,7 @@ function _renderTavernkeep() {
   if (!tavernkeep) {
     portraitEl.textContent = '🪑';
     msgEl.innerHTML = '<em>Nobody is tending the bar.</em> '
-      + '<button class="tavern-assign-btn" onclick="openAllCitizens()">Assign a Tavernkeep</button>';
+      + '<button class="tavern-assign-btn" onclick="(window.openPeople || openAllCitizens)()">Assign a Tavernkeep</button>';
     if (typeof setTavernKeeperSprite === 'function') setTavernKeeperSprite(null);
     return;
   }

@@ -8,7 +8,8 @@
 //                                 with their job to change in place)
 //    KWFamilies.open({ tab: 'people', filter })   and to one of its lists
 //                                 ('needs': everyone who needs the player)
-//    KWFamilies.findInTown(id)    Home opens on that citizen, their menu open
+//    KWFamilies.locate(id)        Home opens where that citizen is
+//    KWFamilies.people(opts)      the People tab (what the old roster's buttons open now)
 //    KWFamilies.needsChipHtml()   the "Needs you" line by the town card on
 //                                 Home: how many have no job, no home or
 //                                 are unhappy. Each count opens that list.
@@ -227,6 +228,8 @@
     const away = (o.away || (() => null))(c), fam = (o.families || {})[c.family_id];
     const [icon, label] = STAGE[stageOf(c)] || ['', 'Adult'];
     const mood = moodOf(c), health = healthOf(c);
+    // Where they are right now, in words (KWCast.whereabouts); someone away says so by their job.
+    const where = !away && o.where ? o.where(c) : '';
     // Why they need the player, on a line of its own so a phone shows all
     // of it: no home, and for someone unhappy what weighs on them most.
     // (No job is not said: the job picker beside it reads Idle.)
@@ -238,11 +241,11 @@
       + `<button type="button" class="kwf-star${c.starred ? ' is-on' : ''}" data-action="star" data-id="${c.id}" aria-pressed="${!!c.starred}" aria-label="${c.starred ? 'Take the star from' : 'Star'} ${esc(c.name)}" title="${c.starred ? 'Starred: listed first everywhere' : 'Star them: listed first everywhere'}">${c.starred ? '★' : '☆'}</button>`
       + `<button type="button" class="kwf-pwho" data-action="person" data-id="${c.id}" title="Open ${esc(c.name)}">${face(36, '', c.species)}<span class="kwf-ptext">`
       + `<span class="kwf-pname">${icon ? icon + ' ' : ''}${esc(c.name)}</span>`
-      + `<span class="kw-list-row-sub">${label}, ${ageOf(c)}${fam ? ` · ${esc(fam)} family` : ''}</span>${says ? `<span class="kwf-pwhy kwf-warn">${says}</span>` : ''}</span></button>`
+      + `<span class="kw-list-row-sub">${label}, ${ageOf(c)}${fam ? ` · ${esc(fam)} family` : ''}</span>${where ? `<span class="kwf-pwhere">${esc(where)}</span>` : ''}${says ? `<span class="kwf-pwhy kwf-warn">${says}</span>` : ''}</span></button>`
       + `<span class="kwf-pjob">${jobHtml(c, o)}</span>`
       + `<span class="kwf-pnum kwf-n-${tone(mood, 70, 45)}" title="Happiness">😊 ${mood}%</span>`
       + `<span class="kwf-pnum kwf-n-${tone(health, 60, 30)}" title="Health">❤️ ${health}%</span>`
-      + (away ? '<span class="kwf-find"></span>' : `<button type="button" class="kw-btn quiet small kwf-find" data-action="find" data-id="${c.id}" title="Home opens on them, with their menu">📍 Find<span class="kwf-find-l"> in town</span></button>`)
+      + (away ? '<span class="kwf-find"></span>' : `<button type="button" class="kw-btn quiet small kwf-find" data-action="find" data-id="${c.id}" title="Home opens where they are">📍 Locate</button>`)
       + `</div>`;
   }
   function peopleBodyHtml(citizens, o = {}) {
@@ -339,6 +342,7 @@
     return Object.assign({}, st.people, {
       families,
       away: c => (typeof citizenAway === 'function' ? citizenAway(c) : null),
+      where: c => { const C = global.KWCast, w = C && C.whereabouts ? C.whereabouts(c.id) : null; return w ? w.text : ''; },
       roleLabel: roleName,
       roleOptions: c => (K && K.roleOptionsHtml && K.roleOptionsHtml(c))
         || (typeof getAvailableRoles === 'function' ? getAvailableRoles().map(r => `<option value="${esc(r)}"${c.role === r ? ' selected' : ''}>${esc(roleName(r))}</option>`).join('') : null),
@@ -459,9 +463,10 @@
     });
   }
 
-  // Home opens on one citizen, their menu open (js/villager-engine.js
-  // KWCast.find). Someone away from town cannot be found: it says where they are.
-  function findInTown(id) {
+  // Home opens where one citizen is (js/villager-engine.js KWCast.find): on
+  // them if they are out of doors, on the building they are in if not.
+  // Someone away from town cannot be found: it says where they are.
+  function locate(id) {
     const C = global.KWCast;
     if (!C || !C.find) return false;
     const r = C.find(id);
@@ -521,7 +526,7 @@
         memorial: el => { if (global.KWLife) global.KWLife.openMemorial(Number(el.getAttribute('data-id'))); },
         more: (el, ev, win) => { const k = el.getAttribute('data-key'); loadChronicle(win, k, st.more[k]); },
         person: (el, ev, win) => openPerson(win, Number(el.getAttribute('data-id'))),
-        find: el => findInTown(Number(el.getAttribute('data-id'))),
+        find: el => locate(Number(el.getAttribute('data-id'))),
         star: (el, ev, win) => toggleStar(win, Number(el.getAttribute('data-id'))),
         pfilter: (el, ev, win) => { st.people.filter = el.getAttribute('data-key') || 'all'; win.refresh(); },
         // A group folds and unfolds; what it was before is worked out as the list does.
@@ -543,7 +548,11 @@
     return w;
   }
 
-  global.KWFamilies = { open, findInTown, needsChipHtml: () => needsChipHtml(needsNow()), needsNow, paintNeeds,
+  // The People tab, from anywhere (what used to open the old roster: the
+  // Tavern's "Assign a Tavernkeep", "Choose a builder", First steps).
+  const people = (opts = {}) => open({ tab: 'people', filter: 'all', ...opts });
+  global.openPeople = opts => people(opts || {});
+  global.KWFamilies = { open, locate, people, needsChipHtml: () => needsChipHtml(needsNow()), needsNow, paintNeeds,
     _needs: needs, _needsOf: needsOf, _needsChipHtml: needsChipHtml, _worstFactor: worstFactor, NEEDS, SAD, _linesHtml: linesHtml, _treeHtml: treeHtml, _chronicleHtml: chronicleHtml, _rememberedHtml: rememberedHtml, _stageCounts: stageCounts,
     _groupLines: groupLines, _linesBodyHtml: linesBodyHtml, _isSingle: isSingle, _peopleList: peopleList, _peopleCounts: peopleCounts, _peopleHtml: peopleHtml, _personRowHtml: personRowHtml, _jobHtml: jobHtml,
     LINE_SORTS, P_FILTERS, P_SORTS, FOLD_OVER };

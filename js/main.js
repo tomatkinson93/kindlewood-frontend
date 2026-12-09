@@ -2119,7 +2119,7 @@ function _selectWorldTileImpl(tile) {
       + (window.KWPlaces ? '</div>' : '<div class="sett-divider"></div>'
       + '<div class="sett-actions-grid">'
       + '<button class="sett-action" onclick="openSettlementView()">🏗 Manage Settlement</button>'
-      + '<button class="sett-action" onclick="openAllCitizens()">👥 Manage Citizens</button>'
+      + '<button class="sett-action" onclick="(window.openPeople || openAllCitizens)()">👥 Manage Citizens</button>'
       + '<button class="sett-action" onclick="openTierUpgradeModal()">' + (TIER_EMOJI[s.tier]||'🏕') + ' Upgrade</button>'
       + '<button class="sett-action" onclick="visitTavern()">🍺 Tavern</button>'
       + '<button class="sett-action" onclick="visitFishingPost()">🎣 Fishing</button>'

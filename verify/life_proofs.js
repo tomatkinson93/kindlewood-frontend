@@ -195,7 +195,7 @@ console.log('7. Families: lines of one folded away, a search and an order; the P
   check('7o. each choice shows how many; one with nobody in it is left out', n.all === 5 && n.idle === 2 && n.young === 1 && n.elder === 1 && n.homeless === 1 && n.away === 1
     && !/data-key="away"/.test(K._peopleHtml(P.filter(c => !c.quest), o({}))) && /data-key="away"[^>]*>Away <b>1<\/b>/.test(K._peopleHtml(P, o({}))));
   const ph = K._peopleHtml(P, o({}));
-  check('7p. a row: a star, the person (their profile), their job, mood, health, Find in town', /data-action="star" data-id="1" aria-pressed="false"/.test(ph) && /data-action="star" data-id="4" aria-pressed="true"/.test(ph) && /data-action="person" data-id="1"/.test(ph)
+  check('7p. a row: a star, the person (their profile), their job, mood, health, Locate', /data-action="star" data-id="1" aria-pressed="false"/.test(ph) && /data-action="star" data-id="4" aria-pressed="true"/.test(ph) && /data-action="person" data-id="1"/.test(ph)
     && /Adult, 30 · Ashby family/.test(ph) && /title="Happiness">😊 80%/.test(ph) && /title="Health">❤️ 90%/.test(ph) && /data-action="find" data-id="1"/.test(ph));
   check('7q. a grown citizen at home has the job picker in the row; a child and someone away have words instead (and nobody away has Find)', /<select class="kwf-role" data-kwf-role="1"/.test(ph) && /<select class="kwf-role" data-kwf-role="4"/.test(ph)
     && !/data-kwf-role="3"/.test(ph) && /🍼 Child/.test(ph) && !/data-kwf-role="5"/.test(ph) && /⚔️ On Quest/.test(ph) && !/data-action="find" data-id="5"/.test(ph));

@@ -106,21 +106,25 @@
     const rev = (c.revealed_hidden_traits || []).map(id => {
       const t = traitInfo(id) || { label: id, icon: '✦' };
       const bad = _defs && _defs.traits.aversions[id];
-      return `<div class="cp-trait cr-trait ${bad ? 'cr-bad' : 'cr-good'}"><span class="cp-trait-icon">${t.icon || '✦'}</span>
+      return `<div class="cp-trait cr-trait ${bad ? 'cr-bad' : 'cr-good'}"${t.desc ? ` title="${esc(t.desc)}"` : ''} tabindex="0"><span class="cp-trait-icon">${t.icon || '✦'}</span>
         <div><div class="cp-trait-name">${esc(t.label)}</div><div class="cr-trait-desc">${esc(t.desc || '')}</div></div></div>`;
     }).join('');
     const hints = (c.trait_hints || []).map(() => `<div class="cr-hint">🔎 Something about ${esc(c.name.split(' ')[0])} seems… different. Keep them at it.</div>`).join('');
     const earned = (c.earned_traits || []).map(e => {
       const cls = classOf(e.class);
-      let label = e.id, icon = '🏅';
+      let label = e.id, icon = '🏅', q = null;
       if (e.id === 'veteran') { label = 'Veteran ' + (cls ? cls.label : ''); icon = '🎖️'; }
       else if (e.id === 'old_hand') { label = 'Elder ' + (cls ? cls.label : ''); icon = '🧓'; }
       else if (_defs) {
         const d = _defs.traits.deeds[e.id];
-        const q = e.class && _defs.traits.quirks[e.class] ? [..._defs.traits.quirks[e.class].good, ..._defs.traits.quirks[e.class].bad].find(x => x.id === e.id) : null;
+        q = e.class && _defs.traits.quirks[e.class] ? [..._defs.traits.quirks[e.class].good, ..._defs.traits.quirks[e.class].bad].find(x => x.id === e.id) : null;
         if (d) { label = d.label; icon = d.icon; } else if (q) { label = q.label; icon = q.icon; }
       }
-      return `<div class="cp-trait cr-trait"><span class="cp-trait-icon">${icon}</span><div><div class="cp-trait-name">${esc(label)}</div></div></div>`;
+      // What it does: a deed's own words, or its effects spelled out.
+      const fxs = (e.id === 'veteran' || e.id === 'old_hand') ? ((_defs && _defs.service && _defs.service.effects && _defs.service.effects[e.id]) || []) : (q && q.effects) || [];
+      const d0 = _defs && _defs.traits.deeds[e.id];
+      const what = d0 && d0.desc ? d0.desc : fxs.map(f => effectLine(f.type, f.param, f.value)).filter(Boolean).join(' · ');
+      return `<div class="cp-trait cr-trait"${what ? ` title="${esc(what)}"` : ''} tabindex="0"><span class="cp-trait-icon">${icon}</span><div><div class="cp-trait-name">${esc(label)}</div>${what ? `<div class="cr-trait-desc">${esc(what)}</div>` : ''}</div></div>`;
     }).join('');
     return `
       <div class="cp-section-label" style="margin-top:14px">Discovered</div>

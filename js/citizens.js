@@ -31,6 +31,54 @@ const TRAIT_LABELS = {
   frail:'Frail', clumsy:'Clumsy', slow_learner:'Slow Learner', night_worker:'Night Worker',
   greedy:'Greedy', loyal:'Loyal', wanderer:'Wanderer', brave:'Brave', shaken:'Shaken', shield:"Town's Shield",
 };
+// What each trait does, from the server (GET /api/citizens/meta/traits:
+// citizens.js VISIBLE_TRAITS and EARNED_TRAITS, each with `desc` and `does`).
+// Loaded once; until then a chip shows the name alone.
+let TRAIT_DEFS = null, _traitDefsLoading = null;
+function loadTraitDefs() {
+  if (TRAIT_DEFS) return Promise.resolve(true);
+  if (!_traitDefsLoading) _traitDefsLoading = apiFetch('/api/citizens/meta/traits').then(r => (r.ok ? r.json() : null)).then(d => {
+    if (!d || !Array.isArray(d.visible)) { _traitDefsLoading = null; return false; }
+    TRAIT_DEFS = {};
+    for (const t of d.visible) TRAIT_DEFS[t.id] = t;
+    return true;
+  }).catch(() => { _traitDefsLoading = null; return false; });
+  return _traitDefsLoading;
+}
+const _cpEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+// One trait: its name, what it is, and what it does. All of it is on the
+// chip (a phone has no hover); pointing at it says the same in one line.
+// `defs`: id → { label, desc, does: [..] }. Pure.
+function traitChipHtml(t, defs = TRAIT_DEFS) {
+  const d = (defs && defs[t]) || null, does = (d && d.does) || [];
+  const name = (d && d.label) || TRAIT_LABELS[t] || t;
+  const tip = d ? [d.desc].concat(does).filter(Boolean).join(' · ') : '';
+  return `<div class="cp-trait cp-trait-full" data-trait="${_cpEsc(t)}" tabindex="0"${tip ? ` title="${_cpEsc(tip)}"` : ''}>
+          <span class="cp-trait-icon">${TRAIT_ICONS[t] || '✦'}</span>
+          <div>
+            <div class="cp-trait-name">${_cpEsc(name)}</div>${d && d.desc ? `
+            <div class="cp-trait-desc">${_cpEsc(d.desc)}</div>` : ''}${does.length ? `
+            <ul class="cp-trait-does">${does.map(x => `<li class="${/^[-−]/.test(x) || /worse|slower|poorer|more accidents|eats/i.test(x) ? 'cp-does-bad' : 'cp-does-good'}">${_cpEsc(x)}</li>`).join('')}</ul>` : ''}
+          </div>
+        </div>`;
+}
+// The definitions arrived after the profile was drawn: draw its chips again.
+function refreshTraitChips(id) {
+  const grid = document.querySelector('#cp-tab-traits .cp-traits-grid');
+  const c = citizensData.find(x => Number(x.id) === Number(id));
+  if (grid && c && (c.visible_traits || []).length && grid.querySelector('[data-trait]')) grid.innerHTML = c.visible_traits.map(t => traitChipHtml(t)).join('');
+}
+// Where they are right now, in words (js/villager-engine.js KWCast.whereabouts).
+function cpWhereHtml(c) {
+  const w = window.KWCast && KWCast.whereabouts ? KWCast.whereabouts(c.id) : null;
+  return w && w.text ? `<span class="cp-where">${_cpEsc(w.text)}</span>` : '';
+}
+// A profile tab's face: the picture over the word, and a small pulsing mark
+// when something waits there (`fresh`: what, for the tooltip). Pure.
+function cpTabLabel(icon, label, fresh) {
+  return `<span class="cp-tab-i" aria-hidden="true">${icon}</span><span class="cp-tab-l">${label}</span>`
+    + (fresh ? `<span class="cp-tab-new" role="img" aria-label="New: ${_cpEsc(fresh)}" title="${_cpEsc(fresh)}"></span>` : '');
+}
 const STAT_LABELS = {
   strength:'Strength', agility:'Agility', endurance:'Endurance',
   intelligence:'Intelligence', charisma:'Charisma',
@@ -274,7 +322,7 @@ function openCitizenProfile(id) {
 }
 
 // `movingOn` (true): the player pressed something in the profile that leads
-// elsewhere (their home, Find in town), so whatever opened the profile does
+// elsewhere (their home, Locate), so whatever opened the profile does
 // not come back. The page is told either way (js/families.js listens).
 function closeCitizenProfile(movingOn) {
   const modal = document.getElementById('citizen-profile-modal');
@@ -424,21 +472,16 @@ function renderCitizenProfile(c) {
     housingHtml = `<div class="cp-housing unhoused">🚶 No bed — <button class="cp-housing-btn" onclick="closeCitizenProfile(true); KWHood.open()">Find them a home</button></div>`;
   }
 
-  // Where they are in the scene: Home opens on them with their menu (js/families.js → KWCast.find).
-  const findHtml = (window.KWFamilies && KWFamilies.findInTown && c.life_stage !== 'deceased' && !citizenAway(c))
-    ? `<div class="cp-housing cp-find">📍 <button class="cp-housing-btn" onclick="KWFamilies.findInTown(${Number(c.id)})">Find in town</button></div>` : '';
+  // Where they are in the scene: Home opens where they are (js/families.js → KWCast.find).
+  const findHtml = (window.KWFamilies && KWFamilies.locate && c.life_stage !== 'deceased' && !citizenAway(c))
+    ? `<div class="cp-housing cp-find">${cpWhereHtml(c)}<button class="cp-housing-btn" onclick="KWFamilies.locate(${Number(c.id)})" title="Home opens where they are">📍 Locate</button></div>` : '';
 
   // Traits
   const visibleTraits = (c.visible_traits || []);
   const traitsHtml = visibleTraits.length
-    ? visibleTraits.map(t => `
-        <div class="cp-trait">
-          <span class="cp-trait-icon">${TRAIT_ICONS[t] || '✦'}</span>
-          <div>
-            <div class="cp-trait-name">${TRAIT_LABELS[t] || t}</div>
-          </div>
-        </div>`).join('')
+    ? visibleTraits.map(t => traitChipHtml(t)).join('')
     : '<div class="cp-no-traits">No notable traits yet.</div>';
+  if (visibleTraits.length && !TRAIT_DEFS) loadTraitDefs().then(ok => { if (ok) refreshTraitChips(c.id); });
 
   // Blurred stat bar for children — hardcoded keys since server returns {} for children
   const CHILD_STAT_WIDTHS = [55, 40, 65, 35, 50]; // fixed widths so they don't flicker on re-render
@@ -537,13 +580,13 @@ function renderCitizenProfile(c) {
     </div>
 
     <div class="cp-tabs">
-      <button class="cp-tab active" onclick="cpSwitchTab(this,'cp-tab-overview')">📊 Stats</button>
-      <button class="cp-tab" data-cp="career" onclick="cpSwitchTab(this,'cp-tab-career'); KWCareers.renderTab(${c.id})">🎓 Career${c.career && (c.career.fork_ready || c.career.points_free) ? ' <span class="cr-tab-dot"></span>' : ''}</button>
+      <button class="cp-tab active" onclick="cpSwitchTab(this,'cp-tab-overview')">${cpTabLabel('📊', 'Stats')}</button>
+      <button class="cp-tab" data-cp="career" onclick="cpSwitchTab(this,'cp-tab-career'); KWCareers.renderTab(${c.id})">${cpTabLabel('🎓', 'Career', c.career && c.career.fork_ready ? 'A path to choose' : c.career && c.career.points_free ? `${c.career.points_free} perk point${c.career.points_free === 1 ? '' : 's'} to spend` : '')}</button>
       ${window.KWAbilities ? KWAbilities.tabHtml(c) : ''}
-      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-traits')">✦ Traits</button>
-      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-rels')">💛 Relationships</button>
-      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-family'); loadFamilyTree(${c.id})">🌳 Family</button>
-      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-scars'); loadCitizenScars(${c.id})">🩹 Scars</button>
+      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-traits')">${cpTabLabel('✦', 'Traits')}</button>
+      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-rels')">${cpTabLabel('💛', 'Relationships')}</button>
+      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-family'); loadFamilyTree(${c.id})">${cpTabLabel('🌳', 'Family')}</button>
+      <button class="cp-tab" onclick="cpSwitchTab(this,'cp-tab-scars'); loadCitizenScars(${c.id})">${cpTabLabel('🩹', 'Scars')}</button>
     </div>
 
     <div class="cp-tab-panel" id="cp-tab-overview">
