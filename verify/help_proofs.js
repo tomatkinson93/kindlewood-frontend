@@ -10,26 +10,42 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
 const check = (name, ok, extra) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name + (extra ? ' — ' + extra : '')); ok ? pass++ : fail++; };
 
-const els = { 'community-title': { textContent: '' }, 'community-body': { innerHTML: '' }, 'community-modal': { classList: { _s: new Set(), add(c) { this._s.add(c); }, contains(c) { return this._s.has(c); } } } };
 const calls = [];
-const w = { console, document: { getElementById: id => els[id] || (id.startsWith('help-') ? (els[id] = els[id] || { open: false }) : null) },
-  openLibrary: () => calls.push('library'), openResourceModal: r => calls.push('res:' + r), closeCommunity: () => calls.push('close'),
+// A stand-in for KWWindow: it keeps the window's options, draws into a body, and runs its actions.
+const body = { innerHTML: '', classList: { add() {} }, querySelector: () => null };
+let win = null;
+const w = { console, document: { getElementById: () => null },
+  KWWindow: { open(o) { win = { opts: o, state: o.state, body, refresh() { o.render(body, win.state, win); }, focus() { calls.push('front'); } }; win.refresh(); calls.push('window:' + o.id + ':' + o.size); return win; },
+    get: id => (win && id === 'help' ? win : null), close: id => { if (win && id === 'help') { win = null; calls.push('close'); return true; } return false; } },
+  openLibrary: () => calls.push('library'), openResourceModal: r => calls.push('res:' + r),
   KWMail: { open() { calls.push('mail:' + (this === w.KWMail)); } } };
 w.window = w; vm.createContext(w);
 vm.runInContext(read('js/help.js'), w);
+const HJ = read('js/help.js'), WCSS = read('css/window.css');
 
 console.log('1. Topics');
 w.KWHelp.open('food');
-const h = els['community-body'].innerHTML;
-check(`1a. all ${w.KWHelp.TOPICS.length} topics render, titled "❓ Help"`, w.KWHelp.TOPICS.length >= 10 && (h.match(/<details class="help-topic"/g) || []).length === w.KWHelp.TOPICS.length && els['community-title'].textContent === '❓ Help');
-check('1b. opening on a topic unfolds it', els['help-food'].open === true);
-check('1c. buttons only for screens that exist here', /KWHelp\.go\('openLibrary'\)/.test(h) && /KWHelp\.go\('openResourceModal','food'\)/.test(h) && !/openMarket/.test(h) && !/visitTavern/.test(h));
-w.KWHelp.go('openResourceModal', 'food'); w.KWHelp.go('KWMail.open');
-check('1d. a button closes Help, then opens the screen (with its argument, on its owner)', calls.join() === 'close,res:food,close,mail:true');
+const h = body.innerHTML;
+check(`1a. Help is a window of its own (large), with all ${w.KWHelp.TOPICS.length} topics listed`, w.KWHelp.TOPICS.length >= 10 && calls[0] === 'window:help:L' && (h.match(/class="kwhelp-item/g) || []).length === w.KWHelp.TOPICS.length && win.opts.title === 'Help');
+check('1b. opening on a topic shows that topic, marked in the list', /<h3 class="kwhelp-h" id="kwhelp-h">[^\n]*Food and starvation<\/h3>/.test(h) && /class="kwhelp-item is-on" data-action="topic" data-topic="food" aria-current="true"/.test(h) && win.state.view === 'topic');
+w.KWHelp.open('research');
+check('1c. buttons only for screens that exist here; no inline onclick', /data-action="go" data-go="openLibrary"/.test(body.innerHTML) && !/openMarket/.test(w.KWHelp.html({ topic: 'market' })) && !/visitTavern/.test(w.KWHelp.html({ topic: 'tavern' })) && /data-go="openResourceModal\|food"/.test(w.KWHelp.html({ topic: 'food' })) && !/onclick=/.test(w.KWHelp.html({ topic: 'food' })));
+calls.length = 0;
+w.KWHelp.go('openResourceModal', 'food'); w.KWHelp.open('safety'); win.opts.actions.go({ getAttribute: () => 'KWMail.open' });
+check('1d. a button closes Help, then opens the screen (with its argument, on its owner)', calls.join() === 'close,res:food,window:help:L,close,mail:true', calls.join());
 check('1e. covers food, research, trade, reporting', ['food', 'research', 'market', 'safety'].every(id => w.KWHelp.TOPICS.some(t => t.id === id)));
+w.KWHelp.open();
+check('1g. opened with no topic: the first topic, and on a phone the list of topics', win.state.topic === w.KWHelp.TOPICS[0].id && win.state.view === 'list' && /<div class="kwhelp" data-view="list">/.test(body.innerHTML)
+  && /\.kwhelp\[data-view="list"\] \.kwhelp-page, \.kwhelp\[data-view="topic"\] \.kwhelp-nav \{ display: none; \}/.test(WCSS));
+calls.length = 0; w.KWHelp.open('raids');
+check('1h. asked for again while open: the same window comes to the front on the new topic', calls.join() === 'front' && win.state.topic === 'raids' && /raids<\/h3>/.test(body.innerHTML.match(/<h3[^\n]*/)[0]));
+check('1i. the search finds topics by their words, a match in the title first; nothing typed lists them all', w.KWHelp.match('raid')[0] === 'raids' && w.KWHelp.match('raid').length > 1 && w.KWHelp.match('').length === w.KWHelp.TOPICS.length && w.KWHelp.match('zzzzqq').length === 0 && w.KWHelp.match('FOOD starv')[0] === 'food');
+check('1j. each topic leads to the one before and the one after', /data-action="topic" data-topic="start"><span>‹ Before<\/span>/.test(w.KWHelp.html({ topic: 'food' })) && /class="kwhelp-next is-next" data-action="topic" data-topic="careers"/.test(w.KWHelp.html({ topic: 'food' })) && !/‹ Before/.test(w.KWHelp.html({ topic: 'start' })));
+check('1k. it opens over whichever screen asked: windows stack above the older overlays, and Help no longer borrows one', /if \(!global\.KWWindow\) return null;/.test(HJ) && !/community-modal/.test(HJ) && !/kw-help-top/.test(read('css/dialog.css'))
+  && /--z-window:\s+100200/.test(read('css/tokens.css')) && /w\.el\.style\.zIndex = `calc\(var\(--z-window\) \+ \$\{i\}\)`/.test(read('js/window.js')));
 
-check('1f. every topic icon is one emoji (joined emoji split apart on some systems)', w.KWHelp.TOPICS.every(t => !/\u200d/.test(t.icon) && Array.from(t.icon.replace(/\ufe0f/g, '')).length === 1)
-  && !/width: 22px/.test(read('css/mail.css')));
+check('1f. every topic icon is a drawn one that the sprite has', w.KWHelp.TOPICS.every(t => /^[a-z][a-z0-9-]*$/.test(t.icon) && read('index.html').includes('<symbol id="kw-i-' + t.icon + '"'))
+  && /\.kwhelp-ico \{ flex: none; width: 1\.6em; text-align: center; \}/.test(WCSS));
 
 console.log('2. Numbers match the game');
 const text = w.KWHelp.TOPICS.map(t => t.body).join(' ');

@@ -70,10 +70,10 @@
       const cls = _defs.classes[k];
       const ok = !cls.needs || cls.needs.some(t => have.includes(t));
       const level = lv[k] ? ` · Lv ${lv[k]}` : '';
-      return `<option value="${k}" ${c.role === k ? 'selected' : ''} ${ok || c.role === k ? '' : 'disabled'}>${cls.icon} ${esc(cls.label)}${level}${ok ? '' : ' · needs a ' + esc(cls.needs_labels.join(' or '))}</option>`;
+      return `<option value="${k}" ${c.role === k ? 'selected' : ''} ${ok || c.role === k ? '' : 'disabled'}>${esc(cls.label)}${level}${ok ? '' : ' · needs a ' + esc(cls.needs_labels.join(' or '))}</option>`;
     });
-    opts.push(`<option value="idle" ${c.role === 'idle' ? 'selected' : ''}>💤 Idle</option>`);
-    if (!keys.includes(c.role) && c.role !== 'idle') opts.unshift(`<option value="${esc(c.role)}" selected disabled>${roleIcon(c.role)} ${esc(roleLabel(c.role))}</option>`);
+    opts.push(`<option value="idle" ${c.role === 'idle' ? 'selected' : ''}>Idle</option>`);
+    if (!keys.includes(c.role) && c.role !== 'idle') opts.unshift(`<option value="${esc(c.role)}" selected disabled>${esc(roleLabel(c.role))}</option>`);
     return opts.join('');
   }
 

@@ -165,7 +165,7 @@
   // ── The tab on a citizen's page (js/citizens.js) ────────────────────────
   // The button and its panel, or nothing where battles on the board are not open (or for a child).
   const tabHtml = c => (available() && c && c.life_stage !== 'child'
-    ? `<button class="cp-tab" data-cp="abilities" onclick="cpSwitchTab(this,'cp-tab-abilities'); KWAbilities.renderTab(${Number(c.id)})">${typeof cpTabLabel === 'function' ? cpTabLabel('⚔', 'Abilities') : '⚔ Abilities'}</button>` : '');
+    ? `<button class="cp-tab" data-cp="abilities" onclick="cpSwitchTab(this,'cp-tab-abilities'); KWAbilities.renderTab(${Number(c.id)})">${typeof cpTabLabel === 'function' ? cpTabLabel('sword', 'Abilities') : 'Abilities'}</button>` : '');
   const panelHtml = c => (available() && c && c.life_stage !== 'child'
     ? `<div class="cp-tab-panel" id="cp-tab-abilities" style="display:none"><div id="cp-abilities-content">${pageHtml(null)}</div></div>` : '');
 

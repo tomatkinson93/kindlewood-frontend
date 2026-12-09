@@ -49,43 +49,43 @@
     home: [
       // Phones have no room for the town card beside the scene: a chip opens it.
       // In the Neighbourhood: the way back (its signpost may be a long walk off screen).
-      { key: 'totown',   label: 'To town',  glyph: '←', unlock: () => inHood(), run: () => { const b = doc.querySelector('#sv-prop-signpost-hood .kwh-btn'); if (b) b.click(); else call('_svSwitchArea', 'town'); } },
-      { key: 'town',     label: 'Town',     glyph: '🏡', run: () => global.KWContext && global.KWContext.openTownWindow(), phone: true },
+      { key: 'totown',   label: 'To town',  glyph: 'back', unlock: () => inHood(), run: () => { const b = doc.querySelector('#sv-prop-signpost-hood .kwh-btn'); if (b) b.click(); else call('_svSwitchArea', 'town'); } },
+      { key: 'town',     label: 'Town',     glyph: 'home', run: () => global.KWContext && global.KWContext.openTownWindow(), phone: true },
       // Every citizen in one list (js/families.js, the People tab): their job
       // to change in place, their profile, and Locate.
       // On a phone the town card is a window away, so the chip carries the
       // count of those who need the player and opens on that list.
-      { key: 'people',   label: 'People',   glyph: '👥', unlock: () => !!global.KWFamilies,
+      { key: 'people',   label: 'People',   glyph: 'people', unlock: () => !!global.KWFamilies,
         count: () => (isPhone() && global.KWFamilies.needsNow ? global.KWFamilies.needsNow().total : 0),
         run: () => { const n = isPhone() && global.KWFamilies.needsNow ? global.KWFamilies.needsNow().total : 0; global.KWFamilies.open(n ? { tab: 'people', filter: 'needs' } : { tab: 'people' }); } },
       // Build mode in the scene (docs/HOME_SCENE.md §2.3): plots show, buildings
       // move and open their manage panel. It reads "Done" while on.
-      { key: 'build',    label: 'Build',    glyph: '🏗', onLabel: 'Done', onGlyph: '✓', on: () => fn('_svIsBuildMode') && global._svIsBuildMode(),
+      { key: 'build',    label: 'Build',    glyph: 'hammer', onLabel: 'Done', onGlyph: 'check', on: () => fn('_svIsBuildMode') && global._svIsBuildMode(),
         run: () => { if (!svOpen()) call('openSettlementView'); call('_svToggleBuildMode'); } },
       // In Build mode: the bar of decorations to place (js/decor.js). Pressed while it is open.
-      { key: 'decorate', label: 'Decorate', glyph: '🌷', unlock: () => !!global.KWDecor && fn('_svIsBuildMode') && global._svIsBuildMode(), on: () => !!(global.KWDecor && global.KWDecor.open),
+      { key: 'decorate', label: 'Decorate', glyph: 'flower', unlock: () => !!global.KWDecor && fn('_svIsBuildMode') && global._svIsBuildMode(), on: () => !!(global.KWDecor && global.KWDecor.open),
         run: () => { if (global.KWDecor) global.KWDecor.toggle(); } },
       // Nameplates on every building, on or off (the same setting as the
       // profile menu's Show names; N on the keyboard). Pressed while on.
-      { key: 'names',    label: 'Names',    glyph: '🏷', on: () => !!(global.KWHome && global.KWHome.namesOn()),
+      { key: 'names',    label: 'Names',    glyph: 'tag', on: () => !!(global.KWHome && global.KWHome.namesOn()),
         run: () => { if (global.KWHome) global.KWHome.setNames(!global.KWHome.namesOn()); } },
       // Every building see-through and click-through at once, or back
       // (js/building-menu.js); until the player leaves Home. Pressed while on.
-      { key: 'seethrough', label: 'See through', glyph: '👁', unlock: () => !inHood(), on: () => !!(global.KWBuildingMenu && global.KWBuildingMenu.allMin()),
+      { key: 'seethrough', label: 'See through', glyph: 'eye', unlock: () => !inHood(), on: () => !!(global.KWBuildingMenu && global.KWBuildingMenu.allMin()),
         run: () => { if (global.KWBuildingMenu) global.KWBuildingMenu.toggleAll(); } },
       // Photo mode (js/photo.js): the interface steps aside, and the view can
       // be saved as a picture. Pressed while on.
-      { key: 'photo',    label: 'Photo',    glyph: '📷', unlock: () => !!global.KWPhoto, on: () => !!(global.KWPhoto && global.KWPhoto.on),
+      { key: 'photo',    label: 'Photo',    glyph: 'camera', unlock: () => !!global.KWPhoto, on: () => !!(global.KWPhoto && global.KWPhoto.on),
         run: () => { if (!svOpen()) call('openSettlementView'); if (global.KWPhoto) global.KWPhoto.toggle(); } },
       // The rest are the buildings themselves now (docs/HOME_SCENE.md §2,
       // js/home-scene.js), and a plain list in the profile menu.
     ],
     land: [
-      { key: 'scout',    label: 'Scout',    glyph: '🧭', run: () => call('actionScout') },
-      { key: 'outposts', label: 'Outposts', glyph: '⛺', run: () => { call('switchTab', 'outposts'); if (global.KWShell && isPhone()) global.KWShell.openPanel(); } },
-      { key: 'journeys', label: 'Journeys', glyph: '🗺', run: () => global.KWJourneys && global.KWJourneys.open(), unlock: () => !!global.KWJourneys },
+      { key: 'scout',    label: 'Scout',    glyph: 'spyglass', run: () => call('actionScout') },
+      { key: 'outposts', label: 'Outposts', glyph: 'tent', run: () => { call('switchTab', 'outposts'); if (global.KWShell && isPhone()) global.KWShell.openPanel(); } },
+      { key: 'journeys', label: 'Journeys', glyph: 'map', run: () => global.KWJourneys && global.KWJourneys.open(), unlock: () => !!global.KWJourneys },
       // The dungeons this town has found on the map (js/dungeons.js listOpen).
-      { key: 'dungeons', label: 'Dungeons', glyph: '💀', run: () => global.KWDungeon && global.KWDungeon.listOpen(), unlock: () => !!(global.KWDungeon && global.KWDungeon.listOpen) },
+      { key: 'dungeons', label: 'Dungeons', glyph: 'skull', run: () => global.KWDungeon && global.KWDungeon.listOpen(), unlock: () => !!(global.KWDungeon && global.KWDungeon.listOpen) },
       // Centre on town is in the map's own stack now (js/hud.js).
     ],
   };
@@ -95,18 +95,18 @@
     road: {
       title: 'The Road', icon: 'road', sub: 'Quests, battles and trade beyond your walls.',
       items: [
-        { key: 'quests',  label: 'Quests',  glyph: '📜', desc: 'The notice board: work for your citizens', run: () => call('openQuestsModal'), dot: 'nav-quests' },
+        { key: 'quests',  label: 'Quests',  glyph: 'quests', desc: 'The notice board: work for your citizens', run: () => call('openQuestsModal'), dot: 'nav-quests' },
         // Dungeons from the tavern's board (js/dungeons.js questsOpen): contracts, the story, a rumour.
-        { key: 'dungeons', label: 'Dungeons', glyph: '💀', desc: 'Contracts, The Lantern Road and tavern rumours', run: () => global.KWDungeon && global.KWDungeon.questsOpen(), unlock: () => !!(global.KWDungeon && global.KWDungeon.questsOpen && global.KWDungeon.on()) },
-        { key: 'battles', label: 'Battles', glyph: '⚔️', desc: 'Fights waiting for you', run: () => call('openBattlesModal'), dot: 'nav-battles' },
-        { key: 'market',  label: 'Market',  glyph: '⚖️', desc: 'Buy and sell with other towns', run: () => call('showCommunityTab', 'market'), dot: 'nav-market' },
+        { key: 'dungeons', label: 'Dungeons', glyph: 'skull', desc: 'Contracts, The Lantern Road and tavern rumours', run: () => global.KWDungeon && global.KWDungeon.questsOpen(), unlock: () => !!(global.KWDungeon && global.KWDungeon.questsOpen && global.KWDungeon.on()) },
+        { key: 'battles', label: 'Battles', glyph: 'battles', desc: 'Fights waiting for you', run: () => call('openBattlesModal'), dot: 'nav-battles' },
+        { key: 'market',  label: 'Market',  glyph: 'market', desc: 'Buy and sell with other towns', run: () => call('showCommunityTab', 'market'), dot: 'nav-market' },
       ],
     },
     clan: {
       title: 'The Clan', icon: 'clan', sub: 'Your clan, its hall and its talk.',
       items: [
-        { key: 'hall', label: 'Clan hall', glyph: '🛡️', desc: 'Members, goals, treasury and land', run: () => call('openClanPanel'), dot: 'nav-clan' },
-        { key: 'chat', label: 'Chat',      glyph: '💬', desc: 'The town square and your clan', run: () => call('openChatHub'), dot: 'nav-chat' },
+        { key: 'hall', label: 'Clan hall', glyph: 'clan', desc: 'Members, goals, treasury and land', run: () => call('openClanPanel'), dot: 'nav-clan' },
+        { key: 'chat', label: 'Chat',      glyph: 'chat', desc: 'The town square and your clan', run: () => call('openChatHub'), dot: 'nav-chat' },
       ],
     },
   };
@@ -116,6 +116,8 @@
   const isPhone = () => doc.body && doc.body.classList.contains('kw-shell');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const icon = k => `<svg class="kw-icon" aria-hidden="true"><use href="#kw-i-${k}"/></svg>`;
+  // A tool's or a menu row's small icon: a drawn one from the sprite, by name.
+  const glyph = k => global.KWIcon ? global.KWIcon.html(k) : '';
 
   // ── Dots ────────────────────────────────────────────────────────────────
   const lit = id => {
@@ -147,7 +149,7 @@
       .map(t => {
         const on = !!(t.on && t.on()), n = t.count ? Number(t.count()) || 0 : 0;
         return `<button type="button" class="kwp-tool${on ? ' on' : ''}" data-tool="${t.key}"${t.on ? ` aria-pressed="${on}"` : ''}${n ? ` aria-label="${esc(t.label)}: ${n} need you"` : ''}>`
-          + `<span aria-hidden="true">${on && t.onGlyph ? t.onGlyph : t.glyph}</span> ${esc(on && t.onLabel ? t.onLabel : t.label)}${n ? ` <b class="kwp-tool-n" aria-hidden="true">${n}</b>` : ''}</button>`;
+          + `${glyph(on && t.onGlyph ? t.onGlyph : t.glyph)} ${esc(on && t.onLabel ? t.onLabel : t.label)}${n ? ` <b class="kwp-tool-n" aria-hidden="true">${n}</b>` : ''}</button>`;
       }).join('');
   }
   function mark() {
@@ -267,7 +269,7 @@
       render(body) {
         body.innerHTML = `<p class="kwp-hub-sub">${esc(h.sub)}</p><div class="kwp-hub">`
           + h.items.map(i => `<button type="button" class="kwp-hub-item" data-hub-item="${i.key}" data-dot="${i.dot || ''}">`
-            + `<span class="kwp-hub-glyph" aria-hidden="true">${i.glyph}</span><span class="kwp-hub-text"><b>${esc(i.label)}</b><span>${esc(i.desc)}</span></span>`
+            + `<span class="kwp-hub-glyph" aria-hidden="true">${glyph(i.glyph)}</span><span class="kwp-hub-text"><b>${esc(i.label)}</b><span>${esc(i.desc)}</span></span>`
             + `<span class="kwp-dot" aria-hidden="true"></span></button>`).join('') + '</div>';
         body.querySelectorAll('[data-hub-item]').forEach(b => b.addEventListener('click', () => {
           const it = h.items.find(x => x.key === b.getAttribute('data-hub-item'));

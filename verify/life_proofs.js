@@ -10,6 +10,7 @@ const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8') + (f === 'index.html' ? '\n' + require('./_devmarkup').devMarkup() : '');
 let pass = 0, fail = 0;
 const check = require('./_devmarkup').devAware((name, ok, extra) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name + (extra ? ' — ' + extra : '')); ok ? pass++ : fail++; });
+const ICONS = read('js/icons.js');   // the drawn icons, for the sandboxes below
 const C = read('js/citizens.js'), M = read('js/main.js'), G = read('js/game.js');
 
 console.log('1. Stage tags (js/citizens.js)');
@@ -43,25 +44,25 @@ console.log('3. Apprenticeship and elders (step 3)');
     citizensData: [{ id: 2, name: 'Moss <b>', role: 'miner', stage: 'adult', class_levels: { miner: 6 } }, { id: 3, name: 'Old Fern', role: 'miner', stage: 'elder' }, { id: 4, name: 'Kid', role: 'miner', stage: 'youth' }],
   };
   w.window = w; vm.createContext(w);
-  vm.runInContext(src ? src[0] + '\nthis._apprenticeHtml = _apprenticeHtml;' : '', w);
+  vm.runInContext(src ? 'const _cpIco = n => "[" + n + "]";\n' + src[0] + '\nthis._apprenticeHtml = _apprenticeHtml;' : '', w);
   const h = w._apprenticeHtml({ id: 9, apprentice: { class_key: 'miner', chosen: false, mentor_id: 2, mentor_name: 'Moss <b>', rate: 1, level: 2, pct: 40, hint: 'Seems restless at the miner\'s work.' } });
   check('3b. shows the trade, level and progress', /Apprentice ⛏ Miner · Lv 2/.test(h) && /kw-bar"><span style="width:40%/.test(h));
   check('3c. says it follows a parent\'s trade, and who teaches them (escaped)', /Following a parent's trade/.test(h) && /Taught by <strong>Moss &lt;b&gt;<\/strong>/.test(h));
   check('3d. a trade picker with assignable trades only; the mentor picker lists adults and elders of that trade', /value="miner" selected/.test(h) && /value="farmer"/.test(h) && !/value="merchant"/.test(h)
     && /<option value="2">Moss &lt;b&gt; · Lv 6/.test(h) && /<option value="3">Old Fern/.test(h) && !/<option value="4">/.test(h));
-  check('3e. the hint shows', /🔎 Seems restless/.test(h));
+  check('3e. the hint shows', /\[inspect\] Seems restless/.test(h));
   check('3f. both pickers post to the apprentice route', /setApprenticeship\(9, this\.value, null\)/.test(h) && /\/api\/citizens\/\$\{id\}\/apprentice/.test(C));
   const none = w._apprenticeHtml({ id: 9, apprentice: { class_key: null, rate: 0 } });
   check('3g. no trade yet: asks for one, no mentor picker', /Choose a trade…/.test(none) && !/aria-label="Mentor"/.test(none));
   const half = w._apprenticeHtml({ id: 9, apprentice: { class_key: 'miner', chosen: true, mentor_id: null, rate: 0.5 } });
   check('3h. without a mentor it says they learn at half the rate', /learning at half the rate/.test(half) && /Chosen by you/.test(half));
-  check('3i. youths see it in place of the child-labour note; elders get a note', /c\.stage === 'youth' \? _apprenticeHtml\(c\)/.test(C) && /cp-elder-note">🦉 An elder/.test(C));
+  check('3i. youths see it in place of the child-labour note; elders get a note', /c\.stage === 'youth' \? _apprenticeHtml\(c\)/.test(C) && /cp-elder-note">' \+ _cpIco\('owl'\) \+ ' An elder/.test(C));
 }
 
 console.log('4. Memorials and inheritances (step 4)');
 {
   const L = read('js/life.js'), E = read('js/events.js'), H = read('index.html');
-  const w = { console }; w.window = w; vm.createContext(w);
+  const w = { console }; w.window = w; vm.createContext(w); vm.runInContext(ICONS, w);
   vm.runInContext(L, w);
   const open = w.KWLife._bodyHtml({ id: 1, name: 'Hazel <Ashby>', memorial: 'Hazel <Ashby> passed away peacefully at 78. They were head of the Ashby family.',
     inheritance: { status: 'open', heir_id: 3, default_heir_id: 3, settle_at: new Date(Date.now() + 5 * 3600e3).toISOString(), trade: 'miner', xp: 4000,
@@ -83,7 +84,7 @@ console.log('4. Memorials and inheritances (step 4)');
 console.log('5. The Families screen (step 6)');
 {
   const F = read('js/families.js'), A = read('js/away-report.js'), HL = read('js/help.js'), H = read('index.html');
-  const w = { console }; w.window = w; vm.createContext(w);
+  const w = { console }; w.window = w; vm.createContext(w); vm.runInContext(ICONS, w);
   vm.runInContext(F, w);
   const K = w.KWFamilies;
   const lines = K._linesHtml([
@@ -91,7 +92,7 @@ console.log('5. The Families screen (step 6)');
       stages: { adult: 0, elder: 1, youth: 1, child: 0 }, remembered: 2, generations: 3, heirlooms: [{ name: "Hazel's Iron Pick" }] },
     { id: 8, name: 'Bramble', head: null, living: [], stages: {}, remembered: 1, generations: 1, heirlooms: [] } ]);
   check('5a. a card per family: name (escaped), head, stages, remembered, heirlooms, generations', /The Ash&lt;by&gt; family/.test(lines) && /Head: <b>Tobias<\/b>, 74/.test(lines)
-    && /1 elder · 1 youth/.test(lines) && /🕯 2 remembered/.test(lines) && /Hazel&#39;s Iron Pick/.test(lines) && /3 generations/.test(lines));
+    && /1 elder · 1 youth/.test(lines) && /<svg class="kwi kwi-candle"[^>]*><use href="#kw-i-candle"><\/use><\/svg> 2 remembered/.test(lines) && /Hazel&#39;s Iron Pick/.test(lines) && /3 generations/.test(lines));
   check('5b. a line that has ended says so and is greyed', /kwf-gone/.test(lines) && /The line has ended/.test(lines));
   check('5c. cards open the family (data-action, no inline onclick)', /data-action="family" data-id="7"/.test(lines) && !/onclick=/.test(F));
   const tree = K._treeHtml({ family: { id: 7, name: 'Ashby', head_id: 2 }, partners: [{ id: 9, name: 'Moss Fern', stage: 'adult', age: 40, generation: 2, parent_ids: [], partner_id: 3, outsider: true, born_at: '2026-01-01' }],
@@ -103,7 +104,7 @@ console.log('5. The Families screen (step 6)');
   check('5e. the dead are greyed and open their memorial; married-in partners shown', /kwf-deceased"? data-action="memorial" data-id="1"|kwf-deceased" data-action="memorial" data-id="1"/.test(tree) && /died at 76/.test(tree) && /married in/.test(tree));
   check('5f. parents named on each child', /child of Hazel &amp; Tobias/.test(tree));
   const ch = K._chronicleHtml([{ id: 5, kind: 'birth', text: 'Wren <was> born.', at: '2026-11-13T10:00:00Z' }], 4);
-  check('5g. the chronicle: an icon per kind, escaped text, "Older entries" when there are more', /🍼/.test(ch) && /Wren &lt;was&gt; born\./.test(ch) && /data-action="more"/.test(ch));
+  check('5g. the chronicle: an icon per kind, escaped text, "Older entries" when there are more', /kwi-child/.test(ch) && !/🍼/.test(ch) && /Wren &lt;was&gt; born\./.test(ch) && /data-action="more"/.test(ch));
   check('5h. empty states say what will be kept', /Births, comings of age, partnerships and passings will be kept here/.test(K._chronicleHtml([], null)) && /No families yet/.test(K._linesHtml([])));
   check('5i. a large KWWindow with four tabs and a help topic', /size: 'L'/.test(F) && /key: 'lines'/.test(F) && /key: 'people'/.test(F) && /key: 'chronicle'/.test(F) && /key: 'remembered'/.test(F) && /help: 'families'/.test(F) && /id: 'families'/.test(HL));
   check('5j. it reads the families API', /\/api\/families'/.test(F) && /\/api\/families\/\$\{id\}`/.test(F) && /\/chronicle/.test(F));
@@ -114,7 +115,7 @@ console.log('5. The Families screen (step 6)');
 console.log('6. Dev Tools → Life (step 7)');
 {
   const LA = read('js/life-admin.js'), H = read('index.html');
-  const w = { console }; w.window = w; vm.createContext(w);
+  const w = { console }; w.window = w; vm.createContext(w); vm.runInContext(ICONS, w);
   vm.runInContext(LA, w);
   const D = w.KWLifeDev;
   const st = D._statusHtml({ beds: { beds: 20, living: 18, free: 2 }, stages: { child: 3, youth: 2, adult: 11, elder: 2 }, working: 11, year_hours: 28,
@@ -137,7 +138,7 @@ console.log('6. Dev Tools → Life (step 7)');
 console.log('7. Families: lines of one folded away, a search and an order; the People tab (2026-12-07)');
 {
   const F = read('js/families.js'), C = read('js/citizens.js'), CSS = read('css/window.css'), HL = read('js/help.js');
-  const w = { console }; w.window = w; vm.createContext(w);
+  const w = { console }; w.window = w; vm.createContext(w); vm.runInContext(ICONS, w);
   vm.runInContext(F, w);
   const K = w.KWFamilies;
   const m = (id, name, o = {}) => Object.assign({ id, name, stage: 'adult', age: 30, role: 'farmer' }, o);
@@ -183,7 +184,7 @@ console.log('7. Families: lines of one folded away, a search and an order; the P
     { id: 5, name: 'Moss <b>Bramble', stage: 'adult', life_stage: 'adult', role: 'miner', family_id: 2, house_id: 4, life: { age: 41, health: 70 }, happiness_computed: 70, quest: true },
     { id: 6, name: 'Gone Fern', stage: 'deceased', life_stage: 'deceased', role: 'idle', family_id: 6 },
   ];
-  const o = x => Object.assign({ families: { 1: 'Ashby', 2: 'Bramble', 3: 'Cole', 5: 'Elm' }, away: c => (c.quest ? { label: '⚔️ On Quest' } : null), roleLabel: r => r.charAt(0).toUpperCase() + r.slice(1),
+  const o = x => Object.assign({ families: { 1: 'Ashby', 2: 'Bramble', 3: 'Cole', 5: 'Elm' }, away: c => (c.quest ? { icon: 'battles', label: 'On Quest' } : null), roleLabel: r => r.charAt(0).toUpperCase() + r.slice(1),
     roleOptions: c => `<option value="${c.role}" selected>${c.role}</option><option value="idle">idle</option>` }, x);
   const ids = x => K._peopleList(P, o(x)).map(c => c.id).join();
   check('7k. the People list: the living only, starred first, then by name', ids({}) === '4,2,5,3,1');
@@ -196,10 +197,10 @@ console.log('7. Families: lines of one folded away, a search and an order; the P
     && !/data-key="away"/.test(K._peopleHtml(P.filter(c => !c.quest), o({}))) && /data-key="away"[^>]*>Away <b>1<\/b>/.test(K._peopleHtml(P, o({}))));
   const ph = K._peopleHtml(P, o({}));
   check('7p. a row: a star, the person (their profile), their job, mood, health, Locate', /data-action="star" data-id="1" aria-pressed="false"/.test(ph) && /data-action="star" data-id="4" aria-pressed="true"/.test(ph) && /data-action="person" data-id="1"/.test(ph)
-    && /Adult, 30 · Ashby family/.test(ph) && /title="Happiness">😊 80%/.test(ph) && /title="Health">❤️ 90%/.test(ph) && /data-action="find" data-id="1"/.test(ph));
+    && /Adult, 30 · Ashby family/.test(ph) && /title="Happiness"><svg class="kwi kwi-happy"[^>]*><use href="#kw-i-happy"><\/use><\/svg> 80%/.test(ph) && /title="Health"><svg class="kwi kwi-heart"[^>]*><use href="#kw-i-heart"><\/use><\/svg> 90%/.test(ph) && /data-action="find" data-id="1"/.test(ph));
   check('7q. a grown citizen at home has the job picker in the row; a child and someone away have words instead (and nobody away has Find)', /<select class="kwf-role" data-kwf-role="1"/.test(ph) && /<select class="kwf-role" data-kwf-role="4"/.test(ph)
-    && !/data-kwf-role="3"/.test(ph) && /🍼 Child/.test(ph) && !/data-kwf-role="5"/.test(ph) && /⚔️ On Quest/.test(ph) && !/data-action="find" data-id="5"/.test(ph));
-  check('7r. names are escaped; someone with no home is marked; low health and mood are coloured', /Moss &lt;b&gt;Bramble/.test(ph) && !/Moss <b>Bramble/.test(ph) && /No home/.test(K._personRowHtml(P[1], o({}))) && /kwf-n-bad" title="Health">❤️ 25%/.test(ph) && /kwf-n-bad" title="Happiness">😊 40%/.test(ph));
+    && !/data-kwf-role="3"/.test(ph) && /<svg class="kwi kwi-child"[^>]*><use href="#kw-i-child"><\/use><\/svg> Child/.test(ph) && !/data-kwf-role="5"/.test(ph) && /<svg class="kwi kwi-battles"[^>]*><use href="#kw-i-battles"><\/use><\/svg> On Quest/.test(ph) && !/data-action="find" data-id="5"/.test(ph));
+  check('7r. names are escaped; someone with no home is marked; low health and mood are coloured', /Moss &lt;b&gt;Bramble/.test(ph) && !/Moss <b>Bramble/.test(ph) && /No home/.test(K._personRowHtml(P[1], o({}))) && /kwf-n-bad" title="Health"><svg class="kwi kwi-heart"[^>]*><use href="#kw-i-heart"><\/use><\/svg> 25%/.test(ph) && /kwf-n-bad" title="Happiness"><svg class="kwi kwi-happy"[^>]*><use href="#kw-i-happy"><\/use><\/svg> 40%/.test(ph));
   check('7s. the count: everyone, or "n of all" when fewer are listed', /5 people/.test(ph) && /2 of 5/.test(K._peopleHtml(P, o({ filter: 'idle' }))) && /Nobody matches “zzz”/.test(K._peopleHtml(P, o({ q: 'zzz' }))));
   check('7t. a job chosen in a row is the profile\'s own call; a star is the picker\'s own', /await updateCitizenRole\(id, role\)/.test(F) && /global\.KWCrew\.setStar\(id, !c\.starred\)/.test(F) && /else if \(role\) changeRole\(w, Number\(role\), t\.value\)/.test(F));
   check('7u. a profile opened from here closes this window and brings it back, where it was, when the profile closes', /st\.back = \{ tab: w\.state\.tab, family: w\.state\.familyId \|\| null \};\s+w\.close\(\);\s+openCitizenProfile\(Number\(id\)\);/.test(F)
@@ -213,7 +214,7 @@ console.log('7. Families: lines of one folded away, a search and an order; the P
 {
   console.log('\n8. Needs you');
   const F = read('js/families.js'), CX = read('js/context.js'), PL = read('js/places.js'), CCSS = read('css/context.css'), HL = read('js/help.js');
-  const w = { console }; w.window = w; vm.createContext(w);
+  const w = { console }; w.window = w; vm.createContext(w); vm.runInContext(ICONS, w);
   vm.runInContext(F, w);
   const K = w.KWFamilies;
   const c = (id, x) => Object.assign({ id, name: 'N' + id, stage: 'adult', life_stage: 'adult', role: 'farmer', house_id: 1, happiness_computed: 80, life: { age: 30, health: 90 } }, x);

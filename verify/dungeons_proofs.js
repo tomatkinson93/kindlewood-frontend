@@ -144,7 +144,7 @@ console.log('8. On the page');
   check('8c. the pulse on the ways on stops for reduced motion', /@media \(prefers-reduced-motion: reduce\) \{ \.kwdg-room\.can-enter:not\(:disabled\) \{ animation: none; \} \}/.test(CSS));
   check('8d. on a phone: two citizens a row, bigger buttons', /@media \(max-width: 640px\)[\s\S]*?\.kwdg-party \{ grid-template-columns: repeat\(2,[\s\S]*?min-height: var\(--kw-touch\)/.test(CSS));
   check('8e. it is one KWWindow; no inline handlers in its markup', /KWWindow\.open\(\{\s*id: 'dungeon'/.test(J) && !/onclick=/.test(J));
-  check('8f. a citizen in a dungeon is shown as away: walking there, inside, or walking home', /if \(c\.dungeon\) return \{ icon: '💀', label: \(c\.dungeon\.walking === 'out' \? '💀 Walking to ' : c\.dungeon\.walking === 'home' \? '💀 Walking home from ' : '💀 In '\) \+ \(c\.dungeon\.name \|\| 'a dungeon'\) \};/.test(CZ));
+  check('8f. a citizen in a dungeon is shown as away: walking there, inside, or walking home', /if \(c\.dungeon\) return \{ icon: 'skull', label: \(c\.dungeon\.walking === 'out' \? 'Walking to ' : c\.dungeon\.walking === 'home' \? 'Walking home from ' : 'In '\) \+ \(c\.dungeon\.name \|\| 'a dungeon'\) \};/.test(CZ));
 }
 
 console.log('9. Dev Tools');
@@ -223,14 +223,14 @@ console.log('12. Dungeons on the world map');
   check('12q. none found: it says how they are found', /Your town has found no dungeon yet\./.test(K._listHtml([], null)) && /a skull marks each one on the map/.test(K._listHtml([], null)) && /Looking over the land/.test(K._listHtml(null, null)));
   check('12r. the list is read from the server and is one KWWindow', /apiFetch\('\/api\/dungeons'\)/.test(J) && /KWWindow\.open\(\{\s*id: 'dungeon-list'/.test(J));
   check('12s. showing one on the map centres there and opens the tile\'s panel, on a desk and on a phone', /camera\.q = q; camera\.r = r;/.test(J) && /selectWorldTile\(tile\);/.test(J) && /KWShell\.openPanel\(\)/.test(J) && /KWContext\.open\(\)/.test(J));
-  check('12t. Dungeons is in The Land\'s menu', /\{ key: 'dungeons', label: 'Dungeons', glyph: '💀', run: \(\) => global\.KWDungeon && global\.KWDungeon\.listOpen\(\)/.test(PL));
+  check('12t. Dungeons is in The Land\'s menu', /\{ key: 'dungeons', label: 'Dungeons', glyph: 'skull', run: \(\) => global\.KWDungeon && global\.KWDungeon\.listOpen\(\)/.test(PL));
   check('12u. word of a new dungeon: a toast and the map is read again; a run ended by itself is read again', /dungeon_found\(ev\) \{ if \(global\.KWDungeon && global\.KWDungeon\.onEvent\) global\.KWDungeon\.onEvent\(ev\); \}/.test(RT)
     && /dungeon_ended\(ev\)/.test(RT) && /if \(ev\.type === 'dungeon_found'\) \{\s*if \(ev\.message\) toast\(ev\.message\);/.test(J));
   check('12v. when a run ends the map is read again, so the skull goes faint', /MAP\.in_dungeon = null;\s*mapAgain\(\);/.test(J) && /Promise\.resolve\(global\.loadWorldMap\(\)\)\.then/.test(J) && /if \(t && typeof selectWorldTile === 'function'\) selectWorldTile\(t\);/.test(J));
   const dev = K._devHtml({ on: true, party: 4, free_adults: 6, tiers: [], lands: [], stories: [], run: null, last: null, map: { live: 12 } });
   check('12w. Dev Tools: how many are on the map, top it up, or clear them and make new ones', /<b>12<\/b> on the map now\./.test(dev) && /data-kwdg="map-fill">Top the map up now</.test(dev) && /data-kwdg="map-new">Clear them all and make new ones</.test(dev)
     && /devCall\('POST', 'map', \{ expire: a === 'map-new' \}\)/.test(J));
-  check('12y. Help explains dungeons, and the dungeon\'s window and the list both lead there', /id: 'dungeons', icon: '💀', title: 'Dungeons'/.test(read('js/help.js')) && /Flee<\/b> a fight and they drop half/.test(read('js/help.js'))
+  check('12y. Help explains dungeons, and the dungeon\'s window and the list both lead there', /id: 'dungeons', icon: 'skull', title: 'Dungeons'/.test(read('js/help.js')) && /Flee<\/b> a fight and they drop half/.test(read('js/help.js'))
     && /data-action="help">\?<\/button>/.test(about) && /KWHelp\.open\('dungeons'\)/.test(J) && /data-action="help">\?<\/button>/.test(list));
   const prize = { title: 'Greyfeather\'s Pinion, on silver', icon: '🪶', wealth: 160, from: 'Old Greyfeather' };
   check('12z. a dungeon nobody has cleared says what the first town wins; once cleared it names the town', /No town has cleared it yet\. The first wins 🪶 Greyfeather&#39;s Pinion, on silver \(\+160 wealth\)\./.test(K._aboutHtml(d({ prize }), false))
@@ -432,7 +432,7 @@ console.log('17. Dungeons from the tavern\'s board: contracts, The Lantern Road,
     && /on the board again when the board next turns over/.test(K._questEndHtml({ kind: 'story', title: 'x', paid: null })) && K._questEndHtml(null) === '' && /\+ questEndHtml\(r\.quest\)/.test(J));
   const QS = read('js/quests.js'), PL = read('js/places.js'), HP = read('js/help.js');
   check('17l. the notice board and The Road both lead to it, where dungeons are on; Dev Tools can put the board up again', /qb-mode-btn-dungeon" onclick="closeNoticeboard\(\);KWDungeon\.questsOpen\(\)"/.test(QS) && /KWDungeon\.questsOpen && KWDungeon\.on\(\)/.test(QS)
-    && /key: 'dungeons', label: 'Dungeons', glyph: '💀', desc: 'Contracts, The Lantern Road and tavern rumours'/.test(PL) && /link\('KWDungeon\.questsOpen'\)/.test(HP) && /The tavern's board<\/b> has dungeons of its own/.test(HP)
+    && /key: 'dungeons', label: 'Dungeons', glyph: 'skull', desc: 'Contracts, The Lantern Road and tavern rumours'/.test(PL) && /link\('KWDungeon\.questsOpen'\)/.test(HP) && /The tavern's board<\/b> has dungeons of its own/.test(HP)
     && /data-kwdg="quests-new"/.test(J) && /data-kwdg="quests-story"/.test(J) && /devCall\('POST', 'quests\/reset', \{ story: a === 'quests-story' \}\)/.test(J));
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   check('17m. the board\'s styles: two contracts side by side (one column on a phone), lamps that light, tokens only', /\.kwdg-contracts \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/.test(CSS) && /\.kwdg-contracts \{ grid-template-columns: minmax\(0, 1fr\); \}/.test(CSS)

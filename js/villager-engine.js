@@ -31,6 +31,10 @@
 // ══════════════════════════════════════════════════════════════════════════
 (function (global) {
   const doc = global.document;
+  // Drawn icons (js/icons.js): one by name, and text with its picture
+  // characters drawn (speech bubbles, the little floating notes).
+  const ico = n => global.KWIcon ? global.KWIcon.html(n) : '';
+  const pic = t => global.KWIcon ? global.KWIcon.rich(t) : String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
   // ── Pure rules (verify/scene_proofs.js) ─────────────────────────────────
 
@@ -524,7 +528,7 @@
       const art = artEl && artEl.classList.contains('kwh-art') && global.KWHome ? global.KWHome.art(btn.getAttribute('data-kwh-art') || key) : artEl && artEl.classList.contains('kwh-hut') ? { hut: true } : null;
       const d = doorPoint(rect, art);
       const g = onGround(S.area, d.x / W() * 100, d.y / H() * 100);
-      const p = { key, x: g.x / 100 * W(), y: g.y / 100 * H(), btn, half: rect.width / 2 };   // half: half the building's width (a field starts beyond it)
+      const p = { key, x: g.x / 100 * W(), y: g.y / 100 * H(), btn, half: rect.width / 2, top: rect.top };   // half: half the building's width (a field starts beyond it); top: its roof
       if (btn.classList.contains('kwh-prop-signpost')) S.exits.push(p);
       else if (!btn.classList.contains('kwh-prop')) S.doors.push(p);
       // Being upgraded: the builders work beside its door.
@@ -618,7 +622,7 @@
   // time of day. Seeded by the person and the stretch, so a reload shows the
   // same town. HOME_MS: someone seen going in at the Neighbourhood's door is
   // at home at least this long.
-  const PLACE = { MS: 20 * 60000, OUT: { dawn: 0.5, day: 0.6, dusk: 0.7, night: 0.12 }, HOME_MS: 6 * 60000 };
+  const PLACE = { MS: 20 * 60000, OUT: { dawn: 0.5, day: 0.6, dusk: 0.7, night: 0.04 }, HOME_MS: 6 * 60000 };
   // → 'town' or the Neighbourhood. Pure.
   function freePlace(id, ms, phase) {
     const n = Number(id) || 0, slot = Math.floor(((Number(ms) || 0) + (Math.imul(n, 2654435761) >>> 0) % PLACE.MS) / PLACE.MS);
@@ -1486,7 +1490,7 @@
     }
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const lines = F.lines.slice(-6);
-    el.innerHTML = `<div class="kwv-follow-h"><span aria-hidden="true">👣</span> <b>Following ${esc(F.name)}</b><button type="button" class="kwv-follow-x" data-kwv-unfollow aria-label="Stop following">×</button></div>`
+    el.innerHTML = `<div class="kwv-follow-h">${ico('follow')} <b>Following ${esc(F.name)}</b><button type="button" class="kwv-follow-x" data-kwv-unfollow aria-label="Stop following">×</button></div>`
       + (lines.length ? `<ol class="kwv-follow-l" aria-live="polite">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ol>` : '<p class="kwv-follow-n">Nothing to tell yet today.</p>');
   }
   // Each frame: keep them centred; say what they do; go with them.
@@ -1630,8 +1634,7 @@
     return 'cast';
   }
   // `centre: false` (from a building's Who's here): the view stays where it
-  // is if they are in it. `call`: someone indoors here comes straight to the
-  // door (the player is at the building and has picked them from its list).
+  // is if they are in it.
   function find(id, opts = {}) {
     const c = cits().find(x => Number(x.id) === Number(id));
     if (!c || !living(c)) return { ok: false, why: 'gone' };
@@ -1640,7 +1643,7 @@
     stopFollow(true);
     if (M.v) deselect(true, true);
     clearTag();
-    S.find = { id: Number(id), at: performanceNow(), moved: 0, cast: 0, centre: opts.centre !== false, call: !!opts.call };
+    S.find = { id: Number(id), at: performanceNow(), moved: 0, cast: 0, centre: opts.centre !== false };
     setTimeout(findStep, 0);   // (after the caller has opened Home)
     const w = whereOf(c);
     return { ok: true, area: w.area, how: w.how };
@@ -1677,8 +1680,7 @@
       const door = d || doorOf(v.inside) || S.exits.find(e => e.key === v.inside);
       if (!door) { callToDoor(f.id, v && v.inside, f.centre); return; }   // (nothing to hang a tag on)
       lookAt(door.x, f.centre);
-      // From the building's own list, with the player at it: straight to the door.
-      if (f.call && !f.moved) callToDoor(f.id, door.key, false); else showTag(c, door, w);
+      showTag(c, door, w);   // (the same from a building's Who's here: the tag first, the player calls them)
       return;
     }
     // Out of doors: the view on them, their menu open.
@@ -1700,7 +1702,7 @@
     const says = w.how === 'home' ? 'is at home' : w.key && w.key === ROLE_BUILDING[c.role] ? 'is at work here' : 'is in here';
     el.setAttribute('aria-label', `${first} ${says}. Call them to the door`);
     el.title = 'Call them to the door';
-    const pin = doc.createElement('span'); pin.className = 'kwv-here-pin'; pin.setAttribute('aria-hidden', 'true'); pin.textContent = '📍';
+    const pin = doc.createElement('span'); pin.className = 'kwv-here-pin'; pin.setAttribute('aria-hidden', 'true'); pin.innerHTML = ico('pin');
     const who = doc.createElement('span'); who.className = 'kwv-here-t';
     const line = doc.createElement('span');
     const b = doc.createElement('b'); b.textContent = first;
@@ -1879,7 +1881,7 @@
     if (!S.layer) return;
     const f = doc.createElement('span');
     f.className = 'kwv-float' + (tone ? ' kwv-float-' + tone : '');
-    f.textContent = text;
+    f.innerHTML = pic(text);
     f.style.left = Math.round(x) + 'px'; f.style.top = Math.round(y) + 'px';
     S.layer.appendChild(f);
     setTimeout(() => f.remove(), 2200);
@@ -1890,7 +1892,7 @@
     let b = v.el.querySelector('.kwv-say');
     if (!text) { if (b) b.remove(); return; }
     if (!b) { b = doc.createElement('span'); b.className = 'kwv-say'; v.el.appendChild(b); }
-    b.textContent = text;
+    b.innerHTML = pic(text);
   }
 
   // A child: walks a little behind a parent, now and then runs ahead and
@@ -2018,8 +2020,9 @@
     const onWay = new Map(coming.map(t => [t.id, t]));
     const spot = memo && now - memo.at <= MEMO.SPOT_MS ? new Map(memo.vs.map(m => [m.id, m])) : new Map();
     let late = 0;   // newcomers arrive one after another
+    const asked = new Set(momentIds().map(Number));   // someone with a moment open is not kept waiting for room
     for (const id of want) {
-      if (present(id) || S.pending.has(id) || onStage() >= cap) continue;
+      if (present(id) || S.pending.has(id) || (onStage() >= cap && !asked.has(id))) continue;
       const c = byId.get(id);
       if (!c) continue;
       // Seen walking here a moment ago: they come in by the way they left
@@ -2055,10 +2058,11 @@
     }
     S.sig = signature(all);
     S.ready = true;   // the cast is made for this part of town (Locate waits for it)
+    syncSleep();
     markMoments();
   }
-  // Someone with a moment open stays in the part of town they were in when
-  // it opened, until it is dealt with: they are met in one place, not in
+  // Someone with a moment open comes to Town and waits there until it is
+  // dealt with, wherever they were: they are met in one place, not in
   // every part of town the player walks into.
   function pinMoments() {
     const ids = new Set(momentIds().map(Number));
@@ -2066,7 +2070,7 @@
     for (const id of ids) {
       if (S.pin.has(id)) continue;
       const c = cits().find(x => Number(x.id) === id);
-      if (c && living(c) && !awayOf(c)) S.pin.set(id, placeOf(c));
+      if (c && living(c) && !awayOf(c)) S.pin.set(id, 'town');   // they come to Town and wait there, wherever they were
     }
   }
   function signature(all) {
@@ -2137,17 +2141,17 @@
   // for them) adds Talk to… and Praise, greyed (`off`) once used. Pure.
   function menuItems(c, social) {
     const youth = c.stage === 'youth', child = !youth && (c.stage === 'child' || (!c.stage && c.life_stage === 'child'));
-    const items = [{ key: 'inspect', icon: '🔍', label: 'Inspect' }];
+    const items = [{ key: 'inspect', icon: 'inspect', label: 'Inspect' }];
     if (social) {
-      items.push({ key: 'talk', icon: '💬', label: social.talked ? 'Chatted today' : 'Talk to…', off: !!social.talked });
+      items.push({ key: 'talk', icon: 'chat', label: social.talked ? 'Chatted today' : 'Talk to…', off: !!social.talked });
       const none = social.ready && !social.praised && social.praiseLeft <= 0;
-      items.push({ key: 'praise', icon: '👏', label: social.praised ? 'Praised today' : none ? 'No praise left' : social.ready ? `Praise (${social.praiseLeft})` : 'Praise', off: !!social.praised || none });
+      items.push({ key: 'praise', icon: 'praise', label: social.praised ? 'Praised today' : none ? 'No praise left' : social.ready ? `Praise (${social.praiseLeft})` : 'Praise', off: !!social.praised || none });
     }
-    items.push({ key: 'family', icon: '👪', label: 'Family' });
-    if (youth) items.push({ key: 'apprentice', icon: '🎓', label: 'Apprenticeship' });
-    else if (!child) items.push({ key: 'work', icon: '🛠️', label: 'Change work' });
-    items.push({ key: 'house', icon: '🏡', label: 'House' });
-    if (social) items.push({ key: 'follow', icon: '👣', label: 'Follow' });   // (with the newer buttons, where the engine's page has them)
+    items.push({ key: 'family', icon: 'families', label: 'Family' });
+    if (youth) items.push({ key: 'apprentice', icon: 'book', label: 'Apprenticeship' });
+    else if (!child) items.push({ key: 'work', icon: 'spade', label: 'Change work' });
+    items.push({ key: 'house', icon: 'home', label: 'House' });
+    if (social) items.push({ key: 'follow', icon: 'follow', label: 'Follow' });   // (with the newer buttons, where the engine's page has them)
     return items;
   }
   // Where the buttons go: an arc of `n` around `centre` degrees (−90 is
@@ -2239,7 +2243,7 @@
     m.style.left = Math.round(v.x) + 'px';
     m.style.top = Math.round(v.y - head) + 'px';
     m.innerHTML = items.map((it, i) => `<button type="button" class="kwv-rb${it.off ? ' kwv-rb-off' : ''}" role="menuitem" data-kwv-act="${it.key}"${it.off ? ' aria-disabled="true"' : ''} style="--rx:${pts[i].x}px;--ry:${pts[i].y}px">`
-      + `<span class="kwv-rb-i" aria-hidden="true">${it.icon}</span><span class="kwv-rb-l">${it.label}</span></button>`).join('');
+      + `<span class="kwv-rb-i" aria-hidden="true">${ico(it.icon)}</span><span class="kwv-rb-l">${it.label}</span></button>`).join('');
     m.addEventListener('click', e => {
       e.stopPropagation();
       const b = e.target.closest('[data-kwv-act]');
@@ -2613,6 +2617,7 @@
       const ph = S.hold || clockPhase();
       if (ph !== S.phase) { S.phase = ph; nightLights(); }
       if (signature(cits()) !== S.sig || starMissing()) recast(false);
+      syncSleep();
     }
     if ((S.rotateT += dt) > ROTATE_MS) { S.rotateT = 0; if (S.phase !== 'night' && S.event !== 'raid') rotate(); }
     if ((S.chatT += dt) > 2000) { S.chatT = 0; maybeChat(now); }
@@ -2631,8 +2636,9 @@
   // A starred citizen who was chosen for the cast but found no room at the
   // time (the street was full, the others still on their way off): the cast
   // is looked at again, so they are not left out until the town next changes.
+  // (The same for someone with a moment open.)
   function starMissing() {
-    const st = new Set(cits().filter(c => c.starred).map(c => Number(c.id)));
+    const st = new Set(cits().filter(c => c.starred).map(c => Number(c.id)).concat(momentIds().map(Number)));
     return !!st.size && (S.want || []).some(id => st.has(id) && !present(id) && !S.pending.has(id));
   }
   const running = () => S.shown && !S.paused && S.layer && !doc.hidden && !(V() && V().reducedMotion());
@@ -2644,7 +2650,71 @@
     v.classList.toggle('kwv-night', S.phase === 'night' || S.phase === 'dusk');
     v.setAttribute('data-phase', S.phase);
     syncGlow();
+    syncSleep();
   }
+  // ── Asleep at home ──────────────────────────────────────────────────────
+  // At night a house with someone in bed breathes a slow "z z Z" from its
+  // roof. Which doors have sleepers, and how many. Pure. `people`: [{ house,
+  // place, out }] (out: out of doors in the scene on screen). In the
+  // Neighbourhood each house answers for its own beds; in Town the
+  // Neighbourhood's door answers for everyone at home.
+  // The houses with someone still up, at night: one of the household is out
+  // of doors in the Neighbourhood. Every other house is dark. Pure. Null by
+  // day and at dusk (the windows follow the time of day then).
+  function housesUp(people, phase) {
+    if (phase !== 'night') return null;
+    const up = new Set();
+    for (const p of people) if (p.house != null && p.place === HOOD && p.out) up.add('house-' + p.house);
+    return up;
+  }
+  function sleepersBy(people, phase, area) {
+    const n = new Map();
+    if (phase !== 'night') return n;
+    for (const p of people) {
+      if (p.place !== HOOD || p.house == null || p.out) continue;
+      const key = area === HOOD ? 'house-' + p.house : area === 'town' ? 'neighbourhood' : null;
+      if (key) n.set(key, (n.get(key) || 0) + 1);
+    }
+    return n;
+  }
+  function syncSleep() {
+    if (!S.zzz) S.zzz = new Map();
+    const on = S.shown && S.layer && !S.paused;
+    const people = on ? cits().filter(c => living(c) && !awayOf(c)).map(c => { const v = S.vs.get(Number(c.id)); return { house: c.house_id, place: placeOf(c), out: !!v && v.state !== 'gone' && v.state !== 'indoors' }; }) : [];
+    const want = on ? sleepersBy(people, S.phase, S.area) : new Map();
+    // Windows: a house is dark once nobody of it is still up.
+    const up = on && inHood() ? housesUp(people, S.phase) : null;
+    let turned = false;
+    for (const d of S.doors || []) {
+      if (!d.btn || String(d.key).indexOf('house-') !== 0) continue;
+      const dark = !!up && !up.has(d.key);
+      if (d.btn.classList.contains('kwh-asleep') !== dark) { d.btn.classList.toggle('kwh-asleep', dark); turned = true; }
+    }
+    if (turned) syncGlow();
+    for (const [key, el] of [...S.zzz]) if (!want.has(key) || !doorOf(key) || el.parentNode !== S.layer) { el.remove(); S.zzz.delete(key); }
+    for (const key of want.keys()) {
+      const d = doorOf(key);
+      if (!d) continue;   // (a house in another quarter)
+      let el = S.zzz.get(key);
+      if (!el) {
+        el = doc.createElement('span');
+        el.className = 'kwv-zzz';
+        el.setAttribute('aria-hidden', 'true');
+        for (const ch of ['z', 'z', 'Z']) { const i = doc.createElement('i'); i.textContent = ch; el.appendChild(i); }
+        // Each house in its own time, so a street does not breathe in step.
+        let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) % 3600;
+        el.style.setProperty('--kwv-zzz-d', -h + 'ms');
+        S.layer.appendChild(el);
+        S.zzz.set(key, el);
+      }
+      // Over the roof, a little to one side of the door.
+      const top = d.top != null ? d.top : d.y - 120;
+      el.style.left = Math.round(d.x + (d.half || 40) * 0.3) + 'px';
+      el.style.top = Math.round(top + (d.y - top) * 0.22) + 'px';
+    }
+  }
+  function clearSleep() { if (S.zzz) { for (const el of S.zzz.values()) el.remove(); S.zzz.clear(); } }
+
   // The lit windows' glow sits over the world, so it follows the buildings
   // here: when the scene starts, the area changes or the phase turns.
   function syncGlow() { const H = global.KWHome; if (H && H.syncGlow) requestFrame(() => H.syncGlow()); }
@@ -2653,6 +2723,7 @@
     S.gen = (S.gen || 0) + 1; S.pending.clear();   // nobody still on the way in arrives in the wrong place
     S.ready = false;
     clearTag();
+    clearSleep();
     closeMenu();
     for (const v of S.vs.values()) { if (v.talk) talkResult(v.talk); v.el.remove(); }   // a chat under way is still told
     S.vs.clear();
@@ -2745,7 +2816,7 @@
     // What is on their mind, and Follow (Part F.3, F.4).
     _thoughtOf: thoughtOf, _dayLog: dayLog, _seenLine: seenLine, follow, stopFollow: () => stopFollow(), get following() { return F.id; }, get followLines() { return F.lines.slice(); },
     // Find someone from a list (the People tab in the Families window).
-    find, FIND, _findNext: findNext, get finding() { return S.find ? S.find.id : null; },
+    find, FIND, _findNext: findNext, _sleepersBy: sleepersBy, _housesUp: housesUp, get zzz() { return S.zzz ? [...S.zzz.keys()] : []; }, get finding() { return S.find ? S.find.id : null; },
     // Where someone is right now: { how, area, key, text } (the People list, a profile).
     whereabouts: id => { const c = cits().find(x => Number(x.id) === Number(id)); if (!c || !living(c)) return null; const w = whereOf(c); return { ...w, text: whereLine(c) }; },
     _whereabouts: whereabouts, _whereText: whereText, _inWorkDay: inWorkDay, BREAK, BACK,

@@ -207,6 +207,8 @@
 #settlement-view .kwh-lit { opacity: 0; transition: opacity 3s ease; }
 #settlement-view[data-phase="dusk"] .kwh-lit, #settlement-view[data-phase="night"] .kwh-lit { opacity: 1; }
 #settlement-view .kwh-dark .kwh-lit { opacity: 0 !important; }
+/* Everyone of the house is in bed (js/villager-engine.js syncSleep): the windows go out. */
+#settlement-view .kwh-asleep .kwh-lit { opacity: 0; }
 /* Shadows are drawn by code: a soft dark-green ellipse, 92 % of the width. */
 #settlement-view .kwh-art::before {
   content: ''; position: absolute; left: 4%; right: 4%; bottom: -6px; height: 22px; z-index: -1;
@@ -945,9 +947,49 @@ body.kw-photo #settlement-view .kwe { pointer-events: none; }
 body.kw-photo #settlement-view .kwv-here { display: none; }
 /* Another part of town: dark bars cross the scene, out of step with each
    other, cover it, and go on off the other side (js/settlement-view.js). */
-#settlement-view .sv-wipe { position: absolute; inset: 0; z-index: 2000; overflow: hidden; pointer-events: auto; }
-#settlement-view .sv-wipe i { position: absolute; left: -1%; width: 102%; background: #120b06; will-change: transform; }
-#settlement-view .sv-wipe i:nth-child(odd) { background: #1b110a; }
+#settlement-view .sv-wipe { position: absolute; inset: 0; z-index: 2000; overflow: hidden; pointer-events: auto; contain: strict; }
+#settlement-view .sv-wipe i { position: absolute; left: -1%; width: 102%; color: #120b06; background: currentColor; will-change: transform; backface-visibility: hidden; }
+#settlement-view .sv-wipe i:nth-child(odd) { color: #1b110a; }
+/* A soft lip at each end of a bar, so its edge does not strobe as it crosses. */
+#settlement-view .sv-wipe i::before, #settlement-view .sv-wipe i::after { content: ''; position: absolute; top: 0; bottom: 0; width: 28px; }
+#settlement-view .sv-wipe i::before { right: 100%; background: linear-gradient(to left, currentColor, transparent); }
+#settlement-view .sv-wipe i::after { left: 100%; background: linear-gradient(to right, currentColor, transparent); }
 @media (prefers-reduced-motion: reduce) {
   #settlement-view .kwv-here { animation: none; }
 }
+
+/* Asleep at home (js/villager-engine.js syncSleep): at night a slow "z z Z"
+   drifts up from the roof of a house with someone in bed. Over the night
+   tint, so it reads; it never takes a click. */
+#settlement-view .kwv-zzz { position: absolute; width: 0; height: 0; z-index: 1050; pointer-events: none; }
+#settlement-view .kwv-zzz i {
+  position: absolute; left: 0; top: 0;
+  font: italic 700 17px/1 'Playfair Display', Georgia, serif; color: #e6edff;
+  text-shadow: 0 1px 0 #18203c, 0 0 5px rgba(16, 22, 52, 0.95);
+  opacity: 0; will-change: transform, opacity;
+  animation: kwv-zzz 3.6s linear infinite; animation-delay: var(--kwv-zzz-d, 0ms);
+}
+#settlement-view .kwv-zzz i:nth-child(2) { font-size: 21px; animation-delay: calc(var(--kwv-zzz-d, 0ms) + 1.2s); }
+#settlement-view .kwv-zzz i:nth-child(3) { font-size: 26px; animation-delay: calc(var(--kwv-zzz-d, 0ms) + 2.4s); }
+@keyframes kwv-zzz {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0.7) rotate(-10deg); }
+  18%  { opacity: 0.95; }
+  65%  { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(28px, -62px) scale(1.15) rotate(12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #settlement-view .kwv-zzz { width: auto; height: auto; white-space: nowrap; transform: translate(-30%, -100%); }
+  #settlement-view .kwv-zzz i { position: static; animation: none; opacity: 0.9; }
+}
+
+/* Drawn icons on Home (build step 36): the menus round a citizen and a
+   building, the name tag's pin, speech bubbles and the floating notes. */
+#settlement-view .kwv-rb-i .kwi { display: block; width: 24px; height: 24px; }
+#settlement-view .kwb-radial .kwv-rb.kwb-enter .kwv-rb-i .kwi { width: 30px; height: 30px; }
+#settlement-view .kwv-here-pin .kwi { display: block; width: 20px; height: 20px; color: #ffd27a; }
+#settlement-view .kwv-say .kwi { width: 18px; height: 18px; vertical-align: -4px; }
+#settlement-view .kwv-float .kwi { width: 17px; height: 17px; vertical-align: -3px; }
+#settlement-view :is(.kwv-say, .kwv-float) :is(.kwi-heart, .kwi-bond) { color: #b3362f; }
+#settlement-view .kwv-say :is(.kwi-star, .kwi-spark, .kwi-lantern, .kwi-cheer) { color: #a8700c; }
+#settlement-view .kwv-say :is(.kwi-rain, .kwi-storm, .kwi-sad, .kwi-tear) { color: #4a5a78; }
+#settlement-view .kwv-follow-h .kwi { width: 18px; height: 18px; }

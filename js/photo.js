@@ -21,6 +21,7 @@
 (function (global) {
   'use strict';
   const doc = global.document;
+  const ico = n => (global.KWIcon ? global.KWIcon.html(n) : '');   // a drawn icon by name (js/icons.js)
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const toast = (m, t) => { if (typeof global.showToastNotification === 'function') global.showToastNotification(m, t || 'default'); };
   const PHASES = [['dawn', 'Dawn'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']];
@@ -278,10 +279,10 @@
     S.busy = true; paintBar();
     try {
       const cv = await capture();
-      if (!cv) { toast('⚠️ There is nothing to photograph yet.'); return; }
+      if (!cv) { toast('There is nothing to photograph yet.'); return; }
       const g = global.gameData, name = fileName(g && g.settlement && g.settlement.name, new Date());
       const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
-      if (!blob) { toast('⚠️ The picture could not be made on this device.'); return; }
+      if (!blob) { toast('The picture could not be made on this device.'); return; }
       // A phone shares it (to Photos, a message…); a computer downloads it.
       const nav = global.navigator, coarse = global.matchMedia && global.matchMedia('(pointer: coarse)').matches;
       if (coarse && nav && nav.canShare && global.File) {
@@ -291,8 +292,8 @@
       const url = global.URL.createObjectURL(blob), a = doc.createElement('a');
       a.href = url; a.download = name; doc.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => global.URL.revokeObjectURL(url), 30000);
-      toast('📷 Picture saved: ' + name, 'success');
-    } catch (_) { toast('⚠️ The picture could not be made. Try again.'); } finally { S.busy = false; paintBar(); }
+      toast('Picture saved: ' + name, 'success');
+    } catch (_) { toast('The picture could not be made. Try again.'); } finally { S.busy = false; paintBar(); }
   }
 
   // ── Photo mode ──────────────────────────────────────────────────────────
@@ -319,8 +320,8 @@
     const group = (label, list, cur, attr) => `<div class="kwph-group" role="group" aria-label="${label}"><span>${label}</span>`
       + list.map(([k, t]) => `<button type="button" data-kwph-${attr}="${k}" aria-pressed="${k === cur}">${t}</button>`).join('') + '</div>';
     const html = group('Time', PHASES, ph, 'phase') + group('Weather', SKIES, sky, 'sky')
-      + `<div class="kwph-group"><button type="button" data-kwph-names aria-pressed="${S.names}" title="Show building and villager names in the picture">🏷 Names</button></div>`
-      + `<div class="kwph-group kwph-acts"><button type="button" class="kwph-save" data-kwph-save${S.busy ? ' disabled' : ''}>📷 ${S.busy ? 'Saving…' : 'Save picture'}</button><button type="button" data-kwph-done>Done</button></div>`;
+      + `<div class="kwph-group"><button type="button" data-kwph-names aria-pressed="${S.names}" title="Show building and villager names in the picture">${ico('tag')} Names</button></div>`
+      + `<div class="kwph-group kwph-acts"><button type="button" class="kwph-save" data-kwph-save${S.busy ? ' disabled' : ''}>${ico('camera')} ${S.busy ? 'Saving…' : 'Save picture'}</button><button type="button" data-kwph-done>Done</button></div>`;
     if (bar.innerHTML !== html) bar.innerHTML = html;
     const r = v.getBoundingClientRect();
     bar.style.setProperty('--kwph-under', Math.max(0, Math.round(r.bottom - global.innerHeight)) + 'px');
