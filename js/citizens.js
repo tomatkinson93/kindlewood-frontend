@@ -70,10 +70,32 @@ function refreshTraitChips(id) {
   const c = citizensData.find(x => Number(x.id) === Number(id));
   if (grid && c && (c.visible_traits || []).length && grid.querySelector('[data-trait]')) grid.innerHTML = c.visible_traits.map(t => traitChipHtml(t)).join('');
 }
-// Where they are right now, in words (js/villager-engine.js KWCast.whereabouts).
-function cpWhereHtml(c) {
-  const w = window.KWCast && KWCast.whereabouts ? KWCast.whereabouts(c.id) : null;
-  return w && w.text ? `<span class="cp-where">${_cpEsc(w.text)}</span>` : '';
+// What they are doing right now: a picture and a few words
+// (js/villager-engine.js KWCast.activity), on a line of its own under the
+// header, with Locate beside it.
+function cpNowInner(c) {
+  const a = window.KWCast && KWCast.activity ? KWCast.activity(c.id) : null;
+  return a && a.text ? `${_cpIco(a.icon || 'dots')}<span class="cp-now-txt"><span class="cp-now-lbl">Right now</span>${_cpEsc(a.text)}</span>` : '';
+}
+function cpNowHtml(c) {
+  if (c.life_stage === 'deceased') return '';
+  const inner = cpNowInner(c);
+  if (!inner) return '';
+  const locate = window.KWFamilies && KWFamilies.locate && !citizenAway(c)
+    ? `<button type="button" class="cp-locate" onclick="KWFamilies.locate(${Number(c.id)})" title="Home opens where they are">${_cpIco('pin')} Locate</button>` : '';
+  return `<div class="cp-now" data-cp-now="${Number(c.id)}"><span class="cp-now-what" aria-live="polite">${inner}</span>${locate}</div>`;
+}
+// The line keeps up while the profile is open (a chat ends, they go indoors).
+let _cpNowTimer = null;
+function cpNowWatch() {
+  if (_cpNowTimer) clearInterval(_cpNowTimer);
+  _cpNowTimer = setInterval(() => {
+    const el = document.querySelector('#citizen-profile-modal.open .cp-now-what');
+    if (!el) { clearInterval(_cpNowTimer); _cpNowTimer = null; return; }
+    const c = citizensData.find(x => Number(x.id) === Number(el.parentNode.getAttribute('data-cp-now')));
+    const inner = c ? cpNowInner(c) : '';
+    if (inner && inner !== el.innerHTML) el.innerHTML = inner;
+  }, 1500);
 }
 // A profile tab's face: the picture over the word, and a small pulsing mark
 // when something waits there (`fresh`: what, for the tooltip). Pure.
@@ -440,43 +462,30 @@ function renderCitizenProfile(c) {
   const genderColor = c.gender === 'female' ? '#e090c0' : '#70a8e0';
   const isScouting = !!c.expedition;
 
-  // Partner display
-  let partnerHtml = '';
+  // The facts under the header, one to a line: partner, parents, home.
+  const facts = [];
   if (c.partner_id) {
     const partner = citizensData.find(p => p.id === c.partner_id);
-    partnerHtml = partner
-      ? `<div class="cp-partner">${_cpIco('bond')} Partnered with <strong>${partner.name}</strong></div>`
-      : `<div class="cp-partner">${_cpIco('bond')} Has a partner</div>`;
+    facts.push(`<div class="cp-fact cp-fact-partner">${_cpIco('bond')}<span>${partner ? `Partnered with <strong>${_cpEsc(partner.name)}</strong>` : 'Has a partner'}</span></div>`);
   }
-
-  // Parents display
-  let parentsHtml = '';
   const parentIds = c.parent_ids || [];
   if (parentIds.length >= 2) {
     const pa = citizensData.find(p => p.id === parentIds[0]);
     const pb = citizensData.find(p => p.id === parentIds[1]);
-    if (pa || pb) {
-      parentsHtml = `<div class="cp-parents">${_cpIco('families')} Born to: ${[pa?.name, pb?.name].filter(Boolean).join(' & ')}</div>`;
-    }
+    if (pa || pb) facts.push(`<div class="cp-fact">${_cpIco('families')}<span>Born to ${[pa?.name, pb?.name].filter(Boolean).map(_cpEsc).join(' and ')}</span></div>`);
   }
-
-  // Housing status
-  let housingHtml = '';
   // Their home, by its name in the Neighbourhood (js/neighbourhood.js); the
   // button walks there and opens the house.
   const hoods = (window.KWHood && KWHood.data) ? KWHood.data.neighbourhoods : [];
   if (c.house_id) {
     let house = null;
     for (const n of hoods) house = house || n.houses.find(h => h.id === c.house_id);
-    const hn = String(house?.display || 'a home in the Neighbourhood').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-    housingHtml = `<div class="cp-housing housed">${_cpIco('home')} Lives in <button class="cp-housing-btn" onclick="closeCitizenProfile(true); KWHood.open({ house: ${Number(c.house_id)} })">${hn}</button></div>`;
+    const hn = _cpEsc(String(house?.display || 'a home in the Neighbourhood'));
+    facts.push(`<div class="cp-fact">${_cpIco('home')}<span>Lives in <button type="button" class="cp-link" onclick="closeCitizenProfile(true); KWHood.open({ house: ${Number(c.house_id)} })">${hn}</button></span></div>`);
   } else {
-    housingHtml = `<div class="cp-housing unhoused">${_cpIco('nohome')} No bed: <button class="cp-housing-btn" onclick="closeCitizenProfile(true); KWHood.open()">Find them a home</button></div>`;
+    facts.push(`<div class="cp-fact cp-fact-warn">${_cpIco('nohome')}<span>No bed. <button type="button" class="cp-link" onclick="closeCitizenProfile(true); KWHood.open()">Find them a home</button></span></div>`);
   }
-
-  // Where they are in the scene: Home opens where they are (js/families.js → KWCast.find).
-  const findHtml = (window.KWFamilies && KWFamilies.locate && c.life_stage !== 'deceased' && !citizenAway(c))
-    ? `<div class="cp-housing cp-find">${cpWhereHtml(c)}<button class="cp-housing-btn" onclick="KWFamilies.locate(${Number(c.id)})" title="Home opens where they are">${_cpIco('pin')} Locate</button></div>` : '';
+  const factsHtml = facts.length ? `<div class="cp-facts">${facts.join('')}</div>` : '';
 
   // Traits
   const visibleTraits = (c.visible_traits || []);
@@ -532,14 +541,14 @@ function renderCitizenProfile(c) {
         <span class="cp-gender-badge" style="color:${genderColor}">${genderSym}</span>
       </div>
       <div class="cp-header-info">
-        <div class="cp-name">${c.name}</div>
+        <div class="cp-name">${_cpEsc(c.name)}</div>
         <div class="cp-meta">Gen ${c.generation} · Age ${c.life?.age ?? '?'} · ${c.gender.charAt(0).toUpperCase()+c.gender.slice(1)}${_stageTag(c)}</div>
         ${c.life_stage !== 'child' && window.KWCareers ? KWCareers.badgeHtml(c) : ''}
-        ${partnerHtml}
-        ${parentsHtml}
-        ${housingHtml}
-        ${findHtml}
       </div>
+    </div>
+    <div class="cp-about">
+      ${factsHtml}
+      ${cpNowHtml(c)}
     </div>
 
     <div class="cp-condition-row">
@@ -626,6 +635,7 @@ function renderCitizenProfile(c) {
       <div id="cp-scars-content"><div class="cp-rel-loading">Looking back…</div></div>
     </div>
   `;
+  cpNowWatch();
 
   // Build happiness tooltip content and wire hover events
   const _happPill = body.querySelector('#cp-happiness-pill');

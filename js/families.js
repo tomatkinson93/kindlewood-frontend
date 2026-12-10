@@ -148,7 +148,9 @@
   const P_IS = {
     all: () => true,
     needs: (c, away) => needsOf(c, away).length > 0,
-    idle: (c, away) => !young(c) && (c.role || 'idle') === 'idle' && !away(c),
+    // No job. Not an elder: someone old with no job is at rest, not waiting on
+    // the player (they are still under Elders, and can be given work).
+    idle: (c, away) => !young(c) && stageOf(c) !== 'elder' && (c.role || 'idle') === 'idle' && !away(c),
     young: c => young(c),
     elder: c => stageOf(c) === 'elder',
     homeless: c => !c.house_id,

@@ -61,7 +61,10 @@
       <header class="kww-head">
         ${iconHtml(o.icon)}
         <div class="kww-titles">
-          <h2 class="kww-title" id="kww-${uid}-title">${esc(o.title)}</h2>
+          <div class="kww-title-row">
+            <h2 class="kww-title" id="kww-${uid}-title">${esc(o.title)}</h2>
+            ${o.editTitle ? `<button type="button" class="kww-hbtn kww-edit" data-kww-act="edit-title" aria-label="${esc(o.editTitle.label || 'Rename')}"><svg aria-hidden="true"><use href="#kw-i-pencil"></use></svg></button>` : ''}
+          </div>
           <div class="kww-sub"${o.subtitle ? '' : ' hidden'}>${esc(o.subtitle || '')}</div>
         </div>
         ${o.help ? `<button type="button" class="kww-hbtn" data-kww-act="help" aria-label="How this works"><svg aria-hidden="true"><use href="#kw-i-help"></use></svg></button>` : ''}
@@ -196,6 +199,8 @@
     if (own && w.card.contains(own)) {
       const act = own.getAttribute('data-kww-act');
       if (act === 'close') closeWindow(w);
+      else if (act === 'edit-title') editTitle(w);
+      else if (act === 'edit-cancel') endEdit(w, true);
       else if (act === 'help' && global.KWHelp && typeof global.KWHelp.open === 'function') global.KWHelp.open(w.opts.help);
       return;
     }
@@ -206,6 +211,54 @@
       return;
     }
     if (t === w.el && w.opts.closeOnBackdrop) closeWindow(w);
+  }
+
+  // ── A title the player may change (opts.editTitle) ───────────────────────
+  // { label, value(w), placeholder(w), maxlength, hint, check(text, w),
+  //   save(text, w) }: a pencil beside the title opens a box in its place.
+  // check() and save() answer with a sentence when the name will not do
+  // (save() may be async); nothing is kept until both pass. Enter saves,
+  // Escape puts the title back.
+  function editTitle(w) {
+    const E = w.opts.editTitle, doc = global.document;
+    const titles = w.card && w.card.querySelector('.kww-titles');
+    if (!E || !titles || w.editing) return;
+    const val = typeof E.value === 'function' ? E.value(w) : '';
+    const hold = typeof E.placeholder === 'function' ? E.placeholder(w) : (E.placeholder || '');
+    const form = doc.createElement('form');
+    form.className = 'kww-edit-form'; form.noValidate = true;
+    form.innerHTML = `<div class="kww-edit-row"><input class="kww-edit-in" type="text" autocomplete="off" spellcheck="false" maxlength="${Number(E.maxlength) || 40}" value="${esc(val || '')}" placeholder="${esc(hold)}" aria-label="${esc(E.label || 'Rename')}" aria-describedby="kww-${w.uid}-edit-note">`
+      + '<button type="submit" class="kww-hbtn kww-edit-ok" aria-label="Save"><svg aria-hidden="true"><use href="#kw-i-check"></use></svg></button>'
+      + '<button type="button" class="kww-hbtn" data-kww-act="edit-cancel" aria-label="Cancel"><svg aria-hidden="true"><use href="#kw-i-close"></use></svg></button></div>'
+      + `<div class="kww-edit-note" id="kww-${w.uid}-edit-note" role="status">${esc(E.hint || '')}</div>`;
+    const inp = form.querySelector('input'), note = form.querySelector('.kww-edit-note');
+    const say = (text, bad) => { note.textContent = text || E.hint || ''; note.classList.toggle('is-bad', !!bad); inp.setAttribute('aria-invalid', bad ? 'true' : 'false'); };
+    inp.addEventListener('input', () => say('', false));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (w.saving) return;
+      const text = inp.value.trim().replace(/\s+/g, ' ');
+      let problem = typeof E.check === 'function' ? E.check(text, w) : null;
+      if (problem) { say(problem, true); inp.focus(); return; }
+      w.saving = true; form.classList.add('is-busy');
+      try { problem = typeof E.save === 'function' ? await E.save(text, w) : null; }
+      catch (err) { console.error(err); problem = 'That did not work. Try again.'; }
+      w.saving = false; form.classList.remove('is-busy');
+      if (problem) { if (w.editing) { say(problem, true); inp.focus(); } return; }
+      endEdit(w, true);
+    });
+    w.editing = form;
+    titles.classList.add('is-editing');
+    titles.appendChild(form);
+    inp.focus(); inp.select();
+  }
+  function endEdit(w, refocus) {
+    if (!w.editing) return;
+    const titles = w.card && w.card.querySelector('.kww-titles');
+    w.editing.remove(); w.editing = null;
+    if (titles) titles.classList.remove('is-editing');
+    const b = refocus && w.card && w.card.querySelector('.kww-edit');
+    if (b) b.focus();
   }
 
   function open(o) {
@@ -253,6 +306,7 @@
     const doc = global.document;
     if (e.key === 'Escape') {
       const t = e.target;
+      if (w.editing) { e.preventDefault(); e.stopImmediatePropagation(); if (!w.saving) endEdit(w, true); return; }   // the title box closes first
       if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.value && w.card.contains(t)) return;   // a field clears first
       e.preventDefault(); e.stopImmediatePropagation();
       closeWindow(w);

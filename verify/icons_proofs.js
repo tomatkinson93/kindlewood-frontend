@@ -82,5 +82,20 @@ console.log('4. Styles');
   check('4b. Home sizes them for the menus, the name tag and the bubbles; a heart is red', /#settlement-view \.kwv-rb-i \.kwi \{ display: block; width: 24px; height: 24px; \}/.test(SC) && /#settlement-view \.kwv-say \.kwi \{ width: 18px; height: 18px;/.test(SC) && /:is\(\.kwi-heart, \.kwi-bond\) \{ color: #b3362f; \}/.test(SC));
 }
 
+// ── 5. A soft colour inside the drawn icons (step 37) ──
+console.log('5. Tints');
+{
+  const bodies = [...H.matchAll(/<symbol id="kw-i-([a-z0-9-]+)"[^>]*>(.*?)<\/symbol>/g)].map(m => ({ name: m[1], body: m[2] }));
+  const tinted = bodies.filter(b => /class="kw-w"/.test(b.body));
+  const shapes = bodies.flatMap(b => [...b.body.matchAll(/<(?:path|circle|rect|ellipse)\b[^>]*class="kw-w"[^>]*>/g)].map(m => m[0]));
+  check('5a. most icons carry a tint: chosen shapes are filled with a colour of their own at part strength, the line drawing unchanged over it', tinted.length >= 75 && shapes.length >= 120
+    && shapes.every(x => / fill="#[0-9a-f]{6}" fill-opacity="\.\d+"\/>$/.test(x)), tinted.length + ' icons, ' + shapes.length + ' shapes');
+  const of = n => (bodies.find(b => b.name === n) || { body: '' }).body, hue = (n, c) => new RegExp('class="kw-w" fill="' + c + '"').test(of(n));
+  check('5b. the colours mean something: a red heart and fire, green leaves, gold coin and star, blue fish, steel anvil', hue('heart', '#e2604d') && hue('fire', '#e2604d') && hue('food', '#7fbf5a') && hue('sprout', '#7fbf5a')
+    && hue('wealth', '#f0b93f') && hue('star', '#f0b93f') && hue('fish', '#62a6de') && hue('anvil', '#9fb0bf'));
+  check('5c. plain marks stay plain (check, close, back, up, dots, ask); a solid dot is never tinted', ['check', 'close', 'back', 'up', 'dots', 'ask'].every(n => !/kw-w/.test(of(n))) && !/fill="currentColor"[^>]*class="kw-w"|class="kw-w"[^>]*fill="currentColor"/.test(H));
+  check('5d. a place can strengthen or mute the tint with --kwi-wash; the cream menu buttons use a stronger one', /\.kw-w \{ fill-opacity: var\(--kwi-wash, 0\.5\); \}/.test(read('css/main.css')) && /#settlement-view \.kwv-rb-i \{ --kwi-wash: 0\.72; \}/.test(read('css/home-scene.css')));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

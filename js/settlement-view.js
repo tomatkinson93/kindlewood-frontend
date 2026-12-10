@@ -629,14 +629,19 @@ var SV_AREA_AT = { neighbourhood: -1, town: 0, outskirts: 1 };   // left to righ
 var _svWipe = null;
 function _svSwitchArea(area, force, where, opts) {
   var then = opts && opts.then;
+  // `opts.before`: what to redraw while the scene is covered. `opts.wipe`:
+  // cover it although the part of town is the same (another quarter of the
+  // Neighbourhood: js/neighbourhood.js).
+  var before = opts && opts.before;
   // Covering already: it opens on the newest place asked for.
-  if (_svWipe && _svWipe.phase === 'in') { _svWipe.area = area; _svWipe.where = where; if (then) _svWipe.then.push(then); return; }
+  if (_svWipe && _svWipe.phase === 'in') { _svWipe.area = area; _svWipe.where = where; if (before) _svWipe.before = before; if (then) _svWipe.then.push(then); return; }
   if (area === _svActiveArea && !force) { if (then) then(); return; }
-  var changed = area !== _svActiveArea;
+  var changed = area !== _svActiveArea || !!(opts && opts.wipe);
   var root = document.getElementById('settlement-view');
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!changed || !_svOpen || !root || still || document.hidden || window._svNoWipe || (opts && opts.instant) || !root.animate) {
     if (changed) _svWipeEnd();
+    if (before) before();
     if (changed || force) _svDoSwitch(area, where);
     if (then) then();
     return;
@@ -654,7 +659,7 @@ function _svSwitchArea(area, force, where, opts) {
     box.appendChild(b); bars.push(b);
   }
   root.appendChild(box);
-  var w = _svWipe = { box: box, area: area, where: where, then: then ? [then] : [], phase: 'in', t: 0, cap: 0 };
+  var w = _svWipe = { box: box, area: area, where: where, before: before || null, then: then ? [then] : [], phase: 'in', t: 0, cap: 0 };
   var from = 'translateX(' + (rtl ? 102 : -102) + '%)', to = 'translateX(' + (rtl ? -102 : 102) + '%)';
   var delay = function(i) { return SV_WIPE.ORDER[i % SV_WIPE.ORDER.length] * SV_WIPE.STAGGER / (SV_WIPE.ORDER.length - 1); };
   bars.forEach(function(b, i) { b.animate([{ transform: from }, { transform: 'translateX(0)' }], { duration: SV_WIPE.IN, delay: delay(i), easing: SV_WIPE.EASE_IN, fill: 'both' }); });
@@ -662,6 +667,7 @@ function _svSwitchArea(area, force, where, opts) {
     if (_svWipe !== w) return;
     w.phase = 'out';
     var at = Date.now();
+    if (w.before) { try { w.before(); } catch (e) { /* the scene changes all the same */ } }
     _svDoSwitch(w.area, w.where);
     w.then.forEach(function(f) { try { f(); } catch (e) { /* the scene has changed all the same */ } });
     var left = false;

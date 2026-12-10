@@ -63,10 +63,18 @@
   const staffOf = key => { const C = cast(); return C && C.staff ? C.staff(key) : []; };
   // The Who's here list: those here (inside, or working outside), then the
   // rest of the people who work here and where each is. Pure.
-  function whoHtml(label, here, rest) {
+  // A long list comes a page at a time (WHO_PER names), with ‹ and › below.
+  const WHO_PER = 8;
+  const whoPages = here => Math.max(1, Math.ceil(((here || []).length) / WHO_PER));
+  function whoHtml(label, here, rest, page = 0) {
+    const pages = whoPages(here), at = Math.min(Math.max(0, page | 0), pages - 1);
+    const all = here || [];
+    here = pages > 1 ? all.slice(at * WHO_PER, at * WHO_PER + WHO_PER) : all;
+    const pager = pages > 1 ? `<div class="kwb-who-pg"><button type="button" data-kwb-pg="-1" aria-label="Earlier names"${at ? '' : ' disabled'}>‹</button>`
+      + `<span aria-live="polite">${at + 1} of ${pages} · ${all.length} people</span><button type="button" data-kwb-pg="1" aria-label="More names"${at < pages - 1 ? '' : ' disabled'}>›</button></div>` : '';
     const row = v => `<button type="button" class="kwb-who-b${v.away ? ' kwb-who-away' : ''}" data-kwb-cid="${v.id}" data-kwb-name="${esc(String(v.name || '').split(' ')[0])}">${esc(v.name)}<span>${esc(v.why || '')}</span></button>`;
     return `<div class="kwb-who-h">At the ${esc(label || 'building')}</div>`
-      + ((here || []).length ? here.map(row).join('') : '<div class="kwb-who-none">Nobody here right now.</div>')
+      + ((here || []).length ? here.map(row).join('') : '<div class="kwb-who-none">Nobody here right now.</div>') + pager
       + ((rest || []).length ? `<div class="kwb-who-h kwb-who-h2">Also work here</div>` + rest.map(row).join('') : '');
   }
   const isPhone = () => !!(doc.body && doc.body.classList.contains('kw-shell'));
@@ -161,9 +169,17 @@
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', "Who's here");
     box.style.left = M.el.style.left; box.style.top = (parseFloat(M.el.style.top) + (isPhone() ? 150 : 142)) + 'px';
-    box.innerHTML = whoHtml(M.opts.label, list, rest);
+    M.whoPage = 0;
+    box.innerHTML = whoHtml(M.opts.label, list, rest, M.whoPage);
     box.addEventListener('click', ev => {
       ev.stopPropagation();
+      const pg = ev.target.closest('[data-kwb-pg]');
+      if (pg) {   // another page of the same list
+        M.whoPage = Math.min(Math.max(0, M.whoPage + Number(pg.getAttribute('data-kwb-pg'))), whoPages(list) - 1);
+        box.innerHTML = whoHtml(M.opts.label, list, rest, M.whoPage);
+        const f = box.querySelector('[data-kwb-cid]'); if (f) f.focus();
+        return;
+      }
       const b = ev.target.closest('[data-kwb-cid]');
       if (!b) return;
       const id = Number(b.getAttribute('data-kwb-cid'));

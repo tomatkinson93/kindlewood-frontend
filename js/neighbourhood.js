@@ -174,7 +174,7 @@
     const L = layer();
     if (!L || !L.contains(e.target)) return;
     const q = e.target.closest('.kwn-quarter');
-    if (q) { S.hoodId = Number(q.getAttribute('data-quarter')); S.picked = null; render(); return; }
+    if (q) { goQuarter(Number(q.getAttribute('data-quarter'))); return; }
     const slot = e.target.closest('.kwn-slot');
     if (!slot) return;
     // A home being built: the builders' list (nothing else can go on its plot).
@@ -260,12 +260,53 @@
     await changed({ people: true, town: true });
   }
 
+  // ── A home's own name ───────────────────────────────────────────────────
+  // The same rule as the server's (lib/names.js): 2 to 30 letters, numbers,
+  // spaces, apostrophes, hyphens or full stops, with a letter in it, and no
+  // other home in town called the same. The server checks again, and its
+  // language. An empty name gives the home back its family's name.
+  const NAME = { MIN: 2, MAX: 30, RE: /^[\p{L}\p{N} '’.-]+$/u, LETTER: /\p{L}/u };
+  function nameProblem(text, houseId) {
+    const s = String(text == null ? '' : text).trim().replace(/\s+/g, ' ');
+    if (!s) return null;
+    if (s.length < NAME.MIN) return 'A name needs at least ' + NAME.MIN + ' characters.';
+    if (s.length > NAME.MAX) return 'A name can be ' + NAME.MAX + ' characters at most.';
+    if (!NAME.RE.test(s)) return 'Use letters, numbers, spaces, apostrophes, hyphens and full stops only.';
+    if (!NAME.LETTER.test(s)) return 'A name needs a letter in it.';
+    const low = s.toLowerCase();
+    for (const n of (S.data ? S.data.neighbourhoods : [])) for (const h of n.houses) {
+      if (h.id !== Number(houseId) && [h.name, h.display].some(x => String(x || '').toLowerCase() === low)) return 'Another home already has that name.';
+    }
+    return null;
+  }
+  // Saves it; answers with a sentence when the server will not have it.
+  async function rename(houseId, text) {
+    const h = houseById(houseId);
+    const name = String(text || '').trim().replace(/\s+/g, ' ');
+    if (h && (h.custom_name ? h.name === name : !name)) return null;   // nothing to change
+    let r;
+    try { r = await global.apiFetch('/api/housing/' + houseId + '/name', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }); }
+    catch (_) { return 'Could not reach the server. Try again.'; }
+    if (!r.ok) { const j = await r.json().catch(() => ({})); return j.error || 'That name did not work.'; }
+    await reload(false);
+    return null;
+  }
+
   // ── A house's window ────────────────────────────────────────────────────
   function openHouse(id) {
     const W = global.KWWindow;
     if (!W || !houseById(id)) return;
     W.open({
-      id: 'house', icon: '🏡', size: 'S', title: houseById(id).display, state: { id: Number(id) },
+      id: 'house', icon: 'home', size: 'S', title: houseById(id).display, state: { id: Number(id) },
+      // The pencil by the name: the player's own name for this home.
+      editTitle: {
+        label: 'Rename this home', maxlength: NAME.MAX,
+        hint: 'Left empty, it is named for the family living in it.',
+        value: w => { const h = houseById(w.state.id); return h && h.custom_name ? h.name : ''; },
+        placeholder: w => { const h = houseById(w.state.id); return h ? h.display : ''; },
+        check: (text, w) => nameProblem(text, w.state.id),
+        save: (text, w) => rename(w.state.id, text),
+      },
       render(body, st, w) {
         const h = houseById(st.id);
         if (!h) { body.innerHTML = '<p class="kwn-none">This home is gone.</p>'; return; }
@@ -285,10 +326,6 @@
               + (others.length ? '<optgroup label="From another home">' + others.map(o => `<option value="${o.c.id}">${esc(o.c.name)} (${esc(o.from)})</option>`).join('') + '</optgroup>' : '')
               + `</select><button type="button" class="kwn-small" data-action="in"${S.data.unhoused.length || others.length ? '' : ' disabled'}>Move in</button></div></div>`
             : '<p class="kwn-none">Every bed is taken.</p>')
-          + '<h3 class="kwn-h">Its name</h3>'
-          + `<div class="kwn-row"><input id="kwn-name" type="text" maxlength="40" value="${esc(h.custom_name ? h.name : '')}" placeholder="${esc(h.display)}" aria-label="A name for this home">`
-          + '<button type="button" class="kwn-small" data-action="rename">Save</button></div>'
-          + '<p class="kwn-hint">Left empty, it is named for the family living in it.</p>'
           + '<h3 class="kwn-h">How it looks</h3><div class="kwn-styles" role="radiogroup" aria-label="How it looks">' + stylesHtml(h.style, 'style') + '</div>'
           + '<p class="kwn-hint">Looks only: every home holds four.</p>';
       },
@@ -296,12 +333,6 @@
         who(el) { call('openCitizenProfile', Number(el.dataset.id)); },
         async out(el) { if (await housing('/unassign', { citizen_id: Number(el.dataset.id) })) await reload(true); },
         async in(el, ev, w) { const sel = w.body.querySelector('#kwn-in'); if (sel && sel.value && await housing('/assign', { citizen_id: Number(sel.value), house_id: w.state.id })) await reload(true); },
-        async rename(el, ev, w) {
-          const inp = w.body.querySelector('#kwn-name');
-          const name = inp ? inp.value.trim() : '';
-          if (!name) return;
-          try { const r = await global.apiFetch('/api/housing/' + w.state.id + '/name', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }); if (r.ok) await reload(false); } catch (_) {}
-        },
         async style(el, ev, w) { if (await post(`/houses/${w.state.id}/style`, { style: el.dataset.style })) await changed(); },
       },
     });
@@ -320,6 +351,16 @@
   // opts: { house } pans to that house and opens its window ({ quiet }: the
   // window stays shut: Locate only shows where someone is); { build } turns
   // Build mode on.
+  // Another quarter: a different street, so it changes as a part of town
+  // does. The bars cover the scene, the street is drawn while it is covered,
+  // and the people on it are cast again (js/villager-engine.js).
+  function goQuarter(id) {
+    if (!S.data || id === S.hoodId || !S.data.neighbourhoods.some(n => n.id === id)) return;
+    const swap = () => { S.hoodId = id; S.picked = null; S.placing = null; render(); };
+    const recast = () => { if (global.KWCast && global.KWCast.quarterChanged) global.KWCast.quarterChanged(); };
+    if (typeof global._svSwitchArea === 'function' && showing()) call('_svSwitchArea', AREA, true, 'start', { wipe: true, before: swap, then: recast });
+    else { swap(); recast(); }
+  }
   async function open(opts = {}) {
     if (typeof global._svIsOpen === 'function' && !global._svIsOpen()) await call('openSettlementView');
     await load(!S.data);
@@ -354,7 +395,7 @@
   }
 
   global.KWHood = {
-    open, load, render, reload, livesHere, layout, plotsInUse, openHouse,
+    open, load, render, reload, livesHere, layout, plotsInUse, openHouse, goQuarter, nameProblem, NAME,
     buildModeChanged() { S.picked = null; S.placing = null; if (S.data && layer()) render(); },
     get data() { return S.data; }, _take: take, _state: S, PITCH, MARGIN, MIN_W, ROW_Y,
   };
