@@ -169,7 +169,7 @@ console.log('9. Dev Tools');
 
 console.log('11. The class buildings in the Home scene');
 {
-  const SV = read('js/settlement-view.js'), VE = read('js/villager-engine.js'), CZ = read('js/citizens.js');
+  const SV = read('js/settlement-view.js'), VE = require('./_engine').source(), CZ = read('js/citizens.js');
   check('11a. the Hearth Shrine has a plot in Town and a look', /id:'town-shrine',\s+area:'town',[^}]*accepts:\['hearth_shrine'\]/.test(SV) && /hearth_shrine: *\{ emoji:/.test(SV));
   check('11b. the Wizard\'s Tower has a plot in the Outskirts and a look', /id:'out-tower',\s+area:'outskirts',[^}]*accepts:\['wizard_tower'\]/.test(SV) && /wizard_tower: *\{ emoji:/.test(SV));
   check('11c. Wizards and Hearthkeepers walk to their own buildings', /wizard: 'wizard_tower', hearthkeeper: 'hearth_shrine'/.test(VE));

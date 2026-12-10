@@ -8,7 +8,7 @@ const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
 const check = (name, ok, extra) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name + (extra ? ' — ' + extra : '')); ok ? pass++ : fail++; };
-const J = read('js/lost.js'), CSS = read('css/home-scene.css'), E = read('js/villager-engine.js'), H = read('index.html'), RT = read('js/realtime.js'), SE = read('js/session.js');
+const J = read('js/lost.js'), CSS = read('css/home-scene.css'), E = require('./_engine').source(), H = read('index.html'), RT = read('js/realtime.js'), SE = read('js/session.js');
 
 const w = { console, Date, Math, JSON, Number, String, Array, Object, setInterval() { return 1; }, setTimeout() {} }; w.window = w; vm.createContext(w);
 vm.runInContext(J, w);

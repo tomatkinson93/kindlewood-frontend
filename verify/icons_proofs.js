@@ -36,7 +36,7 @@ console.log('2. The helper');
   const lost = K.PICTURES.map(p => p[1]).filter(n => !have.has(n));
   check('2e. every picture character it knows becomes an icon the sprite has', lost.length === 0 && K.PICTURES.length >= 40, lost.join(' '));
   // What the villagers say (js/villager-engine.js) and the chat topics the server sends.
-  const E = read('js/villager-engine.js');
+  const E = require('./_engine').source();
   const said = ['❤️', '😊', '🎵', '⭐', '💬', '😄', '👏', '🏮', '🎒', '🔨', '🎉', '🛡️', '🐟', '🌰', '🌾', '🪓', '🎣', '🍄', '😴', '🙂', '💗', '🌩️', '😕', '😒', '☹️', '🌧️', '🥣', '🏠❓', '🕯️', '👋', '✨', '😢', '😌', '♪', '🌱', '🍲', '📖', '🪵', '🌦️', '🗣️'];
   const plain = said.filter(t => PICTURE.test(K.rich(t)) || !/<svg/.test(K.rich(t)));
   check('2f. everything a villager says in a bubble, and every chat topic, is drawn', plain.length === 0, plain.join(' '));
@@ -46,7 +46,7 @@ console.log('2. The helper');
 console.log('3. Who names an icon');
 {
   const names = (src, re) => [...src.matchAll(re)].map(m => m[1]);
-  const PL = read('js/places.js'), BM = read('js/building-menu.js'), E = read('js/villager-engine.js'), HS = read('js/home-scene.js'), FJ = read('js/families.js'), CJ = read('js/citizens.js'), HP = read('js/help.js'), CX = read('js/context.js'), PH = read('js/photo.js');
+  const PL = read('js/places.js'), BM = read('js/building-menu.js'), E = require('./_engine').source(), HS = read('js/home-scene.js'), FJ = read('js/families.js'), CJ = read('js/citizens.js'), HP = read('js/help.js'), CX = read('js/context.js'), PH = read('js/photo.js');
   const asked = [].concat(
     names(PL, /[gG]lyph: '([^']+)'/g), names(BM, /icon: (?:x\.icon \|\| )?'([^']+)'/g),
     names(E.slice(E.indexOf("const items = [{ key: 'inspect'"), E.indexOf("const items = [{ key: 'inspect'") + 1500), /icon: '([^']+)'/g),

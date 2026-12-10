@@ -71,7 +71,7 @@ console.log('4. In the scenes');
 
 console.log('4z. The builders, seen working');
 {
-  const E = read('js/villager-engine.js');
+  const E = require('./_engine').source();
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   check('4z1. builders with a site in this part of town are always in the cast, up to 4', e.KWCast.BUILDERS_SHOWN === 4 && /momentIds: momentIds\(\)\.concat\(crew, /.test(E) && /siteArea\(\) === S\.area \? all\.filter\(c => living\(c\) && isBuilder\(c\) && !awayOf\(c\)\)\.slice\(0, BUILDERS_SHOWN\)/.test(E));
