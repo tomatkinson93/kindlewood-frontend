@@ -289,6 +289,7 @@
   // state]] }. → Map id → [stretch, …] covering 9 to 33. Pure.
   function town(day, people, info0) {
     const info = { places: {}, hungry: 'ok', bonds: [], ...(info0 || {}) };
+    info.places = info.places || {}; info.bonds = info.bonds || []; info.hungry = info.hungry || 'ok';
     info.watch = nightWatch(people);
     const frames = new Map(people.map(p => [p.id, frame(p, day, info)]));
     const grown = people.filter(p => !kid(p));

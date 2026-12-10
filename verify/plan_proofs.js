@@ -112,6 +112,11 @@ console.log('3. Needs');
   check('3g. a town short of food: nobody eats at the Tavern, and some wait at the Granary', ![...plShort.values()].some(pl => pl.some(s => s.kind === 'meal')) && [...plShort.values()].some(pl => pl.some(s => s.kind === 'errand' && s.key === 'granary' && s.what === 'wait')));
   check('3h. an errand goes only to a building that stands', [...plNo.values()].every(pl => pl.filter(s => s.kind === 'errand').every(s => s.key === 'market' || s.key === 'library')));
   const roof = makeTown(7); roof.people[10] = { ...roof.people[10], house: null, partner: null }; const plRoof = P.town(DAY, roof.people.map(p => (p.partner === 11 ? { ...p, partner: null } : p)), roof.info).get(11);
+  { const few = [1, 2, 3, 4, 5].map(id => ({ id, age: id === 5 ? 'child' : 'adult', role: id === 1 ? 'farmer' : 'idle', job: id === 1 ? { key: 'farm', area: 'outskirts' } : null, house: null, partner: null, parents: id === 5 ? [1] : [], hungry: id === 2, tired: false, glum: false, merry: false, traits: [] }));
+    let ok = true;
+    for (const places of [{}, undefined, { tavern: 'town' }]) for (let d = 100; d < 130; d++) { let pl; try { pl = P.town(d, few, { places, bonds: d % 2 ? undefined : [[2, 3, 'friends']] }); } catch (_) { ok = false; break; }
+      for (const p of few) { let t = P.DAWN; for (const s of pl.get(p.id)) { if (Math.abs(s.from - t) > 1e-6 || !(s.to > s.from) || !s.area) ok = false; t = s.to; } if (Math.abs(t - P.END) > 1e-6) ok = false; } }
+    check('3ha. a new camp of five with no homes, no Tavern and nothing known of it: every day is still whole', ok); }
   check('3i. someone with no home has no house in their plan: they are about the Neighbourhood, and sleep out of doors', plRoof.every(s => !(s.kind === 'home' || s.kind === 'sleep') || s.key === null) && P.say(plRoof.find(s => s.kind === 'sleep')).text === 'Asleep out of doors');
 }
 
