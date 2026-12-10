@@ -75,7 +75,12 @@ function refreshTraitChips(id) {
 // header, with Locate beside it.
 function cpNowInner(c) {
   const a = window.KWCast && KWCast.activity ? KWCast.activity(c.id) : null;
-  return a && a.text ? `${_cpIco(a.icon || 'dots')}<span class="cp-now-txt"><span class="cp-now-lbl">Right now</span>${_cpEsc(a.text)}</span>` : '';
+  if (!a || !a.text) return '';
+  // And what their day holds next (the day plan, KWCast.next).
+  let n = null;
+  try { n = window.KWCast && KWCast.next ? KWCast.next(c.id) : null; } catch (_) { n = null; }
+  const then = n && n.text && n.text !== a.text ? `<span class="cp-now-next">Then: ${_cpEsc(n.text)}${n.in ? ', ' + _cpEsc(n.in) : ''}</span>` : '';
+  return `${_cpIco(a.icon || 'dots')}<span class="cp-now-txt"><span class="cp-now-lbl">Right now</span>${_cpEsc(a.text)}${then}</span>`;
 }
 function cpNowHtml(c) {
   if (c.life_stage === 'deceased') return '';
