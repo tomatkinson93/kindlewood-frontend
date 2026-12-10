@@ -50,7 +50,8 @@
 
   // → ids, in the order they were chosen. opts: { cap, area, areaOf(c),
   // away(c), momentIds: [ids], rand, keep: [ids], last: [ids], front: [ids],
-  // spare }.
+  // spare, alone(c): this child may be out without a parent (at play in
+  // their own street) }.
   // `keep`: whoever is out already. They stay while they still belong here,
   // so the cast changes slowly: a change in the town replaces only the people
   // it concerns, never the whole street. `last`: people seen a moment ago in
@@ -66,7 +67,7 @@
     const add = c => {
       const id = Number(c.id);
       if (has(id)) return true;
-      if (!isChild(c)) { if (!room(1)) return false; out.push(id); return true; }
+      if (!isChild(c) || (opts.alone && opts.alone(c))) { if (!room(1)) return false; out.push(id); return true; }
       if (parentIn(c)) { if (!room(1)) return false; out.push(id); return true; }
       const p = parentsOf(c).map(i => byId.get(i)).find(Boolean);
       if (!p || isChild(p) || !room(2)) return false;   // never a child alone
@@ -350,11 +351,12 @@
   // building, in the 'field', 'coming' to work, 'out' on a break or off
   // work) or null (not in the scene), atWork, onBreak, outdoor (their trade
   // is worked outside just now), errand (in town for a while), free (no
-  // working day: an elder), away: label | null }]. Those here first. Pure.
+  // working day: an elder), away: label | null, doing: what the day's plan
+  // has someone who is elsewhere doing, in words }]. Those here first. Pure.
   function staffNow(list) {
     const off = p => (p.free ? 'about town' : p.atWork || p.onBreak ? 'on a break' : 'off work');   // (at work by the clock but out: an extra break)
     const why = p => (p.away ? p.away : p.cast === 'in' ? 'working' : p.cast === 'field' ? 'working outside' : p.cast === 'coming' ? 'on the way in' : p.cast === 'out' ? off(p)
-      : p.free ? 'about town' : p.errand ? 'on an errand in town' : p.atWork ? (p.outdoor ? 'working outside' : 'working') : off(p));
+      : p.doing ? p.doing : p.free ? 'about town' : p.errand ? 'on an errand in town' : p.atWork ? (p.outdoor ? 'working outside' : 'working') : off(p));
     const here = p => !p.away && (p.cast === 'in' || p.cast === 'field' || p.cast === 'coming' || (p.cast == null && !p.free && !!p.atWork && !p.errand));
     return (list || []).map(p => ({ id: Number(p.id), name: p.name || 'Villager', why: why(p), here: here(p), away: !!p.away }))
       .sort((a, b) => (b.here - a.here) || (a.away - b.away) || String(a.name).localeCompare(String(b.name)) || a.id - b.id);
