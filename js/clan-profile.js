@@ -24,9 +24,9 @@
   const esc = s => (typeof global.escHtml === 'function' ? global.escHtml(s) : String(s ?? ''));
   const P = () => global.ClanPalette;
   const byId = id => document.getElementById(id);
-  const RANK_ICON = { founder: '👑', leader: '⚜️', officer: '🎖️', member: '🛡️', recruit: '🌱' };
+  const RANK_ICON = { founder: kwi('crown'), leader: kwi('crest'), officer: kwi('praise'), member: kwi('clan'), recruit: kwi('sprout') };
   const RANK_GROUP = { founder: 'Founder', leader: 'Leaders', officer: 'Officers', member: 'Members', recruit: 'Recruits' };
-  const TIER_ICON = { camp: '⛺', hamlet: '🛖', village: '🏡', town: '🏘️', city: '🏙️', kingdom: '🏰' };
+  const TIER_ICON = { camp: kwi('tent'), hamlet: kwi('home'), village: kwi('village'), town: kwi('town'), city: kwi('tower'), kingdom: kwi('crown') };
 
   let _data = null, _loadSeq = 0;
 
@@ -37,7 +37,7 @@
     root.id = 'clan-profile';
     root.className = 'clan-backdrop cp-backdrop';
     root.innerHTML = `<div class="clan-card cp-card" role="dialog" aria-modal="true" aria-label="Clan profile">
-        <button class="clan-close cp-close" type="button" aria-label="Close" data-cp="close">✕</button>
+        <button class="clan-close cp-close" type="button" aria-label="Close" data-cp="close">${kwi('close')}</button>
         <div class="cp-scroll" id="cp-scroll"></div>
       </div>`;
     root.addEventListener('submit', e => {
@@ -99,31 +99,31 @@
     return m.last_seen_at ? `Seen ${ago(m.last_seen_at)}` : '';
   }
   function titleChip(t) { return t ? `<span class="clan-title-chip">${esc(t)}</span>` : ''; }
-  function tierIcon(t) { return TIER_ICON[t] || '🏠'; }
+  function tierIcon(t) { return TIER_ICON[t] || kwi('home'); }
 
   // ── Joining ─────────────────────────────────────────────────────────────
   function policyTag(p) {
-    return p === 'open' ? '<span class="cp-tag rec">🔓 Open to all</span>'
-      : p === 'request' ? '<span class="cp-tag rec">📯 Taking requests</span>'
-      : '<span class="cp-tag">✉️ Invite only</span>';
+    return p === 'open' ? '<span class="cp-tag rec">' + kwi('unlock') + ' Open to all</span>'
+      : p === 'request' ? '<span class="cp-tag rec">' + kwi('horn') + ' Taking requests</span>'
+      : '<span class="cp-tag">' + kwi('letter') + ' Invite only</span>';
   }
   function joinHtml(c, viewer) {
-    if (viewer.member) return '<button type="button" class="clan-btn" data-cp="panel">🛡️ Open clan panel</button>';
+    if (viewer.member) return '<button type="button" class="clan-btn" data-cp="panel">' + kwi('clan') + ' Open clan panel</button>';
     const full = c.member_count >= c.member_cap;
     if (c.join_policy === 'invite') return '<div class="clan-muted">Membership is by invitation from a Leader or Officer.</div>';
     if (viewer.in_clan) return `<div class="clan-muted">${c.join_policy === 'open' ? `${esc(c.name)} is open to all` : `${esc(c.name)} takes join requests`} — leave your current clan first.</div>`;
     if (full) return '<div class="clan-muted">The clan is full right now.</div>';
     if (c.join_policy === 'open') {
-      return `<button type="button" class="clan-btn" data-cp="join">🔓 Join ${esc(c.name)}</button>
+      return `<button type="button" class="clan-btn" data-cp="join">${kwi('unlock')} Join ${esc(c.name)}</button>
         <div class="clan-muted">You'll join at once as a Recruit.</div>`;
     }
     if (viewer.request_pending) {
-      return `<div class="cp-pending">📯 Request sent — an officer will answer soon.</div>
+      return `<div class="cp-pending">${kwi('horn')} Request sent — an officer will answer soon.</div>
         <button type="button" class="clan-btn ghost" data-cp="withdraw">Withdraw request</button>`;
     }
     return `<form class="cp-ask" data-cp-form="ask">
         <textarea name="message" rows="2" maxlength="200" placeholder="A few words for the officers (optional)"></textarea>
-        <button type="submit" class="clan-btn">📯 Request to join</button>
+        <button type="submit" class="clan-btn">${kwi('horn')} Request to join</button>
       </form>`;
   }
   async function joinCall(method, body) {
@@ -174,14 +174,14 @@
             <span class="clan-member-name">${esc(m.username)}${titleChip(m.title)}</span>
             <span class="clan-muted">${tierIcon(m.tier)} ${esc(m.settlement_name || 'No settlement')} · ${esc(m.species || '')}</span>
           </span>
-          <span class="clan-member-pts" title="Prestige contributed">✦ ${Number(m.prestige_contributed).toLocaleString()}</span>
+          <span class="clan-member-pts" title="Prestige contributed">${kwi('spark')} ${Number(m.prestige_contributed).toLocaleString()}</span>
         </button></li>`;
     }
 
     const MS = {
-      clan_founded: a => ['🏛️', `Founded by <b>${esc(a.actor || 'someone')}</b>`],
-      level_up: a => ['🎉', `Reached <b>level ${esc((a.payload || {}).level)}</b>`],
-      leadership_transferred: a => ['👑', `<b>${esc((a.payload || {}).username || 'A member')}</b> became founder`],
+      clan_founded: a => [kwi('wonder'), `Founded by <b>${esc(a.actor || 'someone')}</b>`],
+      level_up: a => [kwi('cheer'), `Reached <b>level ${esc((a.payload || {}).level)}</b>`],
+      leadership_transferred: a => [kwi('crown'), `<b>${esc((a.payload || {}).username || 'A member')}</b> became founder`],
     };
     const ms = milestones.map(a => {
       const [ic, text] = (MS[a.type] || (() => ['·', esc(a.type)]))(a);
@@ -190,7 +190,7 @@
 
     // Hidden until clan honors exist (clan-palette CLAN_HONORS_LIVE).
     const honorsHtml = honors.live ? `<div class="cp-honors cp-honor-list">${(honors.items || []).length
-        ? honors.items.map(h => `<div class="cp-honor" title="${esc(h.desc || '')}"><span class="cp-honor-icon">${esc(h.icon || '🏅')}</span><span>${esc(h.label)}</span></div>`).join('')
+        ? honors.items.map(h => `<div class="cp-honor" title="${esc(h.desc || '')}"><span class="cp-honor-icon">${KWIcon.rich(h.icon || '🏅')}</span><span>${esc(h.label)}</span></div>`).join('')
         : '<div class="cp-muted">No honors yet.</div>'}
       </div>` : '';
 
@@ -226,7 +226,7 @@
         </section>
         ${ms ? `<section class="clan-sec"><h3>Milestones</h3><ul class="clan-feed">${ms}</ul></section>` : ''}
         <section class="clan-sec cp-actions">
-          ${hq ? `<button type="button" class="clan-btn ghost" data-cp="hq">🏛️ Show clan hall${hq.name ? ` — ${esc(hq.name)}` : ''}</button>` : ''}
+          ${hq ? `<button type="button" class="clan-btn ghost" data-cp="hq">${kwi('wonder')} Show clan hall${hq.name ? ` — ${esc(hq.name)}` : ''}</button>` : ''}
           ${joinHtml(c, viewer)}
         </section>
       </div>`;

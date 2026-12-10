@@ -4,6 +4,7 @@
 // ends (lib/dungeons.js there); this file shows it and sends each step.
 //   node verify/dungeons_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -53,7 +54,7 @@ console.log('1. The server decides');
 
 console.log('2. Words');
 {
-  check('2a. what the party carries, in plain words', K._lootLine({ wealth: 12, items: [{ name: 'Hide', icon: '🦌', qty: 2 }] }) === '🪙 12 wealth · 🦌 Hide ×2');
+  check('2a. what the party carries, in plain words', K._lootLine({ wealth: 12, items: [{ name: 'Hide', icon: '🦌', qty: 2 }] }) === '12 wealth · 🦌 Hide ×2');
   check('2b. nothing carried says so', K._lootLine({ wealth: 0, items: [] }) === 'Nothing yet' && K._lootLine(null, 'Nothing') === 'Nothing');
   check('2c. the heading: the name of the difficulty, and that it is a test (its colour is a dot on the screen, not an emoji in the title)', K._subtitle(run()) === 'Easy · Test dungeon');
   const deep = run({ floor: 1 }); deep.dungeon = { ...deep.dungeon, floors: 3, test: false, skull: '🟣', tier_name: 'Nightmare' };
@@ -89,18 +90,18 @@ console.log('4. The party');
 console.log('5. What the room wants');
 {
   const fight = K._runHtml(run({ room_open: true, moves: [], can_leave: false, can_flee: true, pending: { kind: 'battle', board: true, battle_id: 77, room: 'fight' } }));
-  check('5a. an open fight: Fight, or Flee the dungeon, and what fleeing costs', /data-action="fight">⚔ Fight</.test(fight) && /data-action="flee">🏃 Flee the dungeon</.test(fight) && /drops half of what it carries/.test(fight));
+  check('5a. an open fight: Fight, or Flee the dungeon, and what fleeing costs', /data-action="fight"><svg class="kwi kwi-battles".*?<\/svg> Fight</.test(fight) && /data-action="flee"><svg class="kwi kwi-walk".*?<\/svg> Flee the dungeon</.test(fight) && /drops half of what it carries/.test(fight));
   check('5b. no turning back in a fight', !/data-action="leave"/.test(fight));
   check('5c. it names what blocks the way', /Wolf Raider and Boar Bruiser block the way\./.test(fight));
   const boss = K._pendingHtml(run({ pending: { kind: 'battle', board: true, battle_id: 78, room: 'boss' } }));
-  check('5d. the boss is announced as the boss', /👑 The boss/.test(boss));
+  check('5d. the boss is announced as the boss', /<svg class="kwi kwi-crown".*?<\/svg> The boss/.test(boss));
   const rest = K._pendingHtml(run({ pending: { kind: 'rest', options: [{ key: 'rest', label: 'Rest by the fire', text: 'Everyone gets back 50%.' }] } }));
   check('5e. a rest room offers its choices in the server\'s words', /data-action="choose" data-option="rest">Rest by the fire</.test(rest) && /Everyone gets back 50%\./.test(rest));
   const land = K._pendingHtml(run({ pending: { kind: 'landing', options: [{ key: 'rest', label: 'Rest by the fire', text: 'a' }, { key: 'deeper', label: 'Go deeper', text: 'b' }] } }));
   check('5f. a landing: rest, or go deeper', /A landing between floors/.test(land) && /data-option="rest"/.test(land) && /data-option="deeper">Go deeper</.test(land));
   const path = K._runHtml(run());
   check('5g. between rooms: choose the next room, or turn back and keep it', /Choose the next room: there are 2 ways on\./.test(path) && /data-action="leave">↩ Turn back and keep it</.test(path));
-  check('5h. what the party carries is always on the screen', /<b>Carried:<\/b> 🪙 12 wealth · 🦌 Hide ×2/.test(path) && /Carried:/.test(fight));
+  check('5h. what the party carries is always on the screen', /<b>Carried:<\/b> 12 wealth · 🦌 Hide ×2/.test(path) && /Carried:/.test(fight));
   check('5i. who the dungeon is written for is said plainly', /Written for a party of villagers\./.test(path) && !/Creatures here have/.test(path));
   check('5j. turning back and fleeing ask first', /title: 'Turn back\?'/.test(J) && /title: 'Flee the dungeon\?', danger: true/.test(J) && /if \(ok\) await post\('run\/leave'\);/.test(J) && /if \(!ok\) return false;\n    return !!\(await post\('run\/flee'\)\);/.test(J));
 }
@@ -109,10 +110,10 @@ console.log('6. How it ended');
 {
   const kept = { wealth: 40, items: [{ name: 'Rare Sap', icon: '🍯', qty: 1 }] };
   const end = (status, result) => K._endHtml(run({ status, result: { kept, lost: { wealth: 0, items: [] }, rolled: [], injuries: [], upgraded: [], ...result } }));
-  check('6a. each ending has its own heading', ['cleared', 'left', 'fled', 'defeat', 'timed_out'].every(s => end(s, {}).includes(K.ENDINGS[s].title.replace(/&/g, '&amp;'))));
-  check('6b. what came home is listed', /Came home<\/div><p>🪙 40 wealth · 🍯 Rare Sap ×1</.test(end('cleared', {})));
+  check('6a. each ending has its own heading', ['cleared', 'left', 'fled', 'defeat', 'timed_out'].every(s => end(s, {}).includes(w.KWIcon.rich(K.ENDINGS[s].title))));
+  check('6b. what came home is listed', /Came home<\/div><p>40 wealth · 🍯 Rare Sap ×1</.test(end('cleared', {})));
   const fled = end('fled', { half: true, lost: { wealth: 21, items: [{ name: 'Hide', icon: '🦌', qty: 1 }] } });
-  check('6c. what was lost is listed when something was', /Lost<\/div><p>🪙 21 wealth · 🦌 Hide ×1</.test(fled) && !/Lost<\/div>/.test(end('left', {})));
+  check('6c. what was lost is listed when something was', /Lost<\/div><p>21 wealth · 🦌 Hide ×1</.test(fled) && !/Lost<\/div>/.test(end('left', {})));
   check('6d. nobody down: nobody hurt', /Nobody went down, so nobody was hurt\./.test(end('left', {})));
   const hurt = end('cleared', { rolled: [{ id: 2, no_fatal: true }], injuries: [{ citizen_id: 2, severity: 'wound', narrative: 'Bram took a deep cut to the arm.' }] });
   check('6e. who was at risk, and what happened to them', /Bram was at risk of injury\./.test(hurt) && /kwdg-inj-wound">Bram took a deep cut to the arm\./.test(hurt));
@@ -173,7 +174,7 @@ console.log('11. The class buildings in the Home scene');
   check('11a. the Hearth Shrine has a plot in Town and a look', /id:'town-shrine',\s+area:'town',[^}]*accepts:\['hearth_shrine'\]/.test(SV) && /hearth_shrine: *\{ emoji:/.test(SV));
   check('11b. the Wizard\'s Tower has a plot in the Outskirts and a look', /id:'out-tower',\s+area:'outskirts',[^}]*accepts:\['wizard_tower'\]/.test(SV) && /wizard_tower: *\{ emoji:/.test(SV));
   check('11c. Wizards and Hearthkeepers walk to their own buildings', /wizard: 'wizard_tower', hearthkeeper: 'hearth_shrine'/.test(VE));
-  check('11d. both jobs have an icon on a citizen\'s card', /wizard: '🔮', hearthkeeper: '🔥'/.test(CZ));
+  check('11d. both jobs have an icon on a citizen\'s card', /wizard: 'orb', hearthkeeper: 'fire'/.test(CZ));
   const slots = [...SV.matchAll(/\{ id:'([a-z-]+)',\s+area:'(town|outskirts)',\s+x:([\d.]+),\s+y:([\d.]+)/g)].map(m => ({ id: m[1], area: m[2], x: +m[3], y: +m[4] }));
   const near = slots.filter(a => slots.some(b => b !== a && b.area === a.area && b.y === a.y && Math.abs(b.x - a.x) < 10));
   check('11e. no two plots in a row stand closer than a tenth of the field', slots.length === 20 && near.length === 0, near.map(q => q.id).join());
@@ -193,13 +194,13 @@ console.log('12. Dungeons on the world map');
   check('12d. how long is left, in words', K._leftWords(70.4) === 'gone in 3 days' && K._leftWords(30) === 'gone in 30 hours' && K._leftWords(1.2) === 'gone within the hour' && K._leftWords(0) === 'gone');
   check('12e. the facts under the name', K._factsLine(d()) === '2 floors · The Night Pack · written for villagers · gone in 3 days' && K._factsLine(d({ floors: 1, band: null })) === '1 floor · written for villagers · gone in 3 days');
   const open = K.tileHtml({ dungeon: d() }, people);
-  check('12f. the tile\'s panel has one short entry for a dungeon: its name, its skull as a dot, one line, and a button to the dungeon\'s own window', /💀 Windscar &lt;Hollow&gt; <span class="op-level"><span class="kwdg-dot kwdg-skull-green" aria-hidden="true"><\/span>Easy<\/span>/.test(open)
-    && /data-dungeon-about="7">💀 The dungeon</.test(open) && /class="op-section op-dungeon kwdg-skull-green"/.test(open) && /3 tiles away · gone in 3 days/.test(open) && !/<Hollow>|<i>/.test(open)
-    && !/data-dungeon-crew|data-dungeon-enter|kwdg-packing|No town has cleared|Send up to/.test(open) && open.length < 600);
-  check('12g. that button opens the dungeon\'s window; a party already inside has Open the dungeon in its place', /if \(about\) about\.addEventListener\('click', \(\) => aboutOpen\(tile\.dungeon\)\);/.test(J) && /data-dungeon-open>💀 Open the dungeon</.test(K.tileHtml({ dungeon: d({ mine: 'active' }) })) && !/data-dungeon-about/.test(K.tileHtml({ dungeon: d({ mine: 'active' }) })));
+  check('12f. the tile\'s panel has one short entry for a dungeon: its name, its skull as a dot, one line, and a button to the dungeon\'s own window', /<svg class="kwi kwi-skull".*?<\/svg> Windscar &lt;Hollow&gt; <span class="op-level"><span class="kwdg-dot kwdg-skull-green" aria-hidden="true"><\/span>Easy<\/span>/.test(open)
+    && /data-dungeon-about="7"><svg class="kwi kwi-skull".*?<\/svg> The dungeon</.test(open) && /class="op-section op-dungeon kwdg-skull-green"/.test(open) && /3 tiles away · gone in 3 days/.test(open) && !/<Hollow>|<i>/.test(open)
+    && !/data-dungeon-crew|data-dungeon-enter|kwdg-packing|No town has cleared|Send up to/.test(open) && open.replace(/<svg class="kwi[\s\S]*?<\/svg>/g, '').length < 600);
+  check('12g. that button opens the dungeon\'s window; a party already inside has Open the dungeon in its place', /if \(about\) about\.addEventListener\('click', \(\) => aboutOpen\(tile\.dungeon\)\);/.test(J) && /data-dungeon-open><svg class="kwi kwi-skull".*?<\/svg> Open the dungeon</.test(K.tileHtml({ dungeon: d({ mine: 'active' }) })) && !/data-dungeon-about/.test(K.tileHtml({ dungeon: d({ mine: 'active' }) })));
   const about = K._aboutHtml(d(), false);
   check('12g2. the dungeon\'s window: what it is, in a few facts, the race for it, and one thing to do: Dispatch a party', /class="kwdg kwdg-about kwdg-skull-green"/.test(about) && (about.match(/class="kwdg-fact"/g) || []).length >= 4 && /<dt>Who lives there<\/dt><dd>The Night Pack<\/dd>/.test(about)
-    && /<dt>Gone<\/dt><dd>in 3 days<\/dd>/.test(about) && /🏆 The race/.test(about) && /data-action="a-dispatch">🚶 Dispatch a party</.test(about) && /🚶 3 tiles away/.test(about) && !/kwcrew|data-crew|data-pack-item/.test(about));
+    && /<dt>Gone<\/dt><dd>in 3 days<\/dd>/.test(about) && /<svg class="kwi kwi-rankings".*?<\/svg> The race/.test(about) && /data-action="a-dispatch"><svg class="kwi kwi-walk".*?<\/svg> Dispatch a party</.test(about) && /<svg class="kwi kwi-walk".*?<\/svg> 3 tiles away/.test(about) && !/kwcrew|data-crew|data-pack-item/.test(about));
   check('12g3. nobody is listed until Dispatch is pressed: then the party picker and the pack, with a way back', /'a-dispatch'\(\) \{\s+AB\.step = 'send'; AB\.pick = \{ who: \[\], pack: \{\}, view: \{\} \};/.test(J) && /if \(AB\.step === 'send' && AB\.pick\) return sendHtml\(/.test(J) && /back: 'a-back', backLabel: '← The dungeon', send: 'a-send'/.test(J));
   const three = K.tileHtml({ dungeon: d() }, people.slice(0, 3));
   check('12h. where the town cannot go, the window says why and offers no dispatch; a party inside can be opened from it', !/a-dispatch/.test(K._aboutHtml(d({ mine: 'left' }), false)) && /Each town goes in once/.test(K._aboutHtml(d({ mine: 'left' }), false)) && !/a-dispatch/.test(K._aboutHtml(d(), true))
@@ -208,7 +209,7 @@ console.log('12. Dungeons on the world map');
   check('12i. what the town may do there', st({}).state === 'open' && st({ mine: 'active' }).state === 'inside' && st({ mine: 'cleared' }).words === 'Your town has been here: dungeon cleared. Each town goes in once.'
     && st({ mine: 'fled' }).state === 'done' && st({ in_reach: false, distance: 11 }).words === 'Too far to walk: 11 tiles away. A party goes up to 8 tiles from the town.' && st({}, true).state === 'busy');
   const inside = K.tileHtml({ dungeon: d({ mine: 'active' }) }, people), been = K.tileHtml({ dungeon: d({ mine: 'left' }) }, people), busy = K.tileHtml({ dungeon: d({ busy: true }) }, people);
-  check('12j. party inside: open the dungeon; been already, too far or busy: no way in', /data-dungeon-open>💀 Open the dungeon</.test(inside) && !/data-dungeon-enter/.test(inside) && /turned back\. Each town goes in once\./.test(been) && !/data-dungeon-enter/.test(been)
+  check('12j. party inside: open the dungeon; been already, too far or busy: no way in', /data-dungeon-open><svg class="kwi kwi-skull".*?<\/svg> Open the dungeon</.test(inside) && !/data-dungeon-enter/.test(inside) && /turned back\. Each town goes in once\./.test(been) && !/data-dungeon-enter/.test(been)
     && /already has a party in another dungeon/.test(busy) && !/data-dungeon-enter/.test(busy));
   check('12k. who cleared it', /Cleared by 2 towns\. Mossford was first\./.test(K._aboutHtml(d({ cleared_by: 2, first_clear: 'Mossford' }), false)) && /Cleared by 1 town\. /.test(K._aboutHtml(d({ cleared_by: 1, first_clear: 'A' }), false)));
   check('12l. the tile\'s panel shows the card and wires its buttons', /if \(tile\.dungeon && window\.KWDungeon && KWDungeon\.tileHtml\) return KWDungeon\.tileHtml\(tile, _opFreeCitizens\(\)\);/.test(MAIN)
@@ -219,7 +220,7 @@ console.log('12. Dungeons on the world map');
   const list = K._listHtml([d(), d({ id: 8, name: 'Thornhall', tier: 'red', tier_name: 'Deadly', skull: '🔴', mine: 'active' }), d({ id: 9, mine: 'defeat' })], 8);
   check('12o. The Land → Dungeons lists them: skull, facts, distance, state', (list.match(/class="kwdg-entry /g) || []).length === 3 && /kwdg-entry kwdg-skull-red/.test(list) && /· 3 tiles away/.test(list)
     && /data-action="inside">Open the dungeon</.test(list) && /kwdg-entry kwdg-skull-green is-done/.test(list) && /Your town already has a party in another dungeon\./.test(list) && /data-action="show" data-q="5" data-r="6"/.test(list));
-  check('12p. the list leads to the dungeon\'s window, and can show it on the map', /data-action="about" data-id="7">💀 The dungeon</.test(K._listHtml([d()], null)) && />Show on the map</.test(list) && /about\(el\) \{ const d = \(MAP\.list \|\| \[\]\)\.find/.test(J));
+  check('12p. the list leads to the dungeon\'s window, and can show it on the map', /data-action="about" data-id="7"><svg class="kwi kwi-skull".*?<\/svg> The dungeon</.test(K._listHtml([d()], null)) && />Show on the map</.test(list) && /about\(el\) \{ const d = \(MAP\.list \|\| \[\]\)\.find/.test(J));
   check('12q. none found: it says how they are found', /Your town has found no dungeon yet\./.test(K._listHtml([], null)) && /a skull marks each one on the map/.test(K._listHtml([], null)) && /Looking over the land/.test(K._listHtml(null, null)));
   check('12r. the list is read from the server and is one KWWindow', /apiFetch\('\/api\/dungeons'\)/.test(J) && /KWWindow\.open\(\{\s*id: 'dungeon-list'/.test(J));
   check('12s. showing one on the map centres there and opens the tile\'s panel, on a desk and on a phone', /camera\.q = q; camera\.r = r;/.test(J) && /selectWorldTile\(tile\);/.test(J) && /KWShell\.openPanel\(\)/.test(J) && /KWContext\.open\(\)/.test(J));
@@ -237,19 +238,19 @@ console.log('12. Dungeons on the world map');
     && /The first wins 🪶 Greyfeather&#39;s Pinion, on silver/.test(K._listHtml([d({ prize })], null)) && !/The first wins/.test(K._aboutHtml(d({ cleared_by: 1, first_clear: 'A', prize: null }), false)));
   const hall = { have: 2, kinds: 35, total: 3, trophies: [{ tier: 'red', icon: '🪶', title: 'Greyfeather\'s Pinion, on silver', count: 2, words: 'One grey <feather>.', last: { dungeon: 'Thornhall' } }, { tier: 'green', icon: '👑', title: 'Redtooth\'s Crown, on oak', count: 1, words: 'A crown.', last: { dungeon: 'Windmill Deeps' } }] };
   const hh = K._hallHtml(hall);
-  check('12A. the trophy hall: how many of the full hall, a chip for each kind in its skull\'s colour, a count for more than one', /🏆 Trophy hall <span class="kwdg-hall-count">2 of 35<\/span>/.test(hh) && (hh.match(/class="kwdg-trophy-chip /g) || []).length === 2
+  check('12A. the trophy hall: how many of the full hall, a chip for each kind in its skull\'s colour, a count for more than one', /<svg class="kwi kwi-rankings".*?<\/svg> Trophy hall <span class="kwdg-hall-count">2 of 35<\/span>/.test(hh) && (hh.match(/class="kwdg-trophy-chip /g) || []).length === 2
     && /kwdg-trophy-chip kwdg-skull-red" title="One grey &lt;feather&gt;\. Won in Thornhall\.">🪶 Greyfeather&#39;s Pinion, on silver <b>×2<\/b>/.test(hh) && !/×1/.test(hh));
   check('12B. an empty hall says how to fill it; the hall is at the foot of the list, and there with no dungeon found', /Empty so far\. Be the first town to clear a dungeon/.test(K._hallHtml({ have: 0, kinds: 35, trophies: [] }))
     && /kwdg-hall/.test(K._listHtml([d()], null, hall)) && /kwdg-hall/.test(K._listHtml([], null, hall)) && K._hallHtml(null) === '' && /MAP\.hall = d\.hall \|\| null/.test(J));
   const won = K._endHtml(run({ status: 'cleared', result: { kept: { wealth: 30, items: [] }, first_clear: true, trophy: { icon: '🪶', title: 'Greyfeather\'s Pinion, on silver', words: 'One grey flight feather.', wealth: 160 } } }));
-  check('12C. the last screen of a first clear shows the trophy and the wealth that came with it', /🏆 First of any town to clear it/.test(won) && /<b>🪶 Greyfeather&#39;s Pinion, on silver<\/b> now hangs in your trophy hall, and the town is 160 wealth richer\./.test(won)
+  check('12C. the last screen of a first clear shows the trophy and the wealth that came with it', /<svg class="kwi kwi-rankings".*?<\/svg> First of any town to clear it/.test(won) && /<b>🪶 Greyfeather&#39;s Pinion, on silver<\/b> now hangs in your trophy hall, and the town is 160 wealth richer\./.test(won)
     && /One grey flight feather\./.test(won) && !/kwdg-trophy/.test(K._endHtml(run({ status: 'cleared', result: { kept: { wealth: 30, items: [] } } }))));
   {
     const MAIN2 = read('js/main.js'), LB = read('js/leaderboard.js');
-    const tag = new Function(MAIN2.match(/function _trophyTag\(s\) \{[\s\S]*?\n\}/)[0] + '; return _trophyTag;')();
-    check('12D. a town\'s panel shows how many dungeon trophies it has, yours and other towns\'', /🏆 3 dungeon trophies/.test(tag({ trophies: 3 })) && /🏆 1 dungeon trophy</.test(tag({ trophies: 1 })) && tag({ trophies: 0 }) === '' && tag({}) === ''
+    const tag = new Function('kwi', MAIN2.match(/function _trophyTag\(s\) \{[\s\S]*?\n\}/)[0] + '; return _trophyTag;')(w.kwi);
+    check('12D. a town\'s panel shows how many dungeon trophies it has, yours and other towns\'', /<svg class="kwi kwi-rankings".*?<\/svg> 3 dungeon trophies/.test(tag({ trophies: 3 })) && /<svg class="kwi kwi-rankings".*?<\/svg> 1 dungeon trophy</.test(tag({ trophies: 1 })) && tag({ trophies: 0 }) === '' && tag({}) === ''
       && (MAIN2.match(/_trophyTag\(s\)/g) || []).length >= 3);
-    check('12E. Rankings has a Dungeon Trophies board', /B\('trophies', 'Dungeon Trophies', \{ icon: '🏆'/.test(LB) && /Rankings → Dungeon Trophies/.test(read('js/help.js')));
+    check('12E. Rankings has a Dungeon Trophies board', /B\('trophies', 'Dungeon Trophies', \{ icon: 'rankings'/.test(LB) && /Rankings → Dungeon Trophies/.test(read('js/help.js')));
   }
   check('12x. the list and the card take the skull\'s colour from the shared tokens', ['green', 'yellow', 'orange', 'red', 'purple'].every(k => CSS.includes(`.kwdg-skull-${k}`) && CSS.includes(`var(--kw-skull-${k})`)) && /\.kwdg-entry \{[^}]*border-left: 4px solid var\(--kwdg-skull/.test(CSS));
 }
@@ -262,12 +263,12 @@ console.log('13. The walk to a dungeon and home');
   check('13b. how long a walk is, in words', K._walkWords(30) === '30 seconds' && K._walkWords(120) === '2 minutes' && K._walkWords(210) === 'about 4 minutes' && K._walkWords(0) === '');
   const road = run({ status: 'travelling', arrives_at: at(92), can_recall: true, moves: [], can_leave: false });
   const th = K._travelHtml(road, now);
-  check('13c. on the road: who is walking, how long to the door, and Call them back', /🚶 On the road/.test(th) && /They reach the door in <b class="kwdg-clock" data-kwdg-clock="[^"]+">1:32<\/b>/.test(th) && /data-action="recall">↩ Call them back</.test(th)
+  check('13c. on the road: who is walking, how long to the door, and Call them back', /<svg class="kwi kwi-walk".*?<\/svg> On the road/.test(th) && /They reach the door in <b class="kwdg-clock" data-kwdg-clock="[^"]+">1:32<\/b>/.test(th) && /data-action="recall">↩ Call them back</.test(th)
     && (th.match(/class="kwdg-member/g) || []).length >= 4 && !/data-action="enter"/.test(th) && /the dungeon is not used up/.test(th));
   check('13d. a party on the road is the live run: its screen is the road, its subtitle says so', K._subtitle(road) === 'Easy · On the road' && /run\.status === 'travelling' \? travelHtml\(run\) : run\.status === 'active' \? runHtml\(run\) : endHtml\(run\)/.test(J)
     && /run\.status === 'active' \|\| run\.status === 'travelling'\)\) \{ S\.run = run;/.test(J));
   const homing = K._endHtml(run({ status: 'cleared', walking_home: true, home_at: at(150), result: { kept: { wealth: 30, items: [] } } }), now);
-  check('13e. after the run: walking home with a countdown, and what they carry', /🚶 Walking home/.test(homing) && /Back in <b class="kwdg-clock" data-kwdg-clock="[^"]+">2:30<\/b>\. What they carry reaches your stores when they arrive\./.test(homing)
+  check('13e. after the run: walking home with a countdown, and what they carry', /<svg class="kwi kwi-walk".*?<\/svg> Walking home/.test(homing) && /Back in <b class="kwdg-clock" data-kwdg-clock="[^"]+">2:30<\/b>\. What they carry reaches your stores when they arrive\./.test(homing)
     && /Carrying home/.test(homing) && !/Came home/.test(homing) && /Came home/.test(K._endHtml(run({ status: 'cleared', result: { kept: { wealth: 30, items: [] } } }), now)));
   const back = K._endHtml(run({ status: 'recalled', walking_home: true, home_at: at(20), result: { ending: 'recalled' } }), now);
   check('13f. called back: only the walk home, and the dungeon can still be tried', /↩ Called back/.test(back) && /can still try this dungeon/.test(back) && /Back in <b[^>]*>0:20<\/b>\.<\/p>/.test(back) && !/Injuries|Carrying home|Came home/.test(back));
@@ -280,7 +281,7 @@ console.log('13. The walk to a dungeon and home');
   check('13j. on its way: open the dungeon; called back: wait for them', K._standing(d({ mine: 'travelling' })).state === 'inside' && /on its way there/.test(K._standing(d({ mine: 'travelling' })).words)
     && K._standing(d({ mine: 'recalled' })).state === 'wait' && /data-dungeon-open/.test(K.tileHtml({ dungeon: d({ mine: 'travelling' }) }, people)) && !/data-dungeon-enter/.test(K.tileHtml({ dungeon: d({ mine: 'recalled' }) }, people)));
   check('13k. the map\'s ring is gold for a party on its way as well as inside; a called-back party does not fade the skull', /inside = d\.mine === 'active' \|\| d\.mine === 'travelling', done = !!d\.mine && !inside && d\.mine !== 'recalled'/.test(L));
-  check('13l. the travel layer names the party and opens the dungeon from its card', /dungeon: 'Dungeon party'/.test(KT) && /dungeon: '💀 Open the dungeon'/.test(KT) && /j\.open === 'dungeon' && global\.KWDungeon\) global\.KWDungeon\.open\(\)/.test(KT));
+  check('13l. the travel layer names the party and opens the dungeon from its card', /dungeon: 'Dungeon party'/.test(KT) && /dungeon: \['skull', 'Open the dungeon'\]/.test(KT) && /j\.open === 'dungeon' && global\.KWDungeon\) global\.KWDungeon\.open\(\)/.test(KT));
   check('13m. the travel layer is read again when a party sets out, is called back or ends its run', (J.match(/roads\(\);/g) || []).length >= 4 && /KWTravel\.refresh\(\)/.test(J));
   check('13n. arriving at the door and getting home are live events', /dungeon_arrived\(ev\)/.test(RT) && /dungeon_home\(ev\)/.test(RT) && /ev\.type === 'dungeon_arrived'/.test(J) && /ev\.type === 'dungeon_home'/.test(J) && /load\(\); afterEnd\(\);/.test(J));
   const dev = K._devHtml({ on: true, party: 4, free_adults: 6, tiers: [], lands: [], stories: [], run: road, last: null });
@@ -301,10 +302,10 @@ console.log('14. Event rooms, blessings and curses, keepsakes');
     { key: 'pass', label: 'Walk on', kind: 'certain', text: 'nothing' },
   ] };
   const html = K._pendingHtml(run({ room_open: true, moves: [], pending: ev }));
-  check('14a. an event room shows its situation and a button for each option', /⛩️ The Mossy &lt;Shrine&gt;/.test(html) && /A shrine to the old wood\./.test(html) && (html.match(/data-action="choose"/g) || []).length === 5 && /data-option="tend"/.test(html) && !/<Shrine>/.test(html));
+  check('14a. an event room shows its situation and a button for each option', /⛩ The Mossy &lt;Shrine&gt;/.test(html) && /A shrine to the old wood\./.test(html) && (html.match(/data-action="choose"/g) || []).length === 5 && /data-option="tend"/.test(html) && !/<Shrine>/.test(html));
   check('14b. a try shows its chance and who would try, and what each end brings', />81%<\/span> <b>Hazel<\/b> \(Hearthkeeper\) tries/.test(html) && /<b>If it comes off:<\/b> blessing: The Wood&#39;s Favour \(Endurance \+2\), everyone heals 10%\./.test(html) && /<b>If not:<\/b> curse: Slighted/.test(html));
   check('14c. good odds and poor odds look different; a try by the wrong citizen says who would do it better', /kwdg-odds is-good"[^>]*>81%/.test(html) && /kwdg-odds is-poor"[^>]*>31%/.test(html) && /<i>\(better with a Miner\)<\/i>/.test(html) && !/better with a Hearthkeeper/.test(html) && /\.kwdg-odds\.is-good/.test(CSS) && /\.kwdg-odds\.is-poor/.test(CSS));
-  check('14d. a gamble shows plain odds; a cost is on the button; an option the party cannot pay for is greyed and says why', />50%<\/span> A gamble/.test(html) && /Wager <span class="kwdg-cost">🪙 20<\/span>/.test(html) && /data-option="offer" disabled/.test(html) && /The party is carrying 10 wealth; this takes 15\./.test(html));
+  check('14d. a gamble shows plain odds; a cost is on the button; an option the party cannot pay for is greyed and says why', />50%<\/span> A gamble/.test(html) && /Wager <span class="kwdg-cost"><svg class="kwi kwi-wealth".*?<\/svg> 20<\/span>/.test(html) && /data-option="offer" disabled/.test(html) && /The party is carrying 10 wealth; this takes 15\./.test(html));
   check('14e. a certain option says what it does, or that nothing happens', /Nothing happens\./.test(html) && /Nothing here can take the last of anyone&#39;s health|Nothing here can take the last of anyone's health/.test(html));
   const hap = { key: 'mossy_shrine', title: 'The Mossy Shrine', icon: '⛩️', option: 'tend', label: 'Tend it', kind: 'try', won: true, chance: 81, roll: 40, who: { id: 2, name: 'Hazel', role: 'Hearthkeeper' }, text: 'Cleared of dead leaves.', lines: ['A blessing: 🌿 The Wood\'s Favour. Endurance +2 for the rest of the run.', 'Everyone gets back 10% of their health.'] };
   const after = K._runHtml(run({ happened: hap, carried: [{ key: 'woods_favour', kind: 'blessing', name: 'The Wood\'s Favour', icon: '🌿', says: 'Endurance +2 for the rest of the run.' }, { key: 'spores', kind: 'curse', name: 'Blight Spores', icon: '🍄', says: 'Everyone starts the next fight poisoned.', fights: 1 }, { key: 'old_banner', kind: 'keepsake', name: 'Old Banner', icon: '🚩', says: 'First attack +4.' }] }));
@@ -370,7 +371,7 @@ console.log('16. Bonds in the party, the talk by the fire, the omen at the door'
   const pick0 = K._talkPickHtml(tk, { open: true, who: [], topic: null }), pick2 = K._talkPickHtml(tk, { open: true, who: [1, 2], topic: 'fishing' });
   check('16g. the chooser: tap two of the party (the first speaks), then a topic; it cannot be sent until all three are chosen', (pick0.match(/data-action="talk-who"/g) || []).length === 3 && (pick0.match(/data-action="talk-topic"/g) || []).length === 2 && /data-action="talk-go" disabled/.test(pick0) && /Hazel <i>speaks<\/i>/.test(pick2) && /Bram <i>listens<\/i>/.test(pick2)
     && !/data-action="talk-go" disabled/.test(pick2) && /kwdg-topic is-on" data-action="talk-topic" data-topic="fishing"/.test(pick2));
-  check('16h. what is known of what each likes is marked on the topics, for the two who are chosen', /🎣 Fishing <span title="Hazel is known to like this">💛<\/span>/.test(pick2) && /🎵 Music <span title="Bram is known to find this dull">💤<\/span>/.test(pick2) && (pick0.match(/💛/g) || []).length === 1 && /bond grows by 6; if not it slips by 2/.test(pick2));
+  check('16h. what is known of what each likes is marked on the topics, for the two who are chosen', /🎣 Fishing <span title="Hazel is known to like this"><svg class="kwi kwi-heart".*?<\/svg><\/span>/.test(pick2) && /🎵 Music <span title="Bram is known to find this dull"><svg class="kwi kwi-sleep".*?<\/svg><\/span>/.test(pick2) && (pick0.match(/<svg class="kwi kwi-heart".*?<\/svg>/g) || []).length === 1 && /bond grows by 6; if not it slips by 2/.test(pick2));
   check('16i. the talk is asked of the server with who and what; the first chosen speaks', /post\('run\/talk', \{ a: t\.who\[0\], b: t\.who\[1\], topic: t\.topic \}\)/.test(J) && /if \(S\.talk\.who\.length >= 2\) S\.talk\.who\.shift\(\); S\.talk\.who\.push\(id\);/.test(J));
   const told = { a: { id: 1, name: 'Hazel Ashby', felt: 'likes' }, b: { id: 2, name: 'Bram Ashby', felt: 'fine' }, topic: 'fishing', topic_label: 'Fishing', icon: '🎣', chance: 60, roll: 12, got_along: true, delta: 6, bond: 61, bond_state: 'close', was_state: 'friends', rested: 25, rested_full: 50,
     lines: [{ who: 1, text: 'Did I ever tell you about the pike?' }, { who: 2, text: 'Is that so?' }, { who: 1, text: 'It is good to talk.' }] };
@@ -397,8 +398,8 @@ console.log('17. Dungeons from the tavern\'s board: contracts, The Lantern Road,
   check('17a. the board: the story, two contracts and a rumour, and when the contracts turn over', (html.match(/class="kwdg-q kwdg-skull-/g) || []).length === 3 && /kwdg-story/.test(html) && /kwdg-contracts/.test(html) && /kwdg-rumour/.test(html) && /New contracts in 5 h 1[12] min\./.test(html) && /Looking over the board/.test(K._questsHtml(null)));
   const c = K._questCardHtml(card(), false);
   check('17b. a contract: its skull, how far and how long the walk is, who is paying, and what a clear pays', /kwdg-skull-green is-open/.test(c) && /<span class="kwdg-dot kwdg-skull-green" aria-hidden="true"><\/span>Easy/.test(c) && /5 tiles off · about 3 minutes each way/.test(c) && /A tinker will pay/.test(c) && /The Night Pack/.test(c) && /written for villagers/.test(c)
-    && /A clear pays<\/span><span class="kwdg-pay-chip">🪙 40 wealth<\/span><span class="kwdg-q-pay-note">on top of what they find/.test(c) && /data-action="q-pick" data-key="contract:2026-11-30:easy">Choose a party/.test(c));
-  check('17c. a card says where it stands: under way, cleared, or spent; and a town with a party out cannot send another', /data-action="q-inside"/.test(K._questCardHtml(card({ state: 'underway' }), false)) && /✔ Cleared\. The contract is paid\./.test(K._questCardHtml(card({ state: 'done' }), false))
+    && /A clear pays<\/span><span class="kwdg-pay-chip"><svg class="kwi kwi-wealth".*?<\/svg> 40 wealth<\/span><span class="kwdg-q-pay-note">on top of what they find/.test(c) && /data-action="q-pick" data-key="contract:2026-11-30:easy">Choose a party/.test(c));
+  check('17c. a card says where it stands: under way, cleared, or spent; and a town with a party out cannot send another', /data-action="q-inside"/.test(K._questCardHtml(card({ state: 'underway' }), false)) && />Cleared\. The contract is paid\./.test(K._questCardHtml(card({ state: 'done' }), false))
     && /Your town has been: turned back\. One go at each contract\./.test(K._questCardHtml(card({ state: 'spent', ending: 'left' }), false)) && !/q-pick/.test(K._questCardHtml(card({ state: 'spent', ending: 'left' }), false))
     && /data-action="q-pick" data-key="[^"]+" disabled>/.test(K._questCardHtml(card(), true)) && /already has a party in a dungeon/.test(K._questCardHtml(card(), true)));
   const st = K._storyHtml(story, false);
@@ -409,14 +410,14 @@ console.log('17. Dungeons from the tavern\'s board: contracts, The Lantern Road,
   check('17e. a chapter that went badly is up again tomorrow; a road that is done says so, with the party\'s name', /kwdg-lamp is-tomorrow/.test(stLate) && /Again tomorrow/.test(stLate) && /Maren will ask again when the board turns over/.test(stLate) && !/q-pick/.test(stLate)
     && (stDone.match(/kwdg-lamp is-done/g) || []).length === 3 && /3 of 3/.test(stDone) && /Every lamp on the road burns/.test(stDone) && /<b>the Lantern-keepers<\/b>/.test(stDone) && !/kwdg-q /.test(stDone));
   const ru = K._rumourHtml(data.rumour), heard = K._rumourHtml({ ...data.rumour, heard: { dungeon_id: 4, name: 'The Old Sett', skull: '🟡', tier_name: 'Moderate', q: 3, r: 9, distance: 12, gone: false } });
-  check('17f. a rumour: its price and what it is; once bought, what was heard and a way to see it on the map', /data-action="q-rumour">🍺 Buy a round \(25 wealth\)/.test(ru) && /up to 16 tiles, where a party normally walks 8/.test(ru) && /The Old Sett<\/b> \(Moderate\), 12 tiles off/.test(heard)
+  check('17f. a rumour: its price and what it is; once bought, what was heard and a way to see it on the map', /data-action="q-rumour"><svg class="kwi kwi-tankard".*?<\/svg> Buy a round \(25 wealth\)/.test(ru) && /up to 16 tiles, where a party normally walks 8/.test(ru) && /The Old Sett<\/b> \(Moderate\), 12 tiles off/.test(heard)
     && /data-action="q-show" data-q="3" data-r="9"/.test(heard) && !/q-rumour/.test(heard) && /not on the map yet/.test(K._rumourHtml({ ...data.rumour, on_map: false })) && !/q-rumour/.test(K._rumourHtml({ ...data.rumour, on_map: false })));
   const people = [{ id: 1, name: 'Hazel', role: 'soldier' }, { id: 2, name: 'Bram', role: 'farmer' }, { id: 3, name: 'Cob', role: 'archer' }, { id: 4, name: 'Dee', role: 'idle' }, { id: 5, name: 'Elm', role: 'idle' }];
   const supplies = [{ key: 'bandage', name: 'Bandage', icon: '🩹', says: 'Heals.', have: 3 }];
   const send = K._questsHtml(data, { key: 'contract:2026-11-30:easy', who: [1, 3], pack: { bandage: 2 } }, people, supplies, '', '');
   const full = K._sendHtml(card(), { key: 'x', who: [1, 2, 3, 4], pack: {} }, people, supplies, 4, 'Choose who goes.');
   check('17g. choosing a party: each free adult is a button pressed in or out, with how many are going; what was packed is kept', /kwdg-send/.test(send) && (send.match(/data-crew-id="/g) || []).length === 5 && (send.match(/kwcrew-row is-on/g) || []).length === 2 && /2 of 4/.test(send) && /data-crew-mount/.test(send)
-    && /kwcrew-name">Hazel<\/b><span class="kwcrew-class">🛡️ Guard</.test(send) && /value="2" data-pack-item="bandage"/.test(send) && /data-action="q-send">💀 Send them: about 3 minutes on foot/.test(send) && /data-action="q-back"/.test(send) && !/kwdg-contracts/.test(send));
+    && /kwcrew-name">Hazel<\/b><span class="kwcrew-class">🛡️ Guard</.test(send) && /value="2" data-pack-item="bandage"/.test(send) && /data-action="q-send"><svg class="kwi kwi-skull".*?<\/svg> Send them: about 3 minutes on foot/.test(send) && /data-action="q-back"/.test(send) && !/kwdg-contracts/.test(send));
   check('17h. a full party closes the rest; nobody chosen cannot be sent; what went wrong is said', /data-crew-id="5" aria-pressed="false" disabled/.test(full) && /role="alert">Choose who goes\./.test(full) && /data-action="q-send" disabled/.test(K._sendHtml(card(), { key: 'x', who: [], pack: {} }, people, supplies, 4, ''))
     && /No adult is free to go/.test(K._sendHtml(card(), { key: 'x', who: [], pack: {} }, [], supplies, 4, '')));
   check('17i. the party is sent with the card\'s key, who goes and the pack; a rumour is bought from the server', /apiFetch\('\/api\/dungeons\/quests\/accept', \{ method: 'POST'[^\n]+body: JSON\.stringify\(\{ key: QB\.pick\.key, citizen_ids: ids, pack: QB\.pick\.pack \|\| \{\} \}\)/.test(J)
@@ -424,11 +425,11 @@ console.log('17. Dungeons from the tavern\'s board: contracts, The Lantern Road,
   const q = { kind: 'contract', title: 'The Root Cellar', chapter: null, of: null, tiles: 5, reward: { wealth: 40, items: [] } };
   const sq = { kind: 'story', title: 'The Lantern Road: The Dark Mile', chapter: 1, of: 3, tiles: 4, reward: chapter.reward };
   const going = K._runHtml(run({ dungeon: { ...run().dungeon, source: 'quest', quest: q } }));
-  check('17j. on the path a quest\'s dungeon says what it is and what a clear pays, and the title says so too', /class="kwdg-quest-line">📜 <b>A contract from the tavern<\/b>: a clear pays 🪙 40 wealth on top of what they find\./.test(going)
+  check('17j. on the path a quest\'s dungeon says what it is and what a clear pays, and the title says so too', /class="kwdg-quest-line"><svg class="kwi kwi-quests".*?<\/svg> <b>A contract from the tavern<\/b>: a clear pays 40 wealth on top of what they find\./.test(going)
     && / · Contract$/.test(K._subtitle(run({ dungeon: { ...run().dungeon, quest: q } }))) && / · The Lantern Road 1 of 3$/.test(K._subtitle(run({ dungeon: { ...run().dungeon, quest: sq } }))) && K._questLineHtml(null) === '' && K._questTag(null) === '');
   const paid = K._questEndHtml({ kind: 'story', title: 'The Lantern Road: The First Flame', chapter: 3, of: 3, paid: { wealth: 220, items: [{ name: 'Everburning Lantern', icon: '🔥', qty: 1 }] }, outro: 'carried the first flame home.', honour: 'the Lantern-keepers' });
   check('17k. at the end: a chapter is told in the story\'s words with what it paid and the name it gave; a contract that was not cleared says it is spent', /is-paid/.test(paid) && /chapter 3 of 3/.test(paid) && /class="kwdg-pitch">They carried the first flame home\./.test(paid)
-    && /<b>Paid:<\/b> 🪙 220 wealth · 🔥 Everburning Lantern ×1\./.test(paid) && /calls them <b>the Lantern-keepers<\/b>/.test(paid) && /A contract pays only for a clear\. This one is spent\./.test(K._questEndHtml({ kind: 'contract', title: 'x', paid: null }))
+    && /<b>Paid:<\/b> 220 wealth · 🔥 Everburning Lantern ×1\./.test(paid) && /calls them <b>the Lantern-keepers<\/b>/.test(paid) && /A contract pays only for a clear\. This one is spent\./.test(K._questEndHtml({ kind: 'contract', title: 'x', paid: null }))
     && /on the board again when the board next turns over/.test(K._questEndHtml({ kind: 'story', title: 'x', paid: null })) && K._questEndHtml(null) === '' && /\+ questEndHtml\(r\.quest\)/.test(J));
   const QS = read('js/quests.js'), PL = read('js/places.js'), HP = read('js/help.js');
   check('17l. the notice board and The Road both lead to it, where dungeons are on; Dev Tools can put the board up again', /qb-mode-btn-dungeon" onclick="closeNoticeboard\(\);KWDungeon\.questsOpen\(\)"/.test(QS) && /KWDungeon\.questsOpen && KWDungeon\.on\(\)/.test(QS)
@@ -472,7 +473,7 @@ console.log('18. Chests, the loot table, the party picker and the full screen');
   const lt = K._lootHtml({ ok: true, luck: 1, rarities: ['common', 'uncommon', 'rare', 'epic', 'legendary'], tiers: [{ key: 'green', name: 'Easy', skull: '🟢' }, { key: 'purple', name: 'Nightmare', skull: '🟣' }],
     table: [{ kind: 'gilded', name: 'Gilded chest', icon: '👑', says: 'The boss\'s own.', tiers: [{ tier: 'green', odds: [20, 62, 18, 0, 0] }, { tier: 'purple', odds: [0, 5, 50, 37, 8] }] }] });
   check('18k. the loot table can be read in the game: each chest, each skull, each rarity in its colour, a dash where there is no chance', /<th scope="row"><span class="kwdg-dot kwdg-skull-purple" aria-hidden="true"><\/span>Nightmare<\/th>/.test(lt) && /<td class="kwdg-rar-legendary">8%<\/td>/.test(lt) && /<td class="kwdg-rar-epic"><span class="kwdg-lt-none">–<\/span><\/td>/.test(lt)
-    && /<th scope="col" class="kwdg-rar-rare">Rare<\/th>/.test(lt) && /settled when it is found/.test(lt) && /data-action="loot">🎁 What chests hold/.test(J) && /apiFetch\('\/api\/dungeons\/loot'\)/.test(J));
+    && /<th scope="col" class="kwdg-rar-rare">Rare<\/th>/.test(lt) && /settled when it is found/.test(lt) && /data-action="loot">\$\{kwi\('gift'\)\} What chests hold/.test(J) && /apiFetch\('\/api\/dungeons\/loot'\)/.test(J));
 
   const people = [{ id: 1, name: 'Hazel', role: 'soldier', career: { level: 3 }, starred: false }, { id: 2, name: 'Bram <i>', role: 'farmer', career: { level: 9 }, starred: false }, { id: 3, name: 'Cob', role: 'archer', career: { level: 5 }, starred: true },
     { id: 4, name: 'Dee', role: 'idle', starred: false }, { id: 5, name: 'Elm', role: 'farmer', career: { level: 2 }, starred: false }];
@@ -481,8 +482,8 @@ console.log('18. Chests, the loot table, the party picker and the full screen');
   check('18m. a search by name and a class (or the fighters) narrow it; whoever is chosen stays listed', names([], { q: 'ha' }) === '1' && names([], { cls: 'farmer' }) === '2,5' && names([], { cls: 'fighters' }) === '3,1' && names([2], { cls: 'fighters' }) === '2,3,1' && names([], { q: 'zz' }) === '');
   const ph = CR.html(people, [1], {}, 4);
   check('18n. each citizen shows their class and level and has a star to press; the tools are a search box, an order, and the classes with how many', (ph.match(/data-crew-id="/g) || []).length === 5 && (ph.match(/data-crew-star="/g) || []).length === 5 && /kwcrew-row is-on"/.test(ph)
-    && /<b class="kwcrew-name">Hazel<\/b><span class="kwcrew-class">🛡️ Guard<\/span><span class="kwcrew-level"[^>]*>Lv 3</.test(ph) && /data-crew-star="3" aria-pressed="true"[^>]*>★</.test(ph) && /data-crew-q placeholder="Search by name"/.test(ph)
-    && /data-crew-sort="level" aria-pressed="true"/.test(ph) && /data-crew-cls="fighters"[^>]*>⚔️ Fighters <i>2<\/i>/.test(ph) && /data-crew-cls=""[^>]*>Everyone <i>5<\/i>/.test(ph) && /Bram &lt;i&gt;/.test(ph) && !/Bram <i>/.test(ph));
+    && /<b class="kwcrew-name">Hazel<\/b><span class="kwcrew-class">🛡️ Guard<\/span><span class="kwcrew-level"[^>]*>Lv 3</.test(ph) && /data-crew-star="3" aria-pressed="true"[^>]*><svg class="kwi kwi-star".*?<\/svg></.test(ph) && /data-crew-q placeholder="Search by name"/.test(ph)
+    && /data-crew-sort="level" aria-pressed="true"/.test(ph) && /data-crew-cls="fighters"[^>]*><svg class="kwi kwi-battles".*?<\/svg> Fighters <i>2<\/i>/.test(ph) && /data-crew-cls=""[^>]*>Everyone <i>5<\/i>/.test(ph) && /Bram &lt;i&gt;/.test(ph) && !/Bram <i>/.test(ph));
   const fullP = CR.listHtml(people, [1, 2, 3, 4], {}, 4);
   check('18o. a full party closes the rest; nobody free, or nobody matching, says so', /data-crew-id="5" aria-pressed="false" disabled/.test(fullP) && !/data-crew-id="1" aria-pressed="true" disabled/.test(fullP) && /No adult is free to go/.test(CR.listHtml([], [], {}, 4)) && /Nobody free matches that/.test(CR.listHtml(people, [], { q: 'zz' }, 4)));
   check('18p. the star is kept by the server and honoured by the tavern\'s own picker', /apiFetch\(`\/api\/citizens\/\$\{encodeURIComponent\(id\)\}\/star`, \{ method: 'POST'/.test(PK) && /sort\(\(a, b\) => \(starred\(b\.id\) \? 1 : 0\) - \(starred\(a\.id\) \? 1 : 0\)\)/.test(PK) && /class="kwp-star"/.test(PK));
@@ -494,7 +495,7 @@ console.log('18. Chests, the loot table, the party picker and the full screen');
   const order = ['kwdg-col-party', 'kwdg-col-map', 'kwdg-col-room', 'kwdg-col-kit'].map(c => rh.indexOf(c));
   check('18s. the run is four parts in order: the party, the path, the room, what they carry', /class="kwdg kwdg-run"/.test(rh) && order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])) && /<section class="kwdg-col kwdg-col-map" aria-label="The path">/.test(rh));
   check('18t. with nothing to decide the room\'s side lists the ways on, each a button that says what the room is', /class="kw-box kwdg-ways"/.test(rh) && /class="kwdg-way kwdg-way-fight" data-action="enter" data-room="b"/.test(rh) && /<i>Wolf Raider<\/i>/.test(rh) && K._waysHtml(run({ room_open: true, moves: [], pending: { kind: 'rest', options: [] } })) === '');
-  check('18u. the dungeon\'s window is the whole screen; wide, the four parts are three columns; narrow, they stack', /const sizeFor = run => \(run && run\.status === 'active' \? 'full' : run && run\.status === 'travelling' \? 'M' : 'L'\);/.test(J) && /icon: '💀', size: S\.size,/.test(J) && /\.kww-backdrop:has\(> \.kww-full\[data-kww="dungeon"\]\) \{ padding: 0; \}/.test(CSS)
+  check('18u. the dungeon\'s window is the whole screen; wide, the four parts are three columns; narrow, they stack', /const sizeFor = run => \(run && run\.status === 'active' \? 'full' : run && run\.status === 'travelling' \? 'M' : 'L'\);/.test(J) && /icon: 'skull', size: S\.size,/.test(J) && /\.kww-backdrop:has\(> \.kww-full\[data-kww="dungeon"\]\) \{ padding: 0; \}/.test(CSS)
     && /@media \(min-width: 1000px\) \{\s+\.kwdg-cols \{\s+display: grid; grid-template-columns: minmax\(230px, 290px\) minmax\(0, 1fr\) minmax\(300px, 400px\)/.test(CSS) && /grid-template-areas: "party map room" "kit map room"/.test(CSS)
     && /\.kwdg-cols \{ display: flex; flex-direction: column;/.test(CSS) && /\.kwdg-col-party \.kwdg-party \{ grid-template-columns: minmax\(0, 1fr\); \}/.test(CSS));
 }
@@ -553,12 +554,12 @@ console.log('21. Something met on the road home');
   check('21a. a party stopped on the road: the road with the party standing half way, the meeting, and that they are waiting', /class="kwdg-roadway is-home is-stopped" style="--kwdg-go:50%"/.test(mh) && /class="kwdg-road-met">🌉</.test(mh) && !/data-kwdg-road/.test(mh) && /They are waiting for you\./.test(mh)
     && /Brigands at the &lt;Bridge&gt;/.test(mh) && !/<Bridge>/.test(mh) && /class="kwdg-pitch">A plank bridge\./.test(mh));
   check('21b. its choices are buttons with their odds, as an event room\'s; and what they are carrying is said', (mh.match(/data-action="meet" data-option="/g) || []).length === 3 && /data-action="meet" data-option="talk"/.test(mh) && /class="kwdg-odds"[^>]*>57%</.test(mh) && /<b>Bram<\/b> \(Merchant\) tries/.test(mh)
-    && /They are carrying:<\/b> 🪙 122 wealth · 🟫 Hide ×2/.test(mh) && /Lose 15% of the wealth carried\./.test(mh));
+    && /They are carrying:<\/b> 122 wealth · 🟫 Hide ×2/.test(mh) && /Lose 15% of the wealth carried\./.test(mh));
   check('21c. it says nothing reaches the stores until it is settled, and what the party does if nobody answers', /Nothing they carry reaches your stores until this is settled/.test(mh) && /never more than half/.test(mh) && /Left for 24 hours, they will pay the toll and walk on\./.test(mh));
   const off = K._meetHtml({ ...stopped, meeting: { ...meeting, options: [opt({ safe: true }), opt({ key: 'fight', label: 'Fight them', disabled: true, why: 'Nobody is on their feet to fight.' })] } });
   check('21d. a choice the party cannot take is closed, and says why', /data-action="meet" data-option="fight" disabled/.test(off) && /Nobody is on their feet to fight\./.test(off));
   const fighting = K._meetHtml({ ...stopped, meeting: { ...meeting, state: 'fighting', battle_id: 91, options: [] } });
-  check('21e. where it came to a fight that is not over, the only way on is back into it', /data-action="meet-fight" data-battle="91">⚔ To the fight</.test(fighting) && !/data-action="meet" /.test(fighting) && /the fight is not over/.test(fighting));
+  check('21e. where it came to a fight that is not over, the only way on is back into it', /data-action="meet-fight" data-battle="91"><svg class="kwi kwi-battles".*?<\/svg> To the fight</.test(fighting) && !/data-action="meet" /.test(fighting) && /the fight is not over/.test(fighting));
   check('21f. the window shows a stopped party before anything else, and its heading says so', /const shownRun = \(\) => \(S\.road && S\.road\.meeting \? S\.road : \(S\.run \|\| S\.last\)\);/.test(J) && /if \(run\.meeting\) return meetHtml\(run\);/.test(J) && /if \('road' in d\) S\.road = d\.road \|\| null;/.test(J)
     && K._subtitle(stopped) === 'Easy · Stopped on the road home');
   check('21g. the answer is sent to the server; a choice to fight opens the battle', /const d = await post\('run\/meet', \{ option: el\.getAttribute\('data-option'\) \}\);/.test(J) && /if \(d && d\.board_battle_id\) ACTIONS\['meet-fight'\]/.test(J) && /global\.KWTactics\.openById\(Number\(el\.getAttribute\('data-battle'\)\)\)/.test(J));
@@ -583,18 +584,18 @@ console.log('22. The bosses\' own named pieces');
     about: { slot: 'weapon', stats: { combat: 8 }, says: 'One of the pair.' }, named: { boss: 'redtooth', name: 'Redtooth, the Brigand King', first: true }, reel: [{ icon: '⚔️', rarity: 'legendary' }] };
   check('22a. a named piece says whose it was: in a line, and that it is the town\'s first when it is', w.KWChest.namedLine(piece) === 'Redtooth, the Brigand King\'s own. Only that chest gives it. Your town\'s first.' && w.KWChest.namedLine({ ...piece, named: { ...piece.named, first: false } }) === 'Redtooth, the Brigand King\'s own. Only that chest gives it.' && w.KWChest.namedLine({ name: 'x' }) === '');
   const shown = w.KWChest.html(piece, {});
-  check('22b. the chest\'s reveal marks it: under the name, and in the bubble over it', /class="kwch-won-rarity">⚜ Legendary · Redtooth(&#39;|')s own<\/i>/.test(shown) && /class="kwch-bubble-own">⚜ Redtooth, the Brigand King(&#39;|')s own\./.test(shown) && /Redtooth&#39;s &lt;Cutlass&gt;|Redtooth's &lt;Cutlass&gt;/.test(shown) && !/<Cutlass>/.test(shown)
+  check('22b. the chest\'s reveal marks it: under the name, and in the bubble over it', /class="kwch-won-rarity"><svg class="kwi kwi-crest".*?<\/svg> Legendary · Redtooth(&#39;|')s own<\/i>/.test(shown) && /class="kwch-bubble-own"><svg class="kwi kwi-crest".*?<\/svg> Redtooth, the Brigand King(&#39;|')s own\./.test(shown) && /Redtooth&#39;s &lt;Cutlass&gt;|Redtooth's &lt;Cutlass&gt;/.test(shown) && !/<Cutlass>/.test(shown)
     && /\.kwch-bubble-own \{ color: var\(--kwch-c\);/.test(CCSS) && !/⚜/.test(w.KWChest.html({ ...piece, named: null }, {})));
   const chips = K._chestsHtml([piece, { ...piece, id: '0:e', named: null, name: 'Mithril Blade', rarity: 'epic' }]);
-  check('22c. among a run\'s chests a named piece is marked, and its tip says whose it was', /kwdg-chest-chip kwdg-rar-legendary is-named" tabindex="0">⚜ ⚔️/.test(chips) && /class="kwdg-tip-own">⚜ Redtooth, the Brigand King(&#39;|')s own\./.test(chips) && (chips.match(/is-named/g) || []).length === 1 && /\.kwdg-chest-chip\.is-named \{/.test(CSS));
+  check('22c. among a run\'s chests a named piece is marked, and its tip says whose it was', /kwdg-chest-chip kwdg-rar-legendary is-named" tabindex="0"><svg class="kwi kwi-crest".*?<\/svg> ⚔️/.test(chips) && /class="kwdg-tip-own"><svg class="kwi kwi-crest".*?<\/svg> Redtooth, the Brigand King(&#39;|')s own\./.test(chips) && (chips.match(/is-named/g) || []).length === 1 && /\.kwdg-chest-chip\.is-named \{/.test(CSS));
   const named = { odds: [{ tier: 'green', chance: 3 }, { tier: 'purple', chance: 20 }], weapon: 30, won: 1, of: 14, bosses: [
     { boss: 'redtooth', name: 'Redtooth, the Brigand King', icon: '👑', lands: ['plains'], pieces: [{ item: 'brigand_kings_coat', rarity: 'epic', name: 'The Brigand King\'s Coat', icon: '🧥', about: { slot: 'armour', stats: { combat: 5 }, says: 'Far too fine for him.' }, won: true }, { item: 'redtooths_cutlass', rarity: 'legendary', name: 'Redtooth\'s Cutlass', icon: '⚔️', about: { slot: 'weapon', stats: { combat: 8 }, says: 'One of the pair.' }, won: false }] },
     { boss: 'greyfeather', name: 'Old <Greyfeather>', icon: '🦉', lands: ['forest'], pieces: [{ item: 'cloak_of_stars', rarity: 'epic', name: 'Cloak of Stars', icon: '✨', about: { slot: 'trinket', stats: { scouting: 4 }, says: '' }, won: false }] }] };
   const nh = K._namedHtml(named);
-  check('22d. the loot table has the bosses\' own: how many the town has won, the chance by skull, and that the worn piece is the likelier', /⚜ The bosses' own <span class="kwdg-hall-count">1 of 14 won<\/span>/.test(nh) && /<b>3%<\/b>/.test(nh) && /<b>20%<\/b>/.test(nh) && /About 70 in a hundred of them are the worn piece and 30 the weapon/.test(nh) && /They are not for trade\./.test(nh));
+  check('22d. the loot table has the bosses\' own: how many the town has won, the chance by skull, and that the worn piece is the likelier', /<svg class="kwi kwi-crest".*?<\/svg> The bosses' own <span class="kwdg-hall-count">1 of 14 won<\/span>/.test(nh) && /<b>3%<\/b>/.test(nh) && /<b>20%<\/b>/.test(nh) && /About 70 in a hundred of them are the worn piece and 30 the weapon/.test(nh) && /They are not for trade\./.test(nh));
   check('22e. each boss with its two pieces: what each is and does, in its rarity\'s colour, and whether it has been won', (nh.match(/class="kwdg-named-boss"/g) || []).length === 2 && /class="kwdg-named-piece kwdg-rar-epic is-won">/.test(nh) && /class="kwdg-named-piece kwdg-rar-legendary">/.test(nh) && /Armour · Combat \+5/.test(nh) && /Far too fine for him\./.test(nh)
-    && /✓ won/.test(nh) && /not yet/.test(nh) && /<i>plains<\/i>/.test(nh) && /Old &lt;Greyfeather&gt;/.test(nh) && !/<Greyfeather>/.test(nh));
-  check('22f. it is part of the loot table\'s window, and nothing is shown where the server sends none', /\+ namedHtml\(d\.named\)/.test(J) && K._namedHtml(null) === '' && K._namedHtml({ bosses: [] }) === '' && /⚜ The bosses' own/.test(K._lootHtml({ ok: true, luck: 1, rarities: [], tiers: [], table: [], named })));
+    && /<svg class="kwi kwi-check".*?<\/svg> won/.test(nh) && /not yet/.test(nh) && /<i>plains<\/i>/.test(nh) && /Old &lt;Greyfeather&gt;/.test(nh) && !/<Greyfeather>/.test(nh));
+  check('22f. it is part of the loot table\'s window, and nothing is shown where the server sends none', /\+ namedHtml\(d\.named\)/.test(J) && K._namedHtml(null) === '' && K._namedHtml({ bosses: [] }) === '' && /<svg class="kwi kwi-crest".*?<\/svg> The bosses' own/.test(K._lootHtml({ ok: true, luck: 1, rarities: [], tiers: [], table: [], named })));
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, ''), bareC = CCSS.replace(/\/\*[\s\S]*?\*\//g, '');
   check('22g. the stylesheets still use tokens only', !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*-?\d|!important/.test(bare) && !/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|z-index:\s*\d|!important/.test(bareC));
 }
@@ -607,11 +608,11 @@ console.log('23. The first lesson: the teaching dungeon');
   const lh = K._lessonHtml(lesson, false);
   check('23a. until it is cleared the board offers the first lesson: what it is, who asks, and what each room teaches', /class="kw-box kwdg-lesson"/.test(lh) && /A first lesson: The Cellar &lt;Under&gt; the Hill/.test(lh) && !/<Under>/.test(lh) && /A cellar nobody has swept\. <i>Old Bram<\/i>/.test(lh)
     && (lh.match(/<li>/g) || []).length === 5 && /<li>Walking and striking<\/li>/.test(lh));
-  check('23b. it says it is safe, what a clear pays, and has the way to send a party', /🛟 <b>A safe place\.<\/b> Nobody who falls there is hurt/.test(lh) && /A clear pays/.test(lh) && /data-action="q-pick" data-key="lesson:1">Choose a party</.test(lh) && !/tried/.test(lh)
+  check('23b. it says it is safe, what a clear pays, and has the way to send a party', /<svg class="kwi kwi-clan".*?<\/svg> <b>A safe place\.<\/b> Nobody who falls there is hurt/.test(lh) && /A clear pays/.test(lh) && /data-action="q-pick" data-key="lesson:1">Choose a party</.test(lh) && !/tried/.test(lh)
     && /tried 2 times so far/.test(K._lessonHtml({ ...lesson, tried: 2 }, false)) && /tried 1 time so far/.test(K._lessonHtml({ ...lesson, tried: 1 }, false)));
   check('23c. with a party already out the button is closed and says why; under way, it opens the dungeon', /data-action="q-pick" data-key="lesson:1" disabled/.test(K._lessonHtml(lesson, true)) && /already has a party in a dungeon/.test(K._lessonHtml(lesson, true))
     && /data-action="q-inside">Open the dungeon</.test(K._lessonHtml({ ...lesson, card: { ...card, state: 'underway' } }, false)));
-  check('23d. learned, it is a line and nothing more; a board without one shows nothing', /class="kwdg-lesson-done">📖 The Cellar &lt;Under&gt; the Hill: learned\./.test(K._lessonHtml({ key: 'cellar', title: 'The Cellar <Under> the Hill', icon: '📖', done: true }, false)) && K._lessonHtml(null, false) === '' && K._lessonHtml({ done: false }, false) === '');
+  check('23d. learned, it is a line and nothing more; a board without one shows nothing', /class="kwdg-lesson-done"><svg class="kwi kwi-book".*?<\/svg> The Cellar &lt;Under&gt; the Hill: learned\./.test(K._lessonHtml({ key: 'cellar', title: 'The Cellar <Under> the Hill', icon: '📖', done: true }, false)) && K._lessonHtml(null, false) === '' && K._lessonHtml({ done: false }, false) === '');
   check('23e. it is the first thing on the board, and its card can be sent like a contract', /\+ lessonHtml\(d\.lesson, busy && !\(d\.lesson && d\.lesson\.card && d\.lesson\.card\.state === 'underway'\)\)\s+\+ storyHtml\(d\.story, busy\)/.test(J) && /\.\.\.\(d\.lesson && d\.lesson\.card \? \[d\.lesson\.card\] : \[\]\)\] : \[\];/.test(J));
   // On the path.
   const L = (title) => ({ title, text: `What ${title} teaches, in <a few> lines.` });
@@ -619,10 +620,10 @@ console.log('23. The first lesson: the teaching dungeon');
   const atDoor = run({ rooms: rooms.map(r => ({ ...r, can_enter: r.id === 'a', current: false })), room: null, pending: null });
   const inA = run({ rooms: rooms.map(r => ({ ...r, can_enter: false, current: r.id === 'a' })), room: 'a', pending: { kind: 'battle' } });
   const pastA = run({ rooms: rooms.map(r => ({ ...r, can_enter: r.id === 'b', current: r.id === 'a', visited: r.id === 'a' })), room: 'a', pending: null });
-  check('23f. on the path a box says what the room ahead teaches; in a room that waits on something, what that room teaches', /📖 Walking <span class="kwdg-hall-count">the next room: /.test(K._lessonBoxHtml(atDoor)) && /📖 Walking <span class="kwdg-hall-count">this room: /.test(K._lessonBoxHtml(inA)) && /📖 Sides <span class="kwdg-hall-count">the next room: /.test(K._lessonBoxHtml(pastA))
+  check('23f. on the path a box says what the room ahead teaches; in a room that waits on something, what that room teaches', /<svg class="kwi kwi-book".*?<\/svg> Walking <span class="kwdg-hall-count">the next room: /.test(K._lessonBoxHtml(atDoor)) && /<svg class="kwi kwi-book".*?<\/svg> Walking <span class="kwdg-hall-count">this room: /.test(K._lessonBoxHtml(inA)) && /<svg class="kwi kwi-book".*?<\/svg> Sides <span class="kwdg-hall-count">the next room: /.test(K._lessonBoxHtml(pastA))
     && /in &lt;a few&gt; lines\./.test(K._lessonBoxHtml(atDoor)) && !/<a few>/.test(K._lessonBoxHtml(atDoor)));
   check('23g. a dungeon whose rooms teach nothing has no such box, nor has a run that is over', K._lessonBoxHtml(run({})) === '' && K._lessonBoxHtml({ ...atDoor, status: 'cleared' }) === '' && /\+ lessonBoxHtml\(run\)\s+\+ \(run\.pending && run\.pending\.kind === 'event' \? '' : happenedHtml\(run\.happened\)\)/.test(J));
-  check('23h. a safe place says so at the top of the run', /d\.safe \? ' <span class="kwdg-scale">🛟 A safe place: nobody who falls here is hurt\.<\/span>' : ''/.test(J));
+  check('23h. a safe place says so at the top of the run', /d\.safe \? ' <span class="kwdg-scale">' \+ kwi\('clan'\) \+ ' A safe place: nobody who falls here is hurt\.<\/span>' : ''/.test(J));
   // In the fight.
   check('23i. the fight carries its lesson: first on the placing screen', /const lessonOf = \(\) => \(S\.setup && S\.setup\.lesson && S\.setup\.lesson\.title \? S\.setup\.lesson : null\);/.test(T) && /\+ lessonHtml\(\) \+ notesHtml\(st, cover, kinds\)/.test(T) && /class="kwtc-ground-k is-lesson">📖 <b>\$\{esc\(l\.title\)\}<\/b> \$\{esc\(l\.text\)\}/.test(T) && /\.kwtc-ground-k\.is-lesson \{ flex: 1 1 100%;/.test(TCSS));
   check('23j. and through the fight it is a card over the top left of the board, which can be put away; on a narrow screen it begins put away', /function paintLesson\(\)/.test(T) && /<div class="kwtc-teach"><\/div>/.test(T) && /data-kwt="lesson" aria-expanded="\$\{!shut\}"/.test(T) && /else if \(k === 'lesson'\) \{ S\.lessonShut = !lessonShut\(\); paintLesson\(\); \}/.test(T)

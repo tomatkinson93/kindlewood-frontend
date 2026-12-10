@@ -65,12 +65,12 @@
     m.id = 'mail-modal';
     m.className = 'mail-backdrop';
     m.innerHTML = `<div class="mail-card" role="dialog" aria-modal="true" aria-labelledby="mail-title">
-        <div class="mail-head"><div class="mail-title" id="mail-title">✉ Letters</div>
-          <button type="button" class="mail-close" data-mail="close" aria-label="Close letters">✕</button></div>
+        <div class="mail-head"><div class="mail-title" id="mail-title">${kwi('letter')} Letters</div>
+          <button type="button" class="mail-close" data-mail="close" aria-label="Close letters">${kwi('close')}</button></div>
         <div class="mail-tabs" role="tablist">
           <button type="button" class="mail-tab" id="mail-tab-inbox" data-mail="tab" data-tab="inbox" role="tab">Inbox</button>
           <button type="button" class="mail-tab" data-mail="tab" data-tab="sent" role="tab">Sent</button>
-          <button type="button" class="mail-tab" data-mail="tab" data-tab="write" role="tab">✎ Write</button>
+          <button type="button" class="mail-tab" data-mail="tab" data-tab="write" role="tab">${kwi('quill')} Write</button>
           <button type="button" class="mail-tab" data-mail="tab" data-tab="blocked" role="tab">Blocked</button>
         </div>
         <div class="mail-body" id="mail-body"></div>
@@ -135,12 +135,12 @@
     const body = l.removed ? '<p class="mail-removed">This letter was removed by a moderator.</p>' : `<div class="mail-text">${esc(l.body)}</div>`;
     const acts = [`<button type="button" class="mail-btn" data-mail="back">← Back</button>`];
     if (!sent && l.from && !l.removed) acts.push(`<button type="button" class="mail-btn mail-btn-primary" data-mail="reply">↩ Reply</button>`);
-    acts.push(`<button type="button" class="mail-btn" data-mail="delete">🗑 Delete</button>`);
+    acts.push(`<button type="button" class="mail-btn" data-mail="delete">${kwi('trash')} Delete</button>`);
     if (!sent && l.from && !l.removed) {
-      acts.push(`<button type="button" class="mail-btn" data-mail="report-open">⚑ Report</button>`);
+      acts.push(`<button type="button" class="mail-btn" data-mail="report-open">${kwi('flag')} Report</button>`);
       acts.push(st.confirmBlock
-        ? `<button type="button" class="mail-btn mail-btn-danger" data-mail="block">⛔ Tap again to block ${esc(l.from.username)}</button>`
-        : `<button type="button" class="mail-btn" data-mail="block-ask">⛔ Block ${esc(l.from.username)}</button>`);
+        ? `<button type="button" class="mail-btn mail-btn-danger" data-mail="block">${kwi('ban')} Tap again to block ${esc(l.from.username)}</button>`
+        : `<button type="button" class="mail-btn" data-mail="block-ask">${kwi('ban')} Block ${esc(l.from.username)}</button>`);
     }
     const report = st.reporting ? `<div class="mail-report">
         <div class="mail-report-h">Report this letter to the moderators</div>

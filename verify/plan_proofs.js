@@ -8,6 +8,7 @@
 //   5. Night and morning.
 //   6. Reading a plan: the stretch now, the next, the words, the day so far.
 //   7. Wiring: the scene reads the plan.
+require('./_icons');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');

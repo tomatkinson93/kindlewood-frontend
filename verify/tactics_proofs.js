@@ -4,6 +4,7 @@
 'use strict';
 const fs = require('fs');
 const vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -525,11 +526,11 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
     second: { max: 5, strength: 0.75, busy: false, cls: 'hearthkeeper', chosen: null, options: [hearth(FIVE), archer([])] }, ...x });
   const html = K._pageHtml(guard());
   check('18a. the page has three parts: everything of their own school, what is still to learn with its level, and the second school', /⚔️ Arms <span class="kwab-h-sub">7 known: all of them go into battle/.test(html) && /Still to learn/.test(html) && /Second school/.test(html)
-    && (html.match(/kwab-row is-locked/g) || []).length === 3 && /🔒 Level 13/.test(html) && /🔒 Level 20/.test(html));
+    && (html.match(/kwab-row is-locked/g) || []).length === 3 && /<svg class="kwi kwi-lock".*?<\/svg> Level 13/.test(html) && /<svg class="kwi kwi-lock".*?<\/svg> Level 20/.test(html));
   check('18b. it says the class, the level, how far to the next, and what the next level teaches', /Guard · level 10/.test(html) && /style="width:25%"/.test(html) && /Next: <b>Guard&#39;s Oath<\/b> at level 13\./.test(html));
-  check('18c. everything of their own is brought: no tick boxes there, each marked brought', (html.match(/<span class="kwab-when is-on">✓ Brought<\/span>/g) || []).length === 7 && !/data-key="g_strike"/.test(html));
+  check('18c. everything of their own is brought: no tick boxes there, each marked brought', (html.match(/<span class="kwab-when is-on"><svg class="kwi kwi-check".*?<\/svg> Brought<\/span>/g) || []).length === 7 && !/data-key="g_strike"/.test(html));
   const wiz = K._pageHtml(guard({ cls: 'wizard', label: 'Wizard', school: { key: 'wild', name: 'Wild magic', icon: '🔮' }, abilities: [ab('v_swing', 'Swing', 1, { school: 'basics', school_name: 'Basics' }), ab('w_spark', 'Spark', 1, { school: 'wild' })] }));
-  check('18d. an ability of another school among their own says which: the plain blow is Basics', /🔮 Wild magic/.test(wiz) && /<span class="kwab-when is-on">Basics<\/span>/.test(wiz) && (wiz.match(/✓ Brought/g) || []).length === 1);
+  check('18d. an ability of another school among their own says which: the plain blow is Basics', /🔮 Wild magic/.test(wiz) && /<span class="kwab-when is-on">Basics<\/span>/.test(wiz) && (wiz.match(/<svg class="kwi kwi-check".*?<\/svg> Brought/g) || []).length === 1);
   check('18e. the second school: each old career to choose from, the furthest along first, and None', /up to 5 abilities from an old career, at 75% strength/.test(html) && (html.match(/data-kwab="school"/g) || []).length === 3
     && /value="hearthkeeper" checked/.test(html) && /🔥 Hearth magic<\/b> <i>Hearthkeeper level 10<\/i>/.test(html) && /🏹 Archery<\/b> <i>Archer level 4<\/i>/.test(html) && /value="none"/.test(html) && html.indexOf('value="hearthkeeper"') < html.indexOf('value="archer"'));
   check('18f. its abilities have tick boxes: five ticked, a sixth cannot be, and Save waits for a change', (html.match(/data-kwab="toggle"/g) || []).length === 7 && (html.match(/data-kwab="toggle"[^>]* checked/g) || []).length === 5
@@ -585,12 +586,12 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
   {
     const mPage = guard({ mastery: { uses: 25, edge: 1.2 }, abilities: [ab('g_strike', 'Strike', 1, { used: 25, star: true }), ab('g_shield', 'Shield Up', 1, { used: 10, star: false, uses: 2 })] });
     const mh = K._pageHtml(mPage);
-    check('18u. the Abilities tab shows how near each ability is to mastery, and a ✦ on one that is mastered', /Strike <span class="kwab-star"[^>]*>✦<\/span>/.test(mh) && /✦ Mastered: 20% stronger/.test(mh) && /10 of 25 uses to ✦/.test(mh) && /style="width:40%"/.test(mh) && /twice a battle/.test(mh) && !/0 times a battle|25 times a battle|10 times a battle/.test(mh)
-      && !/kwab-mastery/.test(K._pageHtml(guard())) && !/uses to ✦/.test(K._pageHtml(guard({ mastery: { uses: 25, edge: 1.2 } })).split('Still to learn')[1].split('Second school')[0]));
+    check('18u. the Abilities tab shows how near each ability is to mastery, and a spark on one that is mastered', /Strike <span class="kwab-star"[^>]*><svg class="kwi kwi-spark".*?<\/svg><\/span>/.test(mh) && /<svg class="kwi kwi-spark".*?<\/svg> Mastered: 20% stronger/.test(mh) && /10 of 25 uses to <svg class="kwi kwi-spark".*?<\/svg>/.test(mh) && /style="width:40%"/.test(mh) && /twice a battle/.test(mh) && !/0 times a battle|25 times a battle|10 times a battle/.test(mh)
+      && !/kwab-mastery/.test(K._pageHtml(guard())) && !/uses to <svg class="kwi kwi-spark".*?<\/svg>/.test(K._pageHtml(guard({ mastery: { uses: 25, edge: 1.2 } })).split('Still to learn')[1].split('Second school')[0]));
     check('18v. in battle a mastered ability wears a ✦ on its slot and in a tapped citizen\'s list', /\$\{x\.star \? '<b class="kwtc-star" title="Mastered: a fifth stronger">✦<\/b>' : ''\}/.test(J) && /\$\{a\.star \? ' ✦' : ''\}/.test(J) && /\.kwtc-star \{/.test(CSS));
     check('18w. the end screen says what was mastered with this battle, under the citizen, won or lost', /if \(!A\.mastered && b\.mastered && b\.mastered\.length && \(!won \|\| A\.xp\)\)/.test(J) && /Mastered: \$\{esc\(m\.icon \|\| ''\)\} <b>\$\{esc\(m\.name\)\} ✦<\/b> <i>a fifth stronger from now on<\/i>/.test(J)
       && /b\.mastered = d\.mastered && d\.mastered\.length \? d\.mastered : kept\.mastered;/.test(J));
-    check('18x. Help says what mastery is', /used about 25 times in battle is <b>mastered<\/b> \(✦\): a fifth stronger/.test(read('js/help.js')));
+    check('18x. Help says what mastery is', /used about 25 times in battle is <b>mastered<\/b> \(\$\{kwi\('spark'\)\}\): a fifth stronger/.test(read('js/help.js')));
   }
   // Gear (stage C): the kind of weapon and the shield change what abilities do.
   {
@@ -652,7 +653,7 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
     const now = Date.parse('2026-11-27T12:00:00Z'), at = sec => new Date(now + sec * 1000).toISOString();
     const sh = K._studyHtml(st(), now);
     check('18L. the Study part names the building, its level and its seats, and lists each lesson: known, open with a button and its cost, or closed with the reason', /Study <span class="kwab-h-sub">at the Watchtower · level 2 · 1 of 2 seats taken/.test(sh)
-      && /kwab-lesson is-known/.test(sh) && /✓ Known/.test(sh) && /data-kwab="study" data-key="c_second_wind">Study <span class="kwab-cost">2 hours · 50 wealth<\/span>/.test(sh) && /🔒 Needs class level 8\./.test(sh)
+      && /kwab-lesson is-known/.test(sh) && /<svg class="kwi kwi-check".*?<\/svg> Known/.test(sh) && /data-kwab="study" data-key="c_second_wind">Study <span class="kwab-cost">2 hours · 50 wealth<\/span>/.test(sh) && /<svg class="kwi kwi-lock".*?<\/svg> Needs class level 8\./.test(sh)
       && (sh.match(/data-kwab="study"/g) || []).length === 1 && /Cleave <i class="kwab-kind">Ability<\/i>/.test(sh) && /Brace <i class="kwab-kind">Passive<\/i>/.test(sh) && /6 hours · 150 wealth/.test(sh));
     const going = K._studyHtml(st({ studying: { key: 'c_second_wind', name: 'Second Wind', done_at: at(5530) } }), now);
     check('18M. while a lesson is under way: what, a countdown, that they carry on as normal, and a way to stop with the fee back', /Studying <b>Second Wind<\/b>: done in <b class="kwab-clock" data-kwab-clock="[^"]+">1:32:10<\/b>/.test(going) && /They carry on as normal/.test(going)
@@ -684,10 +685,10 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
     check('18X. what the town has researched for battle is named on the tab, as from the Library', /<b>Fletching<\/b> <i>from the Library<\/i> Archery reaches one tile further\./.test(lore) && !/kwab-lore/.test(K._pageHtml(guard({ kinds: [], gear: null })))
       && /Library's <b>Battlecraft<\/b> research helps the whole town in battle/.test(read('js/help.js')));
     const sigPage = K._pageHtml(guard({ abilities: [ab('g_shield', 'Shield Up', 1), ab('g_shove', 'Shove', 4, { signature: true, taught_by: 'Hazel <i>' })] }));
-    check('18Y. a family signature is marked on the Abilities tab, with who taught it', /Shove <span class="kwab-sig"[^>]*>⚜<\/span>/.test(sigPage) && /A family signature, taught by Hazel &lt;i&gt;: theirs for life, whatever work they take up\./.test(sigPage) && />⚜ Signature<\/span>/.test(sigPage)
-      && (sigPage.match(/⚜ Signature/g) || []).length === 1);
+    check('18Y. a family signature is marked on the Abilities tab, with who taught it', /Shove <span class="kwab-sig"[^>]*><svg class="kwi kwi-crest".*?<\/svg><\/span>/.test(sigPage) && /A family signature, taught by Hazel &lt;i&gt;: theirs for life, whatever work they take up\./.test(sigPage) && /><svg class="kwi kwi-crest".*?<\/svg> Signature<\/span>/.test(sigPage)
+      && (sigPage.match(/<svg class="kwi kwi-crest".*?<\/svg> Signature/g) || []).length === 1);
     check('18Z2. in battle it wears the same mark; Dev Tools can hand signatures down', /x\.signature \? `<b class="kwtc-sig" title="Their family's signature/.test(J) && /\$\{a\.signature \? ' ⚜' : ''\}/.test(J)
-      && /data-kwt-dev="sigs">⚜ Hand down family signatures</.test(J) && /apiFetch\('\/api\/tactics\/admin\/signatures', \{ method: 'POST' \}\)/.test(J) && /their family's <b>signature<\/b> \(⚜\)/.test(read('js/help.js')));
+      && /data-kwt-dev="sigs">⚜ Hand down family signatures</.test(J) && /apiFetch\('\/api\/tactics\/admin\/signatures', \{ method: 'POST' \}\)/.test(J) && /their family's <b>signature<\/b> \(\$\{kwi\('crest'\)\}\)/.test(read('js/help.js')));
     // Village lore (stage G).
     {
       const DJ = read('js/diplomacy.js');
@@ -696,12 +697,12 @@ console.log('18. Knowing and readying: the higher rungs, and the Abilities tab o
       const far = fn(9, { allied: false, ability, fee: 200, every_days: 7, needs_trust: 71, available: false, next_at: null });
       const ally = fn(9, { allied: true, ability, fee: 200, every_days: 7, needs_trust: 71, available: true, next_at: null });
       const done = fn(9, { allied: true, ability, fee: 200, every_days: 7, needs_trust: 71, available: false, next_at: '2026-12-05T10:00:00Z' });
-      check('18Z3. a village\'s window says what it teaches; below Allied, that it is something to work towards', /🏡 Village lore/.test(far) && /<b>🌊 Riptide<\/b> Knocks a foe back\./.test(far) && /At Allied trust \(71\) this village will teach it/.test(far) && !/data-lore-teach/.test(far));
+      check('18Z3. a village\'s window says what it teaches; below Allied, that it is something to work towards', /<svg class="kwi kwi-home".*?<\/svg> Village lore/.test(far) && /<b>🌊 Riptide<\/b> Knocks a foe back\./.test(far) && /At Allied trust \(71\) this village will teach it/.test(far) && !/data-lore-teach/.test(far));
       check('18Z4. Allied: choose a grown citizen who is home, and Teach for the fee; once taught, when they will teach again', /data-lore-pick="9"/.test(ally) && /<option value="3">Ivy &lt;b&gt;<\/option>/.test(ally) && !/Pip|Bram/.test(ally)
-        && /data-lore-teach="9"[^>]*>Teach \(200 wealth\)</.test(ally) && /✓ Taught one of yours\. They will teach again on /.test(done) && !/data-lore-teach/.test(done) && fn(9, null) === '');
+        && /data-lore-teach="9"[^>]*>Teach \(200 wealth\)</.test(ally) && /<svg class="kwi kwi-check".*?<\/svg> Taught one of yours\. They will teach again on /.test(done) && !/data-lore-teach/.test(done) && fn(9, null) === '');
       check('18Z5. the lesson is asked of the server, and the section is drawn again from its answer', /apiFetch\(`\/api\/diplomacy\/\$\{npcId\}\/teach`, \{ method: 'POST'/.test(DJ) && /box\.outerHTML = _teachingHtml\(npcId, data\.teaching\)/.test(DJ) && /\$\{_teachingHtml\(npcId, data\.teaching\)\}/.test(DJ));
       const lorePage = K._pageHtml(guard({ abilities: [ab('g_shield', 'Shield Up', 1), ab('c_rally', 'Rally', 1, { lore: true, school: 'lore', school_name: 'Village lore', taught_by: 'Mossford' })] }));
-      check('18Z6. village lore is marked on the Abilities tab and in battle, with the village that taught it', /Village lore, taught at Mossford: theirs for life/.test(lorePage) && />🏡 Village lore<\/span>/.test(lorePage) && /x\.lore \? `<b class="kwtc-sig" title="Village lore\$\{x\.taught_by \? ': taught at '/.test(J)
+      check('18Z6. village lore is marked on the Abilities tab and in battle, with the village that taught it', /Village lore, taught at Mossford: theirs for life/.test(lorePage) && /><svg class="kwi kwi-home".*?<\/svg> Village lore<\/span>/.test(lorePage) && /x\.lore \? `<b class="kwtc-sig" title="Village lore\$\{x\.taught_by \? ': taught at '/.test(J)
         && /lore: \['Village lore', '🏡'\]/.test(J) && /An <b>Allied village<\/b> will teach one of your citizens its <b>lore<\/b>/.test(read('js/help.js')));
     }
     check('18W. Help says where to study and that one passive is carried', /can <b>study<\/b> at the Watchtower/.test(read('js/help.js')) && /carries one passive at a time/.test(read('js/help.js')));
@@ -725,8 +726,8 @@ console.log('19. A quest\'s battle is fought on the board; the cards are gone');
   const K = w.KWBattles;
   const battle = (x = {}) => ({ id: 7, quest_title: 'Gather herbs', quest_icon: '🌿', citizen_name: 'Ivy', combat_encounter: ['night_wolf'], combat_trigger_at: new Date().toISOString(), board_battle: null, board_foes: ['Wolf Raider'], ...x });
   const list = b => { K._renderList([b || battle()]); return el.innerHTML; };
-  check('19a. a waiting battle has one button, Engage, and a way to give it up', (list().match(/class="bm-engage/g) || []).length === 1 && /onclick="engageBattle\(7\)">⚔ Engage</.test(list()) && /onclick="forfeitBattle\(7\)"/.test(list()) && !/With cards|bm-board/.test(list()));
-  check('19b. one already begun offers the way back to it', /onclick="engageBattle\(7\)">♟ Back to the battle</.test(list(battle({ board_battle: 31 }))));
+  check('19a. a waiting battle has one button, Engage, and a way to give it up', (list().match(/class="bm-engage/g) || []).length === 1 && /onclick="engageBattle\(7\)"><svg class="kwi kwi-battles".*?<\/svg> Engage</.test(list()) && /onclick="forfeitBattle\(7\)"/.test(list()) && !/With cards|bm-board/.test(list()));
+  check('19b. one already begun offers the way back to it', /onclick="engageBattle\(7\)"><svg class="kwi kwi-battles".*?<\/svg> Back to the battle</.test(list(battle({ board_battle: 31 }))));
   check('19c. the list names the foes of the board, not the old creatures', /has encountered Wolf Raider/.test(list()) && /has encountered Night Wolf/.test(list(battle({ board_foes: [] }))));
   check('19d. the battle is asked of the server for that quest, then opened on the board by its number', /apiFetch\('\/api\/tactics\/quest\/' \+ questRunId, \{ method: 'POST' \}\)/.test(B) && /await global\.KWTactics\.openById\(d\.battle\.id\);/.test(B));
   check('19e. startBattleFromQuest is the one way in, for the list, a camp assault and a sally', typeof w.startBattleFromQuest === 'function' && /global\.startBattleFromQuest = startBattleFromQuest;/.test(B)

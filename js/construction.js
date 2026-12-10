@@ -75,7 +75,7 @@
     return `The builders will start on ${what}${w ? ` (${minutesLine(w / Math.max(1, n))} of work with ${buildersLine(n)}, after anything before it)` : ''}.`;
   }
   const costLine = cost => Object.entries(cost || {}).filter(([, v]) => v > 0).map(([r, v]) => `${RES[r] || r} ${v}`).join('  ');
-  // The chip by the town card: "🔨 2 going up · Lumber Camp 40%".
+  // The chip by the town card: "2 going up · Lumber Camp 40%".
   function chipText(data, elapsed = 0) {
     if (!data || !data.sites || !data.sites.length) return '';
     const p = progress(data.sites, data.rate, elapsed)[0], first = data.sites[0];
@@ -166,10 +166,10 @@
   function noteHtml(work) {
     if (!S.data || !S.data.on) return '';
     const n = (S.data.builders || []).length;
-    if (!n) return '<div class="kwbt-note kwbt-warn">⏳ Nobody is a builder: this will wait until someone is. <button type="button" class="kwbt-link" data-kwbt="builder">Choose a builder</button></div>';
+    if (!n) return '<div class="kwbt-note kwbt-warn">' + kwi('hourglass') + ' Nobody is a builder: this will wait until someone is. <button type="button" class="kwbt-link" data-kwbt="builder">Choose a builder</button></div>';
     const full = S.data.sites.length >= S.data.max;
     if (full) return `<div class="kwbt-note kwbt-warn">The builders already have ${S.data.max} things to build. Wait for one to finish, or cancel one.</div>`;
-    return work ? `<div class="kwbt-note">🔨 ${esc(minutesLine(work / Math.max(0.2, S.data.rate)))} of work with ${esc(buildersLine(n))}${S.data.sites.length ? `, after the ${S.data.sites.length} before it` : ''}.</div>` : '';
+    return work ? `<div class="kwbt-note">${kwi('hammer')} ${esc(minutesLine(work / Math.max(0.2, S.data.rate)))} of work with ${esc(buildersLine(n))}${S.data.sites.length ? `, after the ${S.data.sites.length} before it` : ''}.</div>` : '';
   }
 
   // ── What the scenes draw ────────────────────────────────────────────────
@@ -184,7 +184,7 @@
   function chipHtml() {
     const t = chipText(S.data, elapsed());
     if (!t) return '';
-    return `<button type="button" class="kwbt-chip${S.data.waiting ? ' kwbt-chip-wait' : ''}" data-kwbt="open" aria-haspopup="dialog"><span aria-hidden="true">${S.data.waiting ? '⏳' : '🔨'}</span> <span data-kwbt-chip>${esc(t)}</span></button>`;
+    return `<button type="button" class="kwbt-chip${S.data.waiting ? ' kwbt-chip-wait' : ''}" data-kwbt="open" aria-haspopup="dialog"><span aria-hidden="true">${S.data.waiting ? kwi('hourglass') : kwi('hammer')}</span> <span data-kwbt-chip>${esc(t)}</span></button>`;
   }
   function rowHtml(s, i, all) {
     const p = pct(s.id), refund = costLine(s.refund);
@@ -195,18 +195,18 @@
       + '<div class="kwbt-acts">'
       + `<button type="button" class="kwbt-small" data-action="up" data-id="${s.id}"${i === 0 ? ' disabled' : ''} aria-label="Build ${esc(s.label)} sooner">▲ Sooner</button>`
       + `<button type="button" class="kwbt-small" data-action="down" data-id="${s.id}"${i === all.length - 1 ? ' disabled' : ''} aria-label="Build ${esc(s.label)} later">▼ Later</button>`
-      + `<button type="button" class="kwbt-small kwbt-cancel" data-action="cancel" data-id="${s.id}">Cancel${refund ? ` (back: ${esc(refund)})` : ''}</button>`
+      + `<button type="button" class="kwbt-small kwbt-cancel" data-action="cancel" data-id="${s.id}">Cancel${refund ? ` (back: ${KWIcon.rich(refund)})` : ''}</button>`
       + '</div></li>';
   }
   function open() {
     const W = global.KWWindow;
     if (!W || !S.data) return;
     W.open({
-      id: 'going-up', icon: '🔨', size: 'S', title: 'Going up',
+      id: 'going-up', icon: 'hammer', size: 'S', title: 'Going up',
       render(body, st, w) {
         const d = S.data, n = (d.builders || []).length;
         w.setTitle('Going up', n ? `${buildersLine(n)}: ${d.builders.map(b => String(b.name).split(' ')[0]).join(', ')}` : 'Nobody is a builder');
-        body.innerHTML = (d.waiting ? '<div class="kwbt-note kwbt-warn">⏳ Nobody is a builder, so nothing is being built. <button type="button" class="kwbt-link" data-action="builder">Choose a builder</button></div>' : '')
+        body.innerHTML = (d.waiting ? '<div class="kwbt-note kwbt-warn">' + kwi('hourglass') + ' Nobody is a builder, so nothing is being built. <button type="button" class="kwbt-link" data-action="builder">Choose a builder</button></div>' : '')
           + (d.sites.length ? `<ol class="kwbt-list">${d.sites.map(rowHtml).join('')}</ol>` : '<p class="kwbt-none">Nothing is being built.</p>')
           + `<p class="kwbt-hint">Every builder works on the first in the list. Up to ${d.max} at a time. Cancelling gives everything back before work starts, half after.</p>`;
       },

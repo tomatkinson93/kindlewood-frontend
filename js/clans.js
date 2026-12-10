@@ -22,7 +22,7 @@
   const esc = s => (typeof global.escHtml === 'function' ? global.escHtml(s) : String(s ?? ''));
   const RANK_ORDER = { founder: 5, leader: 4, officer: 3, member: 2, recruit: 1 };
   const RANKS = ['founder', 'leader', 'officer', 'member', 'recruit'];
-  const RANK_ICON = { founder: '👑', leader: '⚜️', officer: '🎖️', member: '🛡️', recruit: '🌱' };
+  const RANK_ICON = { founder: kwi('crown'), leader: kwi('crest'), officer: kwi('praise'), member: kwi('clan'), recruit: kwi('sprout') };
 
   const state = {
     data: null,        // last /api/clans/me response
@@ -68,7 +68,7 @@
             <div class="clan-title" id="clan-title">Clan</div>
             <div class="clan-sub" id="clan-sub"></div>
           </div>
-          <button class="clan-close" type="button" aria-label="Close">✕</button>
+          <button class="clan-close" type="button" aria-label="Close">${kwi('close')}</button>
         </div>
         <div class="clan-tabs" id="clan-tabs"></div>
         <div class="clan-body" id="clan-body"></div>
@@ -185,27 +185,27 @@
   function activityLine(a) {
     const p = a.payload || {}, who = `<b>${esc(a.actor || 'Someone')}</b>`, name = `<b>${esc(p.username || '')}</b>`;
     switch (a.type) {
-      case 'clan_founded':           return ['🏛️', `${who} founded the clan.`];
-      case 'member_joined':          return ['🌱', `${who} joined the clan.`];
-      case 'member_left':            return ['🚪', `${who} left the clan.`];
-      case 'member_kicked':          return ['✂️', `${who} removed ${name}.`];
-      case 'rank_changed':           return ['🎖️', `${who} made ${name} ${esc(cap(p.rank || ''))}.`];
-      case 'leadership_transferred': return ['👑', `${who} passed leadership to ${name}.`];
-      case 'invite_sent':            return ['✉️', `${who} invited ${name}.`];
-      case 'profile_updated':        return ['🖌️', `${who} updated the clan banner and description.`];
-      case 'title_changed':          return ['🏷️', p.title ? `${who} gave ${name} the title <b>${esc(p.title)}</b>.` : `${who} removed ${name}'s title.`];
-      case 'join_policy_changed':    return ['📯', `${who} set recruitment to <b>${esc({ invite: 'Invite only', request: 'Request to join', open: 'Open' }[p.policy] || p.policy)}</b>.`];
-      case 'clan_quest_completed':   return ['📜', `${p.members && p.members.length ? `<b>${esc(p.members.join(', '))}</b>` : 'The clan'} completed <b>${esc(p.title || '')}</b>.`];
-      case 'clan_quest_failed':      return ['🥀', `${p.members && p.members.length ? esc(p.members.join(', ')) : 'The clan'} came back from <b>${esc(p.title || '')}</b> without success.`];
-      case 'level_up':               return ['🎉', `The clan reached <b>level ${esc(p.level)}</b>!`];
-      case 'call_to_arms':           return ['📯', `Call to arms: raiders from ${esc(p.from || 'the Withered')} are coming for <b>${esc(p.target || '')}</b> of ${esc(p.town || 'a clanmate')}.`];
-      case 'reinforced':             return ['🛡️', `${who} sent <b>${esc(p.citizen || '')}</b> to hold ${esc(p.target || '')}.`];
-      case 'boon_bought':            return ['🛡', `${who} bought the boon <b>${esc(p.label || p.boon || '')}</b> for ${esc(p.cost)}.`];
-      case 'goal_met':               return ['🎯', `Weekly goal met: <b>${esc(p.label || p.goal || '')}</b> (+${esc(p.prestige)} prestige, +${esc(p.treasury)} treasury).`];
-      case 'honor_earned':           return ['🏅', `The clan earned the honor <b>${esc(p.label || p.honor || '')}</b>.`];
-      case 'territory_released':     return ['🏳️', `${who} gave up the tile (${esc(p.q)}, ${esc(p.r)}).`];
-      case 'prestige_adjusted':      return ['🛠️', `${who} ${p.amount > 0 ? 'added' : 'removed'} <b>${esc(Math.abs(p.amount))}</b> prestige <span class="clan-muted">(Dev Tools)</span>.`];
-      case 'prestige_earned':        return ['✦', `${who} earned <b>${esc(p.amount)}</b> prestige from ${esc(SOURCE_LABEL[p.source] || p.source)}${
+      case 'clan_founded':           return [kwi('wonder'), `${who} founded the clan.`];
+      case 'member_joined':          return [kwi('sprout'), `${who} joined the clan.`];
+      case 'member_left':            return [kwi('door'), `${who} left the clan.`];
+      case 'member_kicked':          return [kwi('close'), `${who} removed ${name}.`];
+      case 'rank_changed':           return [kwi('praise'), `${who} made ${name} ${esc(cap(p.rank || ''))}.`];
+      case 'leadership_transferred': return [kwi('crown'), `${who} passed leadership to ${name}.`];
+      case 'invite_sent':            return [kwi('letter'), `${who} invited ${name}.`];
+      case 'profile_updated':        return [kwi('palette'), `${who} updated the clan banner and description.`];
+      case 'title_changed':          return [kwi('tag'), p.title ? `${who} gave ${name} the title <b>${esc(p.title)}</b>.` : `${who} removed ${name}'s title.`];
+      case 'join_policy_changed':    return [kwi('horn'), `${who} set recruitment to <b>${esc({ invite: 'Invite only', request: 'Request to join', open: 'Open' }[p.policy] || p.policy)}</b>.`];
+      case 'clan_quest_completed':   return [kwi('quests'), `${p.members && p.members.length ? `<b>${esc(p.members.join(', '))}</b>` : 'The clan'} completed <b>${esc(p.title || '')}</b>.`];
+      case 'clan_quest_failed':      return [kwi('leaffall'), `${p.members && p.members.length ? esc(p.members.join(', ')) : 'The clan'} came back from <b>${esc(p.title || '')}</b> without success.`];
+      case 'level_up':               return [kwi('cheer'), `The clan reached <b>level ${esc(p.level)}</b>!`];
+      case 'call_to_arms':           return [kwi('horn'), `Call to arms: raiders from ${esc(p.from || 'the Withered')} are coming for <b>${esc(p.target || '')}</b> of ${esc(p.town || 'a clanmate')}.`];
+      case 'reinforced':             return [kwi('clan'), `${who} sent <b>${esc(p.citizen || '')}</b> to hold ${esc(p.target || '')}.`];
+      case 'boon_bought':            return [kwi('clan'), `${who} bought the boon <b>${esc(p.label || p.boon || '')}</b> for ${esc(p.cost)}.`];
+      case 'goal_met':               return [kwi('target'), `Weekly goal met: <b>${esc(p.label || p.goal || '')}</b> (+${esc(p.prestige)} prestige, +${esc(p.treasury)} treasury).`];
+      case 'honor_earned':           return [kwi('praise'), `The clan earned the honor <b>${esc(p.label || p.honor || '')}</b>.`];
+      case 'territory_released':     return [kwi('flag'), `${who} gave up the tile (${esc(p.q)}, ${esc(p.r)}).`];
+      case 'prestige_adjusted':      return [kwi('hammer'), `${who} ${p.amount > 0 ? 'added' : 'removed'} <b>${esc(Math.abs(p.amount))}</b> prestige <span class="clan-muted">(Dev Tools)</span>.`];
+      case 'prestige_earned':        return [kwi('spark'), `${who} earned <b>${esc(p.amount)}</b> prestige from ${esc(SOURCE_LABEL[p.source] || p.source)}${
         p.amount < p.raw ? ` <span class="clan-muted">(daily cap: ${esc(p.raw)} earned)</span>` : ''}.`];
       default:                       return ['·', esc(a.type)];
     }
@@ -274,8 +274,8 @@
         <p class="clan-desc">${c.description ? esc(c.description) : '<span class="clan-muted">No description yet.</span>'}</p>
         ${teaser}
         <div class="clan-btn-row">
-          <button type="button" class="clan-btn ghost" onclick="closeClanPanel();openChatHub('forum')">💬 Open the clan hall (Chat)</button>
-          <button type="button" class="clan-btn ghost" data-act="public" data-id="${c.id}">🛡️ View public profile</button>
+          <button type="button" class="clan-btn ghost" onclick="closeClanPanel();openChatHub('forum')">${kwi('chat')} Open the clan hall (Chat)</button>
+          <button type="button" class="clan-btn ghost" data-act="public" data-id="${c.id}">${kwi('clan')} View public profile</button>
         </div>
         ${can('edit_profile') ? '<button type="button" class="clan-btn ghost" data-act="edit">Edit banner & description</button>' : ''}
       </section>`;
@@ -312,9 +312,9 @@
 
   // ── Recruitment (join policy + join requests) ───────────────────────────
   const POLICY = {
-    invite:  { icon: '✉️', label: 'Invite only', hint: 'Players join only when invited.' },
-    request: { icon: '📯', label: 'Request to join', hint: 'Players ask from your public profile; officers approve.' },
-    open:    { icon: '🔓', label: 'Open', hint: 'Anyone can join straight away, while there is room.' },
+    invite:  { icon: kwi('letter'), label: 'Invite only', hint: 'Players join only when invited.' },
+    request: { icon: kwi('horn'), label: 'Request to join', hint: 'Players ask from your public profile; officers approve.' },
+    open:    { icon: kwi('unlock'), label: 'Open', hint: 'Anyone can join straight away, while there is room.' },
   };
 
   function recruitmentHtml() {
@@ -369,15 +369,15 @@
         foot = `<div class="clan-bar"><span style="width:${pct}%"></span></div>
           <div class="clan-muted">${life.toLocaleString()} / ${row.lifetime.toLocaleString()} lifetime prestige · ${(row.lifetime - life).toLocaleString()} to go</div>`;
       }
-      const badge = st === 'done' ? '<span class="clan-tl-badge">✓ Unlocked</span>'
-        : st === 'current' ? '<span class="clan-tl-badge here">★ Your clan</span>'
-        : `<span class="clan-tl-badge lock">🔒 ${row.lifetime.toLocaleString()} prestige</span>`;
+      const badge = st === 'done' ? '<span class="clan-tl-badge">' + kwi('check') + ' Unlocked</span>'
+        : st === 'current' ? '<span class="clan-tl-badge here">' + kwi('star') + ' Your clan</span>'
+        : `<span class="clan-tl-badge lock">${kwi('lock')} ${row.lifetime.toLocaleString()} prestige</span>`;
       return `<li class="clan-tl-node ${st}">
         <div class="clan-tl-dot">${row.level}</div>
         <div class="clan-tl-card">
           <div class="clan-tl-head"><span class="clan-tl-title">Level ${row.level}</span>${badge}</div>
           ${perks ? `<div class="clan-perks">${perks}</div>` : ''}
-          <div class="clan-tl-grow">${grow.map(esc).join(' · ')}</div>
+          <div class="clan-tl-grow">${grow.map(g => KWIcon.rich(g)).join(' · ')}</div>
           ${foot}
         </div>
       </li>`;
@@ -425,7 +425,7 @@
             <span class="clan-member-name">${esc(m.username)}${m.user_id === d.me.user_id ? ' <span class="clan-muted">(you)</span>' : ''}${CP() ? CP().titleChip(m.title) : ''}</span>
             <span class="clan-muted">${esc(m.rank_label)} · ${CP() ? CP().tierIcon(m.tier) : ''} ${esc(m.settlement_name || 'No settlement')}${seen ? ` · <span class="${m.online ? 'clan-online' : ''}">${esc(seen)}</span>` : ''}</span>
           </span>
-          <span class="clan-member-pts" title="${share}% of the clan's prestige">✦ ${Number(m.prestige_contributed).toLocaleString()}
+          <span class="clan-member-pts" title="${share}% of the clan's prestige">${kwi('spark')} ${Number(m.prestige_contributed).toLocaleString()}
             <span class="clan-share"><span style="width:${Math.max(share ? 4 : 0, share)}%"></span></span></span>
         </button>
       </li>`;
@@ -483,12 +483,12 @@
     }
     html += `<section class="clan-sec"><h3>Find a clan</h3>
       <p class="clan-muted">Browse clans in <b>Rankings → Clan Prestige</b>. Open clans let you join at once; others take requests or invitations.</p>
-      <button type="button" class="clan-btn ghost" data-act="browse">🏆 Browse clans</button></section>`;
+      <button type="button" class="clan-btn ghost" data-act="browse">${kwi('rankings')} Browse clans</button></section>`;
     html += `<section class="clan-sec"><h3>Found a clan</h3>`;
     if (!f.placed) {
       html += `<p class="clan-muted">Place your settlement on the map first.</p>`;
     } else if (!f.has_guild_hall) {
-      html += `<p class="clan-muted">Founding a clan needs a <b>Guild Hall</b> 🏛️, which a settlement can build once it reaches <b>Town</b> tier. Anyone can join a clan by invitation — no hall needed.</p>`;
+      html += `<p class="clan-muted">Founding a clan needs a <b>Guild Hall</b> ${kwi('wonder')}, which a settlement can build once it reaches <b>Town</b> tier. Anyone can join a clan by invitation — no hall needed.</p>`;
     } else {
       html += `<p class="clan-muted">Your Guild Hall stands ready. Founding costs ${f.cost.wealth} wealth (you have ${f.wealth}).</p>
         <button type="button" class="clan-btn" data-act="found">Found a clan</button>`;
@@ -510,7 +510,7 @@
         const style = isEmblem ? '' : ` style="background:${x.hex}"`;
         return `<button type="button" class="clan-pick${on ? ' on' : ''}${locked ? ' locked' : ''}"${style}
           data-act="pick" data-key="${key}" data-id="${x.id}" role="radio" aria-checked="${on}"
-          title="${esc(x.name)}${locked ? ` — clan level ${x.unlock.level || '?'}` : ''}">${inner}${locked ? '<span class="clan-lock">🔒</span>' : ''}</button>`;
+          title="${esc(x.name)}${locked ? ` — clan level ${x.unlock.level || '?'}` : ''}">${inner}${locked ? '<span class="clan-lock">' + kwi('lock') + '</span>' : ''}</button>`;
       }).join('')}</div>`;
     return `
       <div class="clan-preview">${bannerHtml(draftBanner(d), 64)}</div>
@@ -596,13 +596,13 @@
     const lower = RANK_ORDER[myRank] > RANK_ORDER[m.rank];
     const up = RANKS[RANKS.indexOf(m.rank) - 1];
     const acts = [
-      `<button type="button" class="clan-btn block" data-act="profile" data-id="${m.user_id}">👤 View profile</button>`,
+      `<button type="button" class="clan-btn block" data-act="profile" data-id="${m.user_id}">${kwi('person')} View profile</button>`,
     ];
     // Titles (cosmetic, clan level 5+): yourself and lower ranks.
     if (can('manage_ranks') && (lower || m.user_id === d.me.user_id)) {
       acts.push(d.clan.level >= P().TITLE_UNLOCK_LEVEL
-        ? `<button type="button" class="clan-btn ghost block" data-act="title" data-id="${m.user_id}">🏷️ ${m.title ? 'Change title' : 'Give a title'}</button>`
-        : `<div class="clan-muted clan-sheet-note">🏷️ Member titles unlock at clan level ${P().TITLE_UNLOCK_LEVEL}.</div>`);
+        ? `<button type="button" class="clan-btn ghost block" data-act="title" data-id="${m.user_id}">${kwi('tag')} ${m.title ? 'Change title' : 'Give a title'}</button>`
+        : `<div class="clan-muted clan-sheet-note">${kwi('tag')} Member titles unlock at clan level ${P().TITLE_UNLOCK_LEVEL}.</div>`);
     }
     if (m.user_id !== d.me.user_id) {
       if (can('manage_ranks') && lower && up && up !== 'founder' && RANK_ORDER[up] < RANK_ORDER[myRank]) {
@@ -633,7 +633,7 @@
     if (!m) return;
     const max = P().TITLE_MAX;
     openSheet(`
-      <div class="clan-sheet-title">🏷️ Title for ${esc(m.username)}</div>
+      <div class="clan-sheet-title">${kwi('tag')} Title for ${esc(m.username)}</div>
       <p class="clan-sheet-msg">Shown beside their name on the roster, the clan's public profile and their player profile.</p>
       <form class="clan-inline-form" data-form="title" data-id="${m.user_id}">
         <input name="title" type="text" maxlength="${max}" value="${esc(m.title || '')}" placeholder="e.g. Quartermaster" autocomplete="off">
@@ -667,7 +667,7 @@
           P().levelRow(c.level + 1) && P().claimRadius(c.level + 1) > (t.radius ?? 0)
             ? ` · level ${c.level + 1} extends it to ${P().claimRadius(c.level + 1)}` : ''}. Territory grows outward from the hall, so it stays compact.</p>
         <p class="clan-muted">${can('claim_territory')
-          ? 'To claim, tap an explored tile that borders your land, open it with 🔍, and choose <b>Claim</b>.'
+          ? 'To claim, tap an explored tile that borders your land, open it with ' + kwi('inspect') + ', and choose <b>Claim</b>.'
           : 'Officers and above can claim tiles that border your land.'}
           ${can('release_territory') ? 'Leaders can give up a tile (the hall\'s own stays).' : ''} Each tile pays the treasury 2 wealth a day, and members' outposts on clan land work harder and are harder to raid.</p>
       </section>
@@ -742,8 +742,8 @@
     const info = claimInfo(tile);
     if (!info) return '';
     return info.ok
-      ? `<button type="button" class="clan-btn clan-claim-btn" onclick="ClanUI.claimFromTile(${tile.q},${tile.r}, this)">🏳️ Claim for ${esc(info.clanName)} — ${info.cost} prestige</button>`
-      : `<div class="clan-claim-na">🏳️ ${esc(info.reason)}</div>`;
+      ? `<button type="button" class="clan-btn clan-claim-btn" onclick="ClanUI.claimFromTile(${tile.q},${tile.r}, this)">${kwi('flag')} Claim for ${esc(info.clanName)} — ${info.cost} prestige</button>`
+      : `<div class="clan-claim-na">${kwi('flag')} ${esc(info.reason)}</div>`;
   }
 
   async function claimFromTile(q, r, btn) {

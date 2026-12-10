@@ -98,7 +98,7 @@ const WS = (e, q, r) => run(e, `KWMap.tileActions.waterSubtype(worldMapData.tile
   const e = env();
   const scene = run(e, `KWMap.tileActions.renderScene(worldMapData.tiles.find(t=>t.q===5&&t.r===5))`);
   check('D. scene has the terrain glyph', /td-scene-glyph/.test(scene) && /🌿/.test(scene));
-  check('D. scene badges the outpost', /td-scene-badge/.test(scene) && /🌾/.test(scene));
+  check('D. scene badges the outpost', /td-scene-badge/.test(scene) && /<svg class="kwi kwi-food".*?<\/svg>/.test(scene));
 }
 
 // ── E. Inert to the renderer (top-down golden unchanged) ───────────────────

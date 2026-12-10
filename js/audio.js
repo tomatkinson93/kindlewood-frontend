@@ -326,7 +326,7 @@
   function gameAudioControlHtml() {
     const pct = Math.round((_muted ? 0 : _userVolume) * 100);
     return `<span class="kw-audio-ctrl">
-      <button class="kw-audio-mute" onclick="toggleMute()" title="Mute / unmute">${_muted || _userVolume === 0 ? '🔇' : '🔊'}</button>
+      <button class="kw-audio-mute" onclick="toggleMute()" title="Mute / unmute">${_muted || _userVolume === 0 ? kwi('mute') : kwi('sound')}</button>
       <input type="range" class="kw-audio-slider" min="0" max="100" step="1" value="${pct}"
              oninput="onGameVolumeSlide(this.value)" title="Music volume">
     </span>`;
@@ -354,7 +354,7 @@
       const btn = el.querySelector('.kw-audio-mute');
       const sl = el.querySelector('.kw-audio-slider');
       const on = !(_muted || _userVolume === 0);
-      if (btn) btn.textContent = on ? '🔊' : '🔇';
+      if (btn) btn.innerHTML = kwi(on ? 'sound' : 'mute');
       if (sl) sl.value = Math.round((_muted ? 0 : _userVolume) * 100);
     });
   }

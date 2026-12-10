@@ -3,6 +3,7 @@
 // patterns: vm sandbox, recording 2d ctx proxy, DOM element stubs, the 40x40
 // fixture world. Used by _gen_golden.js and phase2_proofs.js.
 const fs = require('fs'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 
 function makeCtx(log) {
   const norm = a => a.map(v => typeof v === 'number' ? Math.round(v * 1000) / 1000 : String(v));
@@ -105,6 +106,8 @@ function makeEnv(opts) {
   sandbox.removeEventListener = () => {};
   sandbox.globalThis = sandbox;
   const context = vm.createContext(sandbox);
+  // An icon painted on the canvas is recorded by name, like any other draw call.
+  if (context.KWIcon) context.KWIcon.paint = (ctx, name, x, y, size) => { ctx.kwIcon(name, x, y, size); return true; };
   return { context, logs, rafQ, sandbox, els, created };
 }
 

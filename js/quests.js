@@ -156,7 +156,7 @@ function _applyDisplayStateToDom() {
     const id = el.dataset.id;
     const state = stateById.get(String(id));
     if (!state) return;
-    el.textContent = state.timerText;
+    el.innerHTML = KWIcon.rich(state.timerText);
     el.classList.toggle('quest-timer-paused', state.paused);
     const bar = document.getElementById('qb-progress-' + id);
     if (bar) bar.style.width = state.pct + '%';
@@ -350,7 +350,7 @@ function _renderSoloCarousel() {
                :                          { label: 'Deadly',   color: '#e87a6a' };
     const skillLabel = QUEST_SKILL_LABELS[q.skill_key] || q.skill_key || '';
     return '<div class="qp-card" id="sqc-' + i + '">'
-      + '<div class="qp-card-art">' + (q.icon || '📜') + '</div>'
+      + '<div class="qp-card-art">' + (q.icon ? KWIcon.rich(q.icon) : kwi('quests')) + '</div>'
       + '<div class="qp-card-body">'
       + '<div class="qp-card-diff" style="color:' + diff.color + '">' + diff.label
         + (skillLabel ? ' &nbsp;·&nbsp; <span style="color:rgba(192,221,151,.7)">' + skillLabel + '</span>' : '')
@@ -358,7 +358,7 @@ function _renderSoloCarousel() {
       + '<div class="qp-card-title">' + q.title + '</div>'
       + _questGateBadge(q)
       + '<div class="qp-card-desc">' + q.description + '</div>'
-      + '<div class="qp-card-meta">⏱ ' + formatDuration(q.duration_s) + ' &nbsp;·&nbsp; 🪙 ' + (q.reward_gold || 0) + ' gold</div>'
+      + '<div class="qp-card-meta">' + kwi('clock') + ' ' + formatDuration(q.duration_s) + ' &nbsp;·&nbsp; ' + kwi('wealth') + ' ' + (q.reward_gold || 0) + ' gold</div>'
       + '<div class="qp-card-hint">Tap to assign</div>'
       + '</div></div>';
   }).join('');
@@ -480,7 +480,7 @@ function openSoloQuestPanel(q) {
   inner.innerHTML =
     '<div class="pa-header">'
     + '<button class="pa-back" onclick="_paBack()">← Back</button>'
-    + '<div class="pa-title">' + (q.icon || '📜') + ' ' + q.title + '</div>'
+    + '<div class="pa-title">' + (q.icon ? KWIcon.rich(q.icon) : kwi('quests')) + ' ' + q.title + '</div>'
     + '</div>'
     + '<div class="pa-subtitle" style="color:' + diff.color + '">' + diff.label
       + (q.skill_key ? ' · ' + (QUEST_SKILL_LABELS[q.skill_key] || q.skill_key) : '') + '</div>'
@@ -503,7 +503,7 @@ function openSoloQuestPanel(q) {
     + '<div class="pa-chance-desc" id="sq-chance-desc">Choose a citizen to see their odds</div>'
     + '</div>'
     + _renderCombatBlock(q, 'sq')
-    + '<button class="pa-send-btn" onclick="_acceptSoloFromPanel()">🗡 Send</button>'
+    + '<button class="pa-send-btn" onclick="_acceptSoloFromPanel()">' + kwi('sword') + ' Send</button>'
     + '<div class="qb-flash" id="sq-flash"></div>';
 
   modal.style.cssText = 'display:flex;position:fixed;inset:0;z-index:9000;background:rgba(8,5,2,0.92);backdrop-filter:blur(8px);overflow-y:auto;align-items:flex-start;justify-content:center;flex-direction:column;padding:20px 0 40px';
@@ -527,7 +527,7 @@ function _acceptSoloFromPanel() {
   const questId   = modal?.dataset?.soloQuestId;
   const citizenId = parseInt(sel?.value || '0');
   const flashEl   = document.getElementById('sq-flash');
-  const flash = msg => { if(flashEl){ flashEl.textContent=msg; setTimeout(()=>{flashEl.textContent='';},2500); } };
+  const flash = msg => { if(flashEl){ flashEl.innerHTML=KWIcon.rich(msg); setTimeout(()=>{flashEl.textContent='';},2500); } };
   if (!questId)   { flash('⚠️ No quest selected.'); return; }
   if (!citizenId) { flash('⚠️ Choose a citizen first.'); return; }
   _acceptSoloDirectly(questId, citizenId);
@@ -596,11 +596,12 @@ function _updateSoloChance() {
 //  QUEST SYSTEM — Kindlewood
 // ══════════════════════════════════════════════
 
+// Drawn icons, by name (js/icons.js).
 const QUEST_CATEGORY_ICONS = {
-  gathering: '🌿',
-  scouting:  '🗺',
-  combat:    '⚔️',
-  crafting:  '🔨',
+  gathering: 'leaf',
+  scouting:  'map',
+  combat:    'battles',
+  crafting:  'hammer',
 };
 
 const QUEST_SKILL_LABELS = {
@@ -622,7 +623,7 @@ async function openNoticeboardModal(mode) {
   _questMode = mode || null;
   const modal = document.getElementById('noticeboard-modal');
   if (modal) modal.style.display = 'flex';
-  _renderNoticeboardModal('<div class="quest-loading">📜 Checking the notice board…</div>');
+  _renderNoticeboardModal('<div class="quest-loading">' + kwi('quests') + ' Checking the notice board…</div>');
 
   try {
     // Refresh citizen data so quest status is current
@@ -633,7 +634,7 @@ async function openNoticeboardModal(mode) {
     _questData = data;
     renderQuestBoard();
   } catch (e) {
-    renderQuestBoard('<div class="quest-loading">⚠️ Couldn\'t reach the notice board right now.</div>');
+    renderQuestBoard('<div class="quest-loading">' + kwi('warn') + ' Couldn\'t reach the notice board right now.</div>');
   }
 }
 
@@ -656,7 +657,7 @@ function renderQuestBoard(loadingHtml) {
   if (!board) return;
 
   if (loadingHtml) {
-    board.innerHTML = '<div class="qb-header"><div class="qb-title">📜 Notice Board</div>'
+    board.innerHTML = '<div class="qb-header"><div class="qb-title">' + kwi('quests') + ' Notice Board</div>'
       + '<button class="qb-back-btn" onclick="closeNoticeboard()">← Back</button></div>'
       + loadingHtml;
     return;
@@ -675,29 +676,29 @@ function renderQuestBoard(loadingHtml) {
     const partyReady = collectible.filter(q => q.quest_type === 'party').length;
 
     board.innerHTML = (collectible.length
-        ? '<div class="qb-ready-banner">⚡ ' + collectible.length + ' quest' + (collectible.length > 1 ? 's' : '') + ' ready to collect</div>'
+        ? '<div class="qb-ready-banner">' + kwi('energy') + ' ' + collectible.length + ' quest' + (collectible.length > 1 ? 's' : '') + ' ready to collect</div>'
         : '')
       + '<div class="qb-mode-picker-row">'
       + '<button class="qb-mode-btn" data-mode="solo" onclick="openNoticeboard(this.dataset.mode)">'
-      + '<div class="qb-mode-emoji">🗡️</div>'
+      + '<div class="qb-mode-emoji">' + kwi('sword') + '</div>'
       + '<div class="qb-mode-title">Solo Quests</div>'
       + '<div class="qb-mode-desc">Quick ventures for a single soul.</div>'
       + '<div class="qb-mode-tags"><span class="qb-mode-tag">Quick</span><span class="qb-mode-tag">1 Citizen</span>'
       + (soloBusy ? '<span class="qb-mode-tag qb-mode-tag-active">' + soloBusy + ' active</span>' : '')
-      + (soloReady ? '<span class="qb-mode-tag qb-mode-tag-ready">⚡ ' + soloReady + ' ready</span>' : '')
+      + (soloReady ? '<span class="qb-mode-tag qb-mode-tag-ready">' + kwi('energy') + ' ' + soloReady + ' ready</span>' : '')
       + '</div></button>'
       + '<button class="qb-mode-btn qb-mode-btn-party" data-mode="party" onclick="openNoticeboard(this.dataset.mode)">'
-      + '<div class="qb-mode-emoji">⚔️</div>'
+      + '<div class="qb-mode-emoji">' + kwi('battles') + '</div>'
       + '<div class="qb-mode-title">Party Expeditions</div>'
       + '<div class="qb-mode-desc">Greater risks, richer rewards.</div>'
       + '<div class="qb-mode-tags"><span class="qb-mode-tag">Longer</span><span class="qb-mode-tag">Multiple Citizens</span><span class="qb-mode-tag qb-mode-tag-reward">Better Rewards</span>'
       + (partyBusy ? '<span class="qb-mode-tag qb-mode-tag-active">' + partyBusy + ' active</span>' : '')
-      + (partyReady ? '<span class="qb-mode-tag qb-mode-tag-ready">⚡ ' + partyReady + ' ready</span>' : '')
+      + (partyReady ? '<span class="qb-mode-tag qb-mode-tag-ready">' + kwi('energy') + ' ' + partyReady + ' ready</span>' : '')
       + '</div></button>'
       // Dungeons from the tavern's board: contracts, The Lantern Road and a rumour (js/dungeons.js questsOpen).
       + (window.KWDungeon && KWDungeon.questsOpen && KWDungeon.on()
         ? '<button class="qb-mode-btn qb-mode-btn-party qb-mode-btn-dungeon" onclick="closeNoticeboard();KWDungeon.questsOpen()">'
-          + '<div class="qb-mode-emoji">💀</div>'
+          + '<div class="qb-mode-emoji">' + kwi('skull') + '</div>'
           + '<div class="qb-mode-title">Dungeons</div>'
           + '<div class="qb-mode-desc">Contracts, The Lantern Road and tavern rumours.</div>'
           + '<div class="qb-mode-tags"><span class="qb-mode-tag">Played by hand</span><span class="qb-mode-tag">Up to 4 Citizens</span><span class="qb-mode-tag qb-mode-tag-reward">Paid on a clear</span></div></button>'
@@ -708,7 +709,7 @@ function renderQuestBoard(loadingHtml) {
 
   // ── Solo or party quest list ───────────────
   const isParty = _questMode === 'party';
-  const modeLabel = isParty ? '⚔️ Party Expeditions' : '🗡️ Solo Quests';
+  const modeLabel = isParty ? kwi('battles') + ' Party Expeditions' : kwi('sword') + ' Solo Quests';
   const modeActive = inProgress.filter(q => isParty ? q.quest_type === 'party' : q.quest_type !== 'party');
   const modeCollect = collectible.filter(q => isParty ? q.quest_type === 'party' : q.quest_type !== 'party');
   const modeHistory = history.filter(q => isParty ? q.quest_type === 'party' : q.quest_type !== 'party');
@@ -720,17 +721,17 @@ function renderQuestBoard(loadingHtml) {
     + '</div>';
 
   if (modeCollect.length) {
-    html += '<div class="qb-section-label">⚡ Ready to Collect'
+    html += '<div class="qb-section-label">' + kwi('energy') + ' Ready to Collect'
       + (modeCollect.length > 1 ? '<button class="qb-collect-all-btn" onclick="collectAllQuests()">Collect All</button>' : '')
       + '</div><div class="qb-list">'
       + modeCollect.map(q => renderCollectibleQuest(q)).join('') + '</div>';
   }
   if (modeActive.length) {
-    html += '<div class="qb-section-label">⏳ In Progress</div><div class="qb-list">'
+    html += '<div class="qb-section-label">' + kwi('hourglass') + ' In Progress</div><div class="qb-list">'
       + modeActive.map(q => renderActiveQuest(q)).join('') + '</div>';
   }
 
-  html += '<div class="qb-section-label">📋 Available' + _questRotateHtml(_questData.rotates_at) + '</div>';
+  html += '<div class="qb-section-label">' + kwi('clipboard') + ' Available' + _questRotateHtml(_questData.rotates_at) + '</div>';
   if (isParty) {
     html += '<div id="qb-party-carousel" class="qb-party-carousel"></div>';
   } else {
@@ -738,7 +739,7 @@ function renderQuestBoard(loadingHtml) {
   }
 
   if (modeHistory.length) {
-    html += '<div class="qb-section-label">📖 Recent History</div><div class="qb-list qb-history">'
+    html += '<div class="qb-section-label">' + kwi('book') + ' Recent History</div><div class="qb-list qb-history">'
       + modeHistory.map(q => renderHistoryQuest(q)).join('') + '</div>';
   }
 
@@ -756,20 +757,20 @@ function renderQuestBoard(loadingHtml) {
 
 function renderAvailableQuest(q, inProgress) {
   const busy = inProgress.some(a => a.quest_id === q.id);
-  const catIcon = QUEST_CATEGORY_ICONS[q.category] || '📜';
+  const catIcon = QUEST_CATEGORY_ICONS[q.category] || 'quests';
   const skillLabel = QUEST_SKILL_LABELS[q.skill_key] || q.skill_key;
 
   return `
     <div class="qb-card ${busy ? 'qb-card-busy' : ''}">
       <div class="qb-card-top">
-        <div class="qb-card-icon">${q.icon || catIcon}</div>
+        <div class="qb-card-icon">${q.icon ? KWIcon.rich(q.icon) : kwi(catIcon)}</div>
         <div class="qb-card-info">
           <div class="qb-card-title">${q.title}</div>
           <div class="qb-card-desc">${q.description}</div>
           <div class="qb-card-meta">
-            <span class="qb-tag qb-tag-skill">🎯 ${skillLabel}</span>
-            <span class="qb-tag qb-tag-time">⏱ ${formatDuration(q.duration_s)}</span>
-            <span class="qb-tag qb-tag-gold">🪙 ${q.reward_gold} gold</span>
+            <span class="qb-tag qb-tag-skill">${kwi('target')} ${skillLabel}</span>
+            <span class="qb-tag qb-tag-time">${kwi('clock')} ${formatDuration(q.duration_s)}</span>
+            <span class="qb-tag qb-tag-gold">${kwi('wealth')} ${q.reward_gold} gold</span>
           </div>
         </div>
       </div>
@@ -799,8 +800,8 @@ function _questRotateHtml(at) {
 function _questGateBadge(q) {
   if (!q || !q.time_limited) return '';
   const moon = Array.isArray(q.moon_phases) && q.moon_phases.length;
-  const label = moon ? (q.moon_phases.length === 1 && q.moon_phases[0] === 'full' ? '🌕 Full moon only' : '🌙 Moon-touched')
-                     : (q.active_phases || []).every(p => p === 'night' || p === 'dusk') ? '🌙 Tonight only' : '⏳ For a short while';
+  const label = moon ? (q.moon_phases.length === 1 && q.moon_phases[0] === 'full' ? kwi('moon4') + ' Full moon only' : kwi('moon') + ' Moon-touched')
+                     : (q.active_phases || []).every(p => p === 'night' || p === 'dusk') ? kwi('moon') + ' Tonight only' : kwi('hourglass') + ' For a short while';
   return '<span class="qb-gate-badge" title="Only on the board at certain times — take it while you can.">' + label + '</span>';
 }
 // Solo quests can be called off until a battle starts.
@@ -841,16 +842,16 @@ function renderActiveQuest(q) {
   return `
     <div class="qb-card qb-card-active">
       <div class="qb-card-top">
-        <div class="qb-card-icon">${quest?.icon || '📜'}</div>
+        <div class="qb-card-icon">${quest?.icon || kwi('quests')}</div>
         <div class="qb-card-info">
           <div class="qb-card-title">${quest?.title || q.quest_id}</div>
           <div class="qb-card-citizen">${
             q.quest_def?.quest_type === 'party' || (q.party_members && q.party_members.length > 1)
-              ? '👥 ' + (q.party_members || []).map(m => m.name).join(', ')
-              : '👤 ' + (q.citizen_name || 'Unknown')
+              ? kwi('people') + ' ' + (q.party_members || []).map(m => m.name).join(', ')
+              : kwi('person') + ' ' + (q.citizen_name || 'Unknown')
           }</div>
           <div class="qb-card-meta">
-            <span class="qb-tag qb-tag-time">⏱ <span class="quest-timer" data-id="${q.id}" data-eta="${q.completes_at}">${formatDuration(remainSec)}</span></span>
+            <span class="qb-tag qb-tag-time">${kwi('clock')} <span class="quest-timer" data-id="${q.id}" data-eta="${q.completes_at}">${formatDuration(remainSec)}</span></span>
           </div>
         </div>
       </div>
@@ -865,7 +866,7 @@ function renderCollectibleQuest(q) {
   const quest = _getQuestDef(q.quest_id);
   const success = q.status === 'completed';
   const flavour = success ? quest?.flavour_success : quest?.flavour_fail;
-  const goldStr = success ? `<span class="qb-gold-reward">+${quest?.reward_gold ?? 0} 🪙</span>` : '';
+  const goldStr = success ? `<span class="qb-gold-reward">+${quest?.reward_gold ?? 0} ${kwi('wealth')}</span>` : '';
 
   // If this quest had a combat encounter, the player should be able to read
   // the after-action report. Auto-resolved battles otherwise complete
@@ -873,18 +874,18 @@ function renderCollectibleQuest(q) {
   // player may want to revisit who fell, what they fought, what they took.
   const hadCombat = q.combat_outcome === 'victory' || q.combat_outcome === 'defeat';
   const battleBtn = hadCombat
-    ? `<button class="qb-report-btn" onclick="openBattleReport(${q.id})">📜 View Battle</button>`
+    ? `<button class="qb-report-btn" onclick="openBattleReport(${q.id})">${kwi('quests')} View Battle</button>`
     : '';
 
   return `
     <div class="qb-card qb-card-collectible ${success ? 'qb-card-success' : 'qb-card-fail'}">
       <div class="qb-card-top">
-        <div class="qb-card-icon">${success ? '✅' : '❌'}</div>
+        <div class="qb-card-icon">${success ? kwi('check') : kwi('close')}</div>
         <div class="qb-card-info">
           <div class="qb-card-title">${quest?.title || q.quest_id}</div>
           <div class="qb-card-citizen">${
             (q.party_members && q.party_members.length > 1)
-              ? '👥 ' + q.party_members.map(m => m.name).join(', ')
+              ? kwi('people') + ' ' + q.party_members.map(m => m.name).join(', ')
               : q.citizen_name || 'Unknown'
           } ${flavour ? '<em>' + flavour + '</em>' : ''}</div>
           ${goldStr}
@@ -893,7 +894,7 @@ function renderCollectibleQuest(q) {
       <div class="qb-collect-row">
         ${battleBtn}
         <button class="qb-collect-btn ${success ? '' : 'qb-collect-btn-fail'}" onclick="collectQuest(${q.id})">
-          ${success ? '🪙 Collect Reward' : '🤝 Dismiss'}
+          ${success ? kwi('wealth') + ' Collect Reward' : kwi('bond') + ' Dismiss'}
         </button>
       </div>
     </div>`;
@@ -903,7 +904,7 @@ function renderHistoryQuest(q) {
   const quest = _getQuestDef(q.quest_id);
   return `
     <div class="qb-history-row">
-      <span class="qb-hist-icon">${q.outcome_icon || (q.status === 'collected' ? '✓' : '✗')}</span>
+      <span class="qb-hist-icon">${q.outcome_icon || (q.status === 'collected' ? kwi('check') : kwi('close'))}</span>
       <span class="qb-hist-title">${quest?.title || q.quest_id}</span>
       <span class="qb-hist-citizen">${q.citizen_name || ''}</span>
     </div>`;
@@ -983,15 +984,15 @@ function _renderPartyCarousel() {
                   :                          { label: 'Deadly',   color: '#e87a6a' };
     const skills  = (q.requires||[]).map(r => QUEST_SKILL_LABELS[r.skill_key]||r.skill_key).join(' · ');
     return '<div class="qp-card" id="qpc-' + i + '">'
-      + '<div class="qp-card-art">' + (q.icon||'⚔️') + '</div>'
+      + '<div class="qp-card-art">' + (q.icon ? KWIcon.rich(q.icon) : kwi('battles')) + '</div>'
       + '<div class="qp-card-body">'
-      + '<div class="qp-card-diff" style="color:' + diff.color + '">' + diff.label + ' &nbsp;·&nbsp; 👥 ' + (q.requires||[]).length + '</div>'
+      + '<div class="qp-card-diff" style="color:' + diff.color + '">' + diff.label + ' &nbsp;·&nbsp; ' + kwi('people') + ' ' + (q.requires||[]).length + '</div>'
       + '<div class="qp-card-title">' + q.title + '</div>'
       + _questGateBadge(q)
       + '<div class="qp-card-desc">' + q.description + '</div>'
       + '<div class="qp-card-skills">' + skills + '</div>'
-      + '<div class="qp-card-meta">⏱ ' + formatDuration(q.duration_s) + ' &nbsp;·&nbsp; 🎁 ' + (q.reward_label||'Rewards') + '</div>'
-      + (busy ? '<div class="qp-card-busy">⏳ Underway</div>' : '<div class="qp-card-hint">Tap to assemble party</div>')
+      + '<div class="qp-card-meta">' + kwi('clock') + ' ' + formatDuration(q.duration_s) + ' &nbsp;·&nbsp; ' + kwi('gift') + ' ' + (q.reward_label||'Rewards') + '</div>'
+      + (busy ? '<div class="qp-card-busy">' + kwi('hourglass') + ' Underway</div>' : '<div class="qp-card-hint">Tap to assemble party</div>')
       + '</div>'
       + '</div>';
   }).join('');
@@ -1128,7 +1129,7 @@ function _renderPartyAssembly(q) {
 
   inner.innerHTML = '<div class="pa-header">'
     + '<button class="pa-back" onclick="_paBack()">← Back</button>'
-    + '<div class="pa-title">' + (q.icon||'⚔️') + ' ' + q.title + '</div>'
+    + '<div class="pa-title">' + (q.icon ? KWIcon.rich(q.icon) : kwi('battles')) + ' ' + q.title + '</div>'
     + '</div>'
     + '<div class="pa-subtitle">Assemble your party</div>'
     + '<div class="pa-slots">' + selects + '</div>'
@@ -1139,7 +1140,7 @@ function _renderPartyAssembly(q) {
     + '<div class="pa-chance-desc" id="pa-chance-desc">Assign your party to see their chances</div>'
     + '</div>'
     + _renderCombatBlock(q, 'pa')
-    + '<button class="pa-send-btn" data-questid="' + q.id + '" data-partysize="' + requires.length + '" onclick="acceptPartyQuest(this.dataset.questid, +this.dataset.partysize)">⚔️ Send Party</button>'
+    + '<button class="pa-send-btn" data-questid="' + q.id + '" data-partysize="' + requires.length + '" onclick="acceptPartyQuest(this.dataset.questid, +this.dataset.partysize)">' + kwi('battles') + ' Send Party</button>'
     + '<div class="qb-flash" id="pa-flash"></div>';
   if (window.KWPicker) requires.forEach((req, i) => KWPicker.enhance(document.getElementById('pa-sel-' + i),
     { skillLabel: QUEST_SKILL_LABELS[req.skill_key] || req.skill_key || 'Skill', base: null, show: 4 }));
@@ -1256,7 +1257,7 @@ async function acceptPartyQuest(questId, partySize) {
 
 function _paFlash(msg) {
   const el = document.getElementById('pa-flash');
-  if (el) { el.textContent = msg; setTimeout(() => { if(el) el.textContent=''; }, 3000); }
+  if (el) { el.innerHTML = KWIcon.rich(msg); setTimeout(() => { if(el) el.textContent=''; }, 3000); }
 }
 
 // Renders the "this quest may involve combat" block for the accept panel.
@@ -1268,8 +1269,8 @@ function _renderCombatBlock(quest, ns) {
   if (chance <= 0) return '';
   const guaranteed = chance >= 100;
   const label = guaranteed
-    ? '⚔ Combat is guaranteed on this quest.'
-    : '⚔ <b>' + chance + '%</b> chance of combat during the quest.';
+    ? kwi('battles') + ' Combat is guaranteed on this quest.'
+    : kwi('battles') + ' <b>' + chance + '%</b> chance of combat during the quest.';
   return '<div class="pa-combat-block">'
     + '<div class="pa-combat-label">' + label + '</div>'
     + '<label class="pa-combat-toggle">'
@@ -1331,7 +1332,7 @@ async function acceptQuest(questId, selectId) {
   const citizenId = selEl ? parseInt(selEl.value) : null;
   if (!citizenId) {
     const flashEl = document.getElementById('sq-flash');
-    if (flashEl) { flashEl.textContent = '⚠️ Pick a citizen first.'; setTimeout(()=>{ flashEl.textContent=''; },2500); }
+    if (flashEl) { flashEl.innerHTML = kwi('warn') + ' Pick a citizen first.'; setTimeout(()=>{ flashEl.textContent=''; },2500); }
     else _questFlash('⚠️ Pick a citizen first.');
     return;
   }
@@ -1420,7 +1421,7 @@ function _questFlash(msg) {
     flash.className = 'qb-flash';
     document.getElementById('tavern-quest-board')?.prepend(flash);
   }
-  flash.textContent = msg;
+  flash.innerHTML = KWIcon.rich(msg);
   flash.classList.add('visible');
   setTimeout(() => flash.classList.remove('visible'), 3000);
 }

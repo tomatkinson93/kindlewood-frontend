@@ -124,7 +124,7 @@
   <link rel="preload" as="image" href="/assets/hero.webp" type="image/webp">
 
   <link rel="stylesheet" href="/css/tokens.css?v=hb69b1068">
-  <link rel="stylesheet" href="/css/main.css?v=hdaaa5c51">
+  <link rel="stylesheet" href="/css/main.css?v=h06df2169">
   <link rel="stylesheet" href="/css/hud-storybook.css?v=h603e58c0">
   <link rel="stylesheet" href="/css/hud-clock.css?v=hadf3f072">
   <link rel="stylesheet" href="/css/carousel.css?v=h7a987398">
@@ -145,7 +145,7 @@
   <link rel="stylesheet" href="/css/citizen-picker.css?v=h3020fac7">
   <link rel="stylesheet" href="/css/chat-hub.css?v=hff4f197e">
   <link rel="stylesheet" href="/css/dialog.css?v=h6faf2242">
-  <link rel="stylesheet" href="/css/window.css?v=h80ead6a8">
+  <link rel="stylesheet" href="/css/window.css?v=h2d60677d">
   <link rel="stylesheet" href="/css/journeys.css?v=h099bfe94">
   <link rel="stylesheet" href="/css/outposts.css?v=hf3675ecb">
   <link rel="stylesheet" href="/css/first-steps.css?v=h05c0fe7a">
@@ -284,7 +284,7 @@
              onerror="this.remove()">
         <h1 class="game-title">Kindlewood</h1>
         <div class="game-subtitle">Rise of the Woodland Realms</div>
-        <div class="hero-divider"><span class="divider-gem">✦</span></div>
+        <div class="hero-divider"><span class="divider-gem"><svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg></span></div>
         <div class="hero-tagline">Build your settlement. Lead your kin.<br>Forge an empire from the forest floor.</div>
         <!-- Primary CTA relocated into the hero (spec 20 §A1/§D1) -->
         <button class="kw-cta-gold kw-btn-hero" onclick="scrollToSpecies()">
@@ -458,7 +458,7 @@
       <div class="auth-switch">New to Kindlewood? <a onclick="showScreen('register')">Create your realm</a></div>
       <!-- A fresh test account in one press (js/main.js startTestAccount); shown only while the server offers it. -->
       <div class="test-account" id="login-test" hidden>
-        <button type="button" class="btn-secondary" id="login-test-btn" onclick="startTestAccount()">🧪 Play as a fresh test account</button>
+        <button type="button" class="btn-secondary" id="login-test-btn" onclick="startTestAccount()"><svg class="kwi kwi-flask" aria-hidden="true" focusable="false"><use href="#kw-i-flask"></use></svg> Play as a fresh test account</button>
         <div class="keep-hint">A brand-new account with nothing to fill in. It is deleted when you sign out.</div>
       </div>
     </form>
@@ -492,7 +492,7 @@
             <button class="arrival-arrow" onclick="arrivalSpeciesNext()" aria-label="Next">→</button>
           </div>
           <div class="arrival-counter" id="arrival-sp-counter">1 / 6</div>
-          <div class="arrival-diversity-note">✦ You can recruit other species as your realm grows ✦</div>
+          <div class="arrival-diversity-note"><svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg> You can recruit other species as your realm grows <svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg></div>
         </div>
 
         <!-- Zone side -->
@@ -501,7 +501,7 @@
           <div class="arrival-zone-carousel-row">
             <button class="arrival-arrow" onclick="arrivalZonePrev()" aria-label="Previous">←</button>
             <div class="arrival-zone-display">
-              <div class="arrival-zone-emoji" id="arrival-zone-emoji">🌲</div>
+              <div class="arrival-zone-emoji" id="arrival-zone-emoji"><svg class="kwi kwi-land" aria-hidden="true" focusable="false"><use href="#kw-i-land"></use></svg></div>
               <div class="arrival-zone-name" id="arrival-zone-name">Ancient Forest</div>
               <div class="arrival-zone-subtitle" id="arrival-zone-subtitle"></div>
               <div class="arrival-zone-desc" id="arrival-zone-desc"></div>
@@ -514,7 +514,7 @@
             <button class="arrival-arrow" onclick="arrivalZoneNext()" aria-label="Next">→</button>
           </div>
           <div class="arrival-counter" id="arrival-zone-counter">1 / 5</div>
-          <div class="arrival-diversity-note">✦ You can found more settlements as your realm grows ✦</div>
+          <div class="arrival-diversity-note"><svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg> You can found more settlements as your realm grows <svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg></div>
         </div>
 
       </div>
@@ -646,10 +646,10 @@
         <div id="expedition-badge" class="expedition-badge" style="display:none"></div>
         <!-- The bell: one place for news (js/news.js) -->
         <div class="events-bell-wrap">
-          <button class="btn-events-bell" onclick="openEventsPanel()" title="News" aria-label="News">🔔</button>
+          <button class="btn-events-bell" onclick="openEventsPanel()" title="News" aria-label="News"><svg class="kwi kwi-bell" aria-hidden="true" focusable="false"><use href="#kw-i-bell"></use></svg></button>
           <span class="events-badge" id="events-badge" style="display:none">0</span>
         </div>
-        <button class="btn-cheat" onclick="openCheatMenu()" title="Dev Tools" style="display:none" aria-label="Dev Tools">⚗</button>
+        <button class="btn-cheat" onclick="openCheatMenu()" title="Dev Tools" style="display:none" aria-label="Dev Tools"><svg class="kwi kwi-flask" aria-hidden="true" focusable="false"><use href="#kw-i-flask"></use></svg></button>
         <!-- Profile dropdown -->
         <div class="profile-dropdown-wrap" id="profile-dropdown-wrap">
           <button class="profile-trigger" id="profile-trigger" onclick="toggleProfileMenu()" aria-haspopup="true">
@@ -688,10 +688,10 @@
       <button class="comm-btn" onclick="openLeaderboard()"><svg class="kw-icon" aria-hidden="true"><use href="#kw-i-rankings"/></svg><span>Rankings</span></button>
       <button class="comm-btn" id="nav-market" onclick="showCommunityTab('market')"><svg class="kw-icon" aria-hidden="true"><use href="#kw-i-market"/></svg><span>Market</span></button>
       <button class="comm-btn" id="nav-messages" onclick="showCommunityTab('messages')"><svg class="kw-icon" aria-hidden="true"><use href="#kw-i-messages"/></svg><span>Messages</span></button>
-      <button class="comm-btn" id="nav-clan" onclick="openClanPanel()">🛡️ <span>Clan</span></button>
+      <button class="comm-btn" id="nav-clan" onclick="openClanPanel()"><svg class="kwi kwi-clan" aria-hidden="true" focusable="false"><use href="#kw-i-clan"></use></svg> <span>Clan</span></button>
       <button class="comm-btn" id="nav-chat" onclick="openChatHub()"><svg class="kw-icon" aria-hidden="true"><use href="#kw-i-chat"/></svg><span>Chat</span></button>
-      <button class="comm-btn" id="nav-online" onclick="showOnlineList()">🟢 <span>Online</span> <span id="online-count" class="online-count"></span></button>
-      <button class="comm-btn" id="nav-feedback" onclick="openFeedback()">🐞 <span>Feedback</span></button>
+      <button class="comm-btn" id="nav-online" onclick="showOnlineList()"><span class="kwi-dot" aria-hidden="true"></span> <span>Online</span> <span id="online-count" class="online-count"></span></button>
+      <button class="comm-btn" id="nav-feedback" onclick="openFeedback()"><svg class="kwi kwi-bug" aria-hidden="true" focusable="false"><use href="#kw-i-bug"></use></svg> <span>Feedback</span></button>
     </div>
     <!-- Guard art — fixed to screen edges in the parchment surround -->
     <img class="map-decor map-decor-left"  id="map-decor-left"  src="" alt="" aria-hidden="true">
@@ -718,7 +718,7 @@
           <button class="map-ctrl-btn map-btn-right" onclick="panCamera(3,0)" aria-label="Pan right">►</button>
           <!-- Citizen travel paths on/off (js/travel.js) -->
           <button class="map-ctrl-btn map-paths-btn on" id="map-paths-btn" aria-pressed="true" title="Hide citizen travel paths"
-                  onclick="if(window.KWTravel)KWTravel.toggle()">🐾 <span>Paths</span> <span class="map-paths-n"></span></button>
+                  onclick="if(window.KWTravel)KWTravel.toggle()"><svg class="kwi kwi-paw" aria-hidden="true" focusable="false"><use href="#kw-i-paw"></use></svg> <span>Paths</span> <span class="map-paths-n"></span></button>
           <!-- Iso zoom (KWMap.zoom — shown in the iso view only) -->
           <div class="map-zoom-ctrls" id="map-zoom-ctrls" style="display:none">
             <button class="map-ctrl-btn" data-zoom="in" onclick="KWMap.zoom.step(1)" title="Zoom in (+)" aria-label="Zoom in">＋</button>
@@ -727,10 +727,10 @@
 
           <!-- Action bar — absolute over map bottom -->
           <div class="action-bar">
-            <button class="action-bar-btn" id="action-scout" onclick="actionScout()">🧭 Scout</button>
-            <button class="action-bar-btn" id="action-build" onclick="switchTab('buildings')">🏗 Build</button>
-            <button class="action-bar-btn" id="action-citizens" onclick="switchTab('citizens')">🧍 Citizens</button>
-            <button class="action-bar-btn" onclick="centreCamera()">🏘 Centre</button>
+            <button class="action-bar-btn" id="action-scout" onclick="actionScout()"><svg class="kwi kwi-spyglass" aria-hidden="true" focusable="false"><use href="#kw-i-spyglass"></use></svg> Scout</button>
+            <button class="action-bar-btn" id="action-build" onclick="switchTab('buildings')"><svg class="kwi kwi-hammer" aria-hidden="true" focusable="false"><use href="#kw-i-hammer"></use></svg> Build</button>
+            <button class="action-bar-btn" id="action-citizens" onclick="switchTab('citizens')"><svg class="kwi kwi-person" aria-hidden="true" focusable="false"><use href="#kw-i-person"></use></svg> Citizens</button>
+            <button class="action-bar-btn" onclick="centreCamera()"><svg class="kwi kwi-home" aria-hidden="true" focusable="false"><use href="#kw-i-home"></use></svg> Centre</button>
 
           </div>
         </div>
@@ -742,7 +742,7 @@
         <div class="nb-modal-title" id="dm-title">Diplomacy</div>
         <div class="nb-modal-sub" id="dm-sub" style="font-size:12px;opacity:.7;margin-top:2px"></div>
       </div>
-      <button class="nb-modal-close" onclick="closeDiplomacyModal()" aria-label="Close">✕</button>
+      <button class="nb-modal-close" onclick="closeDiplomacyModal()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
     </div>
     <div id="dm-body" class="nb-modal-body">
       <div class="diplo-loading">Loading diplomacy…</div>
@@ -756,7 +756,7 @@
               <div class="tavern-inner">
                 <div class="tavern-header">
                   <button class="tavern-back-btn" onclick="leaveTavern()">← Leave Tavern</button>
-                  <div class="tavern-title">🍺 The Woodland Tavern</div>
+                  <div class="tavern-title"><svg class="kwi kwi-tankard" aria-hidden="true" focusable="false"><use href="#kw-i-tankard"></use></svg> The Woodland Tavern</div>
                   <div class="tavern-header-spacer"></div>
                 </div>
                 <div class="tavern-dock">
@@ -765,7 +765,7 @@
                   <div class="tavern-innkeeper-msg" id="tavern-innkeeper-msg">Nobody is here. Perhaps you should hire an Innkeeper.</div>
                 </div>
                 <div class="tavern-menu" id="tavern-menu">
-                  <button class="tavern-menu-btn" onclick="openNoticeboardModal()"><span class="tmb-icon">📜</span><span class="tmb-name">Notice Board</span><span class="tmb-desc">Rumors, requests &amp; honest work</span></button>
+                  <button class="tavern-menu-btn" onclick="openNoticeboardModal()"><span class="tmb-icon"><svg class="kwi kwi-quests" aria-hidden="true" focusable="false"><use href="#kw-i-quests"></use></svg></span><span class="tmb-name">Notice Board</span><span class="tmb-desc">Rumors, requests &amp; honest work</span></button>
                   <button class="tavern-menu-btn" onclick="openCardGameMenu()"><span class="tmb-icon">🃏</span><span class="tmb-name">Card Table</span><span class="tmb-desc">Games of chance with the locals</span></button>
                 </div>
               </div>
@@ -775,15 +775,15 @@
                 <div class="tavern-game-area" id="tavern-game-area" style="display:none"></div>
               <div class="sq-backdrop" id="sq-backdrop" style="display:none">
                 <div class="sq-shell" role="dialog" aria-modal="true" aria-label="Squirrel's Stash">
-                  <button class="bcmp-x" onclick="sqLeaveTable()" title="Leave table" aria-label="Leave table">✕</button>
+                  <button class="bcmp-x" onclick="sqLeaveTable()" title="Leave table" aria-label="Leave table"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
                   <div class="sq-game" id="sq-game"></div>
                 </div>
               </div>
               <div class="bcmp-backdrop" id="bcmp-backdrop" style="display:none">
                 <div class="bcmp-shell" role="dialog" aria-modal="true" aria-label="Briar Court">
-                  <button class="bcmp-x" onclick="bcRequestLeave()" title="Leave table" aria-label="Leave table">✕</button>
+                  <button class="bcmp-x" onclick="bcRequestLeave()" title="Leave table" aria-label="Leave table"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
                   <div class="bcmp-game" id="bcmp-game"></div>
-                  <button class="bcmp-chat-toggle" id="bcmp-chat-toggle" onclick="bcToggleChatDrawer()" title="Table talk">💬<span class="bcmp-chat-unread" id="bcmp-chat-unread" style="display:none">0</span></button>
+                  <button class="bcmp-chat-toggle" id="bcmp-chat-toggle" onclick="bcToggleChatDrawer()" title="Table talk"><svg class="kwi kwi-chat" aria-hidden="true" focusable="false"><use href="#kw-i-chat"></use></svg><span class="bcmp-chat-unread" id="bcmp-chat-unread" style="display:none">0</span></button>
                   <div class="bcmp-chat" id="bcmp-chat">
                     <div class="bcmp-chat-title">Table Talk<button class="bcmp-chat-close" onclick="bcToggleChatDrawer(false)" title="Hide" aria-label="Hide">›</button></div>
                     <div class="bcmp-chat-log" id="bcmp-chat-log"></div>
@@ -810,8 +810,8 @@
               <div class="fishing-inner">
                 <div class="fishing-header">
                   <button class="fishing-back-btn" onclick="leaveFishingPost()">← Leave</button>
-                  <div class="fishing-title">🎣 Riverside Fishing Post</div>
-                  <button class="fp-inventory-btn" onclick="toggleCatchInventory()" title="View catch log">📖 Catch Log</button>
+                  <div class="fishing-title"><svg class="kwi kwi-rod" aria-hidden="true" focusable="false"><use href="#kw-i-rod"></use></svg> Riverside Fishing Post</div>
+                  <button class="fp-inventory-btn" onclick="toggleCatchInventory()" title="View catch log"><svg class="kwi kwi-book" aria-hidden="true" focusable="false"><use href="#kw-i-book"></use></svg> Catch Log</button>
                 </div>
                 <div class="fishing-body">
                   <div class="fishing-main" id="fishing-main-area"></div>
@@ -821,8 +821,8 @@
               <div id="fp-inventory-modal" class="fp-inv-modal">
                 <div class="fp-inv-card" role="dialog" aria-modal="true" aria-label="Catch inventory">
                   <div class="fp-inv-header">
-                    <span>📖 Catch Log</span>
-                    <button onclick="toggleCatchInventory()" style="background:none;border:none;color:rgba(192,221,151,.5);font-size:16px;cursor:pointer" aria-label="Close">✕</button>
+                    <span><svg class="kwi kwi-book" aria-hidden="true" focusable="false"><use href="#kw-i-book"></use></svg> Catch Log</span>
+                    <button onclick="toggleCatchInventory()" style="background:none;border:none;color:rgba(192,221,151,.5);font-size:16px;cursor:pointer" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
                   </div>
                   <div id="fp-catch-log"><div class="fp-cl-empty">No catches yet.</div></div>
                 </div>
@@ -859,10 +859,10 @@
           <div class="citizens-toolbar">
             <span class="citizens-count" id="citizens-count">— citizens</span>
             <div style="display:flex;gap:4px">
-              <button class="cpanel-view-btn active" id="cpanel-view-full" onclick="cpanelSetView('full',this)" title="Detailed view" aria-label="Detailed view">☰</button>
+              <button class="cpanel-view-btn active" id="cpanel-view-full" onclick="cpanelSetView('full',this)" title="Detailed view" aria-label="Detailed view"><svg class="kwi kwi-menu" aria-hidden="true" focusable="false"><use href="#kw-i-menu"></use></svg></button>
               <button class="cpanel-view-btn" id="cpanel-view-compact" onclick="cpanelSetView('compact',this)" title="Compact view" aria-label="Compact view">⋮⋮</button>
             </div>
-            <button class="btn-view-all" onclick="KWFamilies.open()" aria-label="Families" title="Families">👪</button>
+            <button class="btn-view-all" onclick="KWFamilies.open()" aria-label="Families" title="Families"><svg class="kwi kwi-families" aria-hidden="true" focusable="false"><use href="#kw-i-families"></use></svg></button>
             <button class="btn-view-all" onclick="openAllCitizens()" aria-label="All citizens">↗</button>
           </div>
           <!-- Search -->
@@ -873,11 +873,11 @@
           <div class="cpanel-chips">
             <button class="cpanel-chip active" onclick="cpanelFilter('all',this)">All</button>
             <button class="cpanel-chip" onclick="cpanelFilter('adult',this)">Adults</button>
-            <button class="cpanel-chip" onclick="cpanelFilter('child',this)" aria-label="Children">🍼</button>
-            <button class="cpanel-chip" onclick="cpanelFilter('unhoused',this)" aria-label="Unhoused">🚶</button>
-            <button class="cpanel-chip" onclick="cpanelFilter('partnered',this)" aria-label="Partnered">💕</button>
-            <button class="cpanel-chip" onclick="cpanelFilter('single',this)" aria-label="Single">🔓</button>
-            <button class="cpanel-chip" onclick="cpanelFilter('remembered',this)" aria-label="Remembered">🕯</button>
+            <button class="cpanel-chip" onclick="cpanelFilter('child',this)" aria-label="Children"><svg class="kwi kwi-child" aria-hidden="true" focusable="false"><use href="#kw-i-child"></use></svg></button>
+            <button class="cpanel-chip" onclick="cpanelFilter('unhoused',this)" aria-label="Unhoused"><svg class="kwi kwi-walk" aria-hidden="true" focusable="false"><use href="#kw-i-walk"></use></svg></button>
+            <button class="cpanel-chip" onclick="cpanelFilter('partnered',this)" aria-label="Partnered"><svg class="kwi kwi-bond" aria-hidden="true" focusable="false"><use href="#kw-i-bond"></use></svg></button>
+            <button class="cpanel-chip" onclick="cpanelFilter('single',this)" aria-label="Single"><svg class="kwi kwi-unlock" aria-hidden="true" focusable="false"><use href="#kw-i-unlock"></use></svg></button>
+            <button class="cpanel-chip" onclick="cpanelFilter('remembered',this)" aria-label="Remembered"><svg class="kwi kwi-candle" aria-hidden="true" focusable="false"><use href="#kw-i-candle"></use></svg></button>
           </div>
           <!-- Sort -->
           <div class="cpanel-sort-row">
@@ -915,8 +915,8 @@
   <div id="noticeboard-modal" class="nb-modal-backdrop" style="display:none" onclick="if(event.target===this)closeNoticeboardModal()">
     <div class="nb-modal-card" role="dialog" aria-modal="true" aria-labelledby="nb-modal-title">
       <div class="nb-modal-header">
-        <div class="nb-modal-title" id="nb-modal-title">📜 Notice Board</div>
-        <button class="nb-modal-close" onclick="closeNoticeboardModal()" aria-label="Close">✕</button>
+        <div class="nb-modal-title" id="nb-modal-title"><svg class="kwi kwi-quests" aria-hidden="true" focusable="false"><use href="#kw-i-quests"></use></svg> Notice Board</div>
+        <button class="nb-modal-close" onclick="closeNoticeboardModal()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
       </div>
       <div id="nb-modal-body" class="nb-modal-body"></div>
     </div>
@@ -926,12 +926,12 @@
   <div id="quests-modal" class="qm-backdrop" style="display:none" onclick="if(event.target===this)closeQuestsModal()">
     <div class="qm-card" role="dialog" aria-modal="true" aria-label="Active quests">
       <div class="qm-header">
-        <div class="qm-title">📜 Active Quests</div>
-        <button class="qm-close" onclick="closeQuestsModal()" aria-label="Close">✕</button>
+        <div class="qm-title"><svg class="kwi kwi-quests" aria-hidden="true" focusable="false"><use href="#kw-i-quests"></use></svg> Active Quests</div>
+        <button class="qm-close" onclick="closeQuestsModal()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
       </div>
       <div id="qm-body" class="qm-body">Loading…</div>
       <div class="qm-footer">
-        <button class="qm-tavern-btn" onclick="closeQuestsModal();visitTavern()">🍺 Visit the Tavern</button>
+        <button class="qm-tavern-btn" onclick="closeQuestsModal();visitTavern()"><svg class="kwi kwi-tankard" aria-hidden="true" focusable="false"><use href="#kw-i-tankard"></use></svg> Visit the Tavern</button>
       </div>
     </div>
   </div>
@@ -940,18 +940,18 @@
   <div id="inventory-modal" class="inv-backdrop" style="display:none" onclick="if(event.target===this)closeInventoryModal()">
     <div class="inv-modal-card" role="dialog" aria-modal="true" aria-label="Stores">
       <div class="inv-header">
-        <div class="inv-title">🎒 Stores</div>
+        <div class="inv-title"><svg class="kwi kwi-inventory" aria-hidden="true" focusable="false"><use href="#kw-i-inventory"></use></svg> Stores</div>
         <div class="inv-tabs" id="inv-tabs">
           <button class="inv-tab active" data-cat="all" onclick="invSetTab('all',this)">All</button>
-          <button class="inv-tab" data-cat="ores" onclick="invSetTab('ores',this)">⛏ Ores &amp; alloys</button>
-          <button class="inv-tab" data-cat="equipment" onclick="invSetTab('equipment',this)">⚔️ Equipment</button>
-          <button class="inv-tab" data-cat="material" onclick="invSetTab('material',this)">🪵 Materials</button>
-          <button class="inv-tab" data-cat="food" onclick="invSetTab('food',this)">🌿 Food</button>
-          <button class="inv-tab" data-cat="quest_item" onclick="invSetTab('quest_item',this)">✨ Quest Items</button>
-          <button class="inv-tab" data-cat="trophy" onclick="invSetTab('trophy',this)">🏆 Trophies</button>
-          <button class="inv-tab" data-cat="schematic" onclick="invSetTab('schematic',this)">📜 Schematics</button>
+          <button class="inv-tab" data-cat="ores" onclick="invSetTab('ores',this)"><svg class="kwi kwi-pick" aria-hidden="true" focusable="false"><use href="#kw-i-pick"></use></svg> Ores &amp; alloys</button>
+          <button class="inv-tab" data-cat="equipment" onclick="invSetTab('equipment',this)"><svg class="kwi kwi-battles" aria-hidden="true" focusable="false"><use href="#kw-i-battles"></use></svg> Equipment</button>
+          <button class="inv-tab" data-cat="material" onclick="invSetTab('material',this)"><svg class="kwi kwi-timber" aria-hidden="true" focusable="false"><use href="#kw-i-timber"></use></svg> Materials</button>
+          <button class="inv-tab" data-cat="food" onclick="invSetTab('food',this)"><svg class="kwi kwi-leaf" aria-hidden="true" focusable="false"><use href="#kw-i-leaf"></use></svg> Food</button>
+          <button class="inv-tab" data-cat="quest_item" onclick="invSetTab('quest_item',this)"><svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg> Quest Items</button>
+          <button class="inv-tab" data-cat="trophy" onclick="invSetTab('trophy',this)"><svg class="kwi kwi-rankings" aria-hidden="true" focusable="false"><use href="#kw-i-rankings"></use></svg> Trophies</button>
+          <button class="inv-tab" data-cat="schematic" onclick="invSetTab('schematic',this)"><svg class="kwi kwi-quests" aria-hidden="true" focusable="false"><use href="#kw-i-quests"></use></svg> Schematics</button>
         </div>
-        <button class="inv-close" onclick="closeInventoryModal()" aria-label="Close">✕</button>
+        <button class="inv-close" onclick="closeInventoryModal()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
       </div>
       <div id="inv-body" class="inv-body">
         <div class="inv-loading">Loading inventory…</div>
@@ -963,55 +963,55 @@
   <div id="toast-stack" class="toast-stack" role="status" aria-live="polite"></div>
 
   <script defer src="/js/config.js?v=hdf2f0f2e"></script>
-  <script defer src="/js/dialog.js?v=h7140e189"></script>
-  <script defer src="/js/icons.js?v=h05cfd5b6"></script><!-- drawn icons by name: KWIcon.html(), KWIcon.rich() -->
+  <script defer src="/js/dialog.js?v=h827dc3fb"></script>
+  <script defer src="/js/icons.js?v=hd14502f0"></script><!-- drawn icons by name: KWIcon.html(), KWIcon.rich() -->
   <script defer src="/js/window.js?v=hc66a312a"></script>
-  <script defer src="/js/life.js?v=h100e90ed"></script>
-  <script defer src="/js/families.js?v=h08f7db0c"></script>
-  <script defer src="/js/places.js?v=h8d979a5b"></script>
-  <script defer src="/js/context.js?v=hbcc2878d"></script>
-  <script defer src="/js/news.js?v=h0410c42e"></script>
-  <script defer src="/js/hud.js?v=ha3d269db"></script>
+  <script defer src="/js/life.js?v=h9e322973"></script>
+  <script defer src="/js/families.js?v=hdf130538"></script>
+  <script defer src="/js/places.js?v=hf3d8d198"></script>
+  <script defer src="/js/context.js?v=hde771031"></script>
+  <script defer src="/js/news.js?v=h49387f3b"></script>
+  <script defer src="/js/hud.js?v=h2867f058"></script>
   <script defer src="/js/dev-tools.js?v=h7f37a1f2"></script>
-  <script defer src="/js/say.js?v=hc0bbc218"></script>
-  <script defer src="/js/moments.js?v=h57237c90"></script>
-  <script defer src="/js/journeys.js?v=hb8da9974"></script>
-  <script defer src="/js/outposts.js?v=h6b2d1451"></script>
-  <script defer src="/js/first-steps.js?v=h09859f27"></script>
+  <script defer src="/js/say.js?v=h766827d5"></script>
+  <script defer src="/js/moments.js?v=h1c5282c5"></script>
+  <script defer src="/js/journeys.js?v=h6198ad98"></script>
+  <script defer src="/js/outposts.js?v=hde58682b"></script>
+  <script defer src="/js/first-steps.js?v=h9b9d5123"></script>
   <script defer src="/js/a11y.js?v=hf4664c44"></script>
   <script defer src="/js/day-cycle.js?v=h2a3fee79"></script>
   <script defer src="/js/happening-effects.js?v=ha6050d7e"></script>
   <script defer src="/js/server-clock.js?v=ha95ec175"></script>
   <script defer src="/js/particles.js?v=h61dfc752"></script>
   <script defer src="/js/game.js?v=h47bb0c12"></script>
-  <script defer src="/js/resources.js?v=h79de147b"></script>
+  <script defer src="/js/resources.js?v=h636061e8"></script>
   <script defer src="/js/carousel.js?v=hf6947a61"></script>
   <script defer src="/js/placement.js?v=h06aadd41"></script>
-  <script defer src="/js/arrival.js?v=hf9c64642"></script>
+  <script defer src="/js/arrival.js?v=h0487ab4c"></script>
   <script defer src="/js/resource-defs.js?v=h095fffc2"></script>
-  <script defer src="/js/stores.js?v=hb038f9f4"></script>
-  <script defer src="/js/famine.js?v=h07c5bb88"></script>
-  <script defer src="/js/mail.js?v=h7629ef5a"></script>
-  <script defer src="/js/help.js?v=h971f5fa1"></script>
-  <script defer src="/js/wonders.js?v=hd3487981"></script>
-  <script defer src="/js/raids.js?v=hfa698cce"></script>
+  <script defer src="/js/stores.js?v=hfe1a22b2"></script>
+  <script defer src="/js/famine.js?v=h20751ed5"></script>
+  <script defer src="/js/mail.js?v=hd4227794"></script>
+  <script defer src="/js/help.js?v=h70ada7ce"></script>
+  <script defer src="/js/wonders.js?v=h531ca463"></script>
+  <script defer src="/js/raids.js?v=hd51bcfe5"></script>
   <script defer src="/js/career-math.js?v=h3b4f73f4"></script>
-  <script defer src="/js/career-tree.js?v=hfcb268b9"></script>
-  <script defer src="/js/careers.js?v=hc6ba0963"></script>
-  <script defer src="/js/crafting.js?v=h7102f5f8"></script>
-  <script defer src="/js/research.js?v=h66718ac4"></script>
-  <script defer src="/js/career-balance.js?v=hd74b710b"></script>
-  <script defer src="/js/citizens.js?v=ha92bd5c0"></script>
-  <script defer src="/js/buildings.js?v=h0a024b63"></script>
-  <script defer src="/js/expeditions.js?v=h704c5542"></script>
-  <script defer src="/js/seasons.js?v=hf364c56c"></script>
-  <script defer src="/js/hud-clock.js?v=h2d2586f2"></script>
-  <script defer src="/js/happenings.js?v=hc6632b3a"></script>
-  <script defer src="/js/timed-events.js?v=h4da64180"></script>
+  <script defer src="/js/career-tree.js?v=h5c03949b"></script>
+  <script defer src="/js/careers.js?v=ha8bca749"></script>
+  <script defer src="/js/crafting.js?v=h966648cb"></script>
+  <script defer src="/js/research.js?v=h8df45462"></script>
+  <script defer src="/js/career-balance.js?v=h051549dd"></script>
+  <script defer src="/js/citizens.js?v=hecbcceda"></script>
+  <script defer src="/js/buildings.js?v=h594a1213"></script>
+  <script defer src="/js/expeditions.js?v=h50571d68"></script>
+  <script defer src="/js/seasons.js?v=he4d174d6"></script>
+  <script defer src="/js/hud-clock.js?v=hef0a7af5"></script>
+  <script defer src="/js/happenings.js?v=h6b006165"></script>
+  <script defer src="/js/timed-events.js?v=h2cf3a2f4"></script>
   <script defer src="/js/season-atmosphere.js?v=h97ee822e"></script>
   <script defer src="/js/dev-time.js?v=hfea8a326"></script>
-  <script defer src="/js/tier.js?v=he5845980"></script>
-  <script defer src="/js/profile.js?v=hed6215cc"></script>
+  <script defer src="/js/tier.js?v=he350b8ed"></script>
+  <script defer src="/js/profile.js?v=h4022f0bb"></script>
   <script defer src="/js/pixelart.js?v=h29e17404"></script>
   <!-- KWMap Phase 1 — renderer interface + controller (load between pixelart.js and main.js) -->
   <script defer src="/js/kwmap-core.js?v=he657583b"></script>
@@ -1019,60 +1019,60 @@
   <script defer src="/js/kwmap-settlements.js?v=hc28f3ba2"></script>
   <script defer src="/js/kwmap-daylight.js?v=hf35c115d"></script>
   <script defer src="/js/kwmap-happening-fx.js?v=h95127ac5"></script>
-  <script defer src="/js/kwmap-nameplates.js?v=h78001a35"></script>
-  <script defer src="/js/kwmap-travel.js?v=h1c6b1a2e"></script>
-  <script defer src="/js/kwmap-raid.js?v=h71eaea42"></script>
-  <script defer src="/js/kwmap-dungeons.js?v=h9dac77cd"></script>
+  <script defer src="/js/kwmap-nameplates.js?v=h889a843a"></script>
+  <script defer src="/js/kwmap-travel.js?v=h07e9f63f"></script>
+  <script defer src="/js/kwmap-raid.js?v=h60d42111"></script>
+  <script defer src="/js/kwmap-dungeons.js?v=had7a9a9b"></script>
   <script defer src="/js/kwmap-roads.js?v=h39e56abc"></script>
   <script defer src="/js/kwmap-atmosphere.js?v=h77049586"></script>
-  <script defer src="/js/kwmap-topdown.js?v=h87eaca55"></script>
+  <script defer src="/js/kwmap-topdown.js?v=h2a8dcb9d"></script>
   <!-- KWMap Phase 2 — iso renderer: manifest + placeholder atlas, then the renderer -->
   <script defer src="/js/kwmap-assets.js?v=he1890d6b"></script>
-  <script defer src="/js/kwmap-iso.js?v=h8d6ae842"></script>
+  <script defer src="/js/kwmap-iso.js?v=h5461f145"></script>
   <script defer src="/js/kwmap-decor.js?v=hfd8be0f3"></script>
-  <script defer src="/js/kwmap-tileactions.js?v=hbcf5f1f6"></script>
-  <script defer src="/js/audio.js?v=h89151b38"></script>
+  <script defer src="/js/kwmap-tileactions.js?v=h657708b5"></script>
+  <script defer src="/js/audio.js?v=h5cdf4bf6"></script>
   <script defer src="/js/music.js?v=h8f50862f"></script>
   <script defer src="/js/settings-panel.js?v=h2c85832b"></script>
   <script defer src="/js/session.js?v=hebfee659"></script>
-  <script defer src="/js/main.js?v=h71128e6c"></script>
-  <script defer src="/js/away-report.js?v=h3e412267"></script>
+  <script defer src="/js/main.js?v=h35432901"></script>
+  <script defer src="/js/away-report.js?v=h2a7dea61"></script>
   <script defer src="/js/welcome-music-guard.js?v=h7ca91d4e"></script>
   <script defer src="/js/online.js?v=hfc9fb757"></script>
-  <script defer src="/js/leaderboard.js?v=haada947e"></script>
+  <script defer src="/js/leaderboard.js?v=h3c401e51"></script>
   <script defer src="/js/briar_engine.js?v=h439f7b25"></script>
   <script defer src="/js/squirrel_engine.js?v=h9616e742"></script>
   <script defer src="/js/games-meta.js?v=h3600a315"></script>
-  <script defer src="/js/lobby.js?v=ha1e1eeb3"></script>
-  <script defer src="/js/tavern.js?v=h1261260e"></script>
-  <script defer src="/js/citizen-picker.js?v=h61e42c51"></script>
-  <script defer src="/js/quests.js?v=h8789d99f"></script>
-  <script defer src="/js/fishing.js?v=h57f22bcf"></script>
-  <script defer src="/js/events.js?v=h03164372"></script>
-  <script defer src="/js/inventory.js?v=h884d1030"></script>
-  <script defer src="/js/diplomacy.js?v=h7cdb007d"></script>
-  <script defer src="/js/village-requests.js?v=hfefd3f0b"></script>
+  <script defer src="/js/lobby.js?v=h3a13bdef"></script>
+  <script defer src="/js/tavern.js?v=hfa848db8"></script>
+  <script defer src="/js/citizen-picker.js?v=h25c74add"></script>
+  <script defer src="/js/quests.js?v=h878bf777"></script>
+  <script defer src="/js/fishing.js?v=he8ef7cbc"></script>
+  <script defer src="/js/events.js?v=hc519b09b"></script>
+  <script defer src="/js/inventory.js?v=h63f72adb"></script>
+  <script defer src="/js/diplomacy.js?v=he0a6d093"></script>
+  <script defer src="/js/village-requests.js?v=hbe415c6d"></script>
   <script defer src="/js/kw-tooltip.js?v=h0f7ee53a"></script>
-  <script defer src="/js/feedback.js?v=h1b47b861"></script>
-  <script defer src="/js/battles.js?v=h58f6197b"></script>
+  <script defer src="/js/feedback.js?v=h8ff739a0"></script>
+  <script defer src="/js/battles.js?v=h041a0ff1"></script>
   <script defer src="/js/clan-palette.js?v=hf598deef"></script>
-  <script defer src="/js/clans.js?v=h7bc81710"></script>
-  <script defer src="/js/clan-profile.js?v=hbf56a207"></script>
-  <script defer src="/js/clan-quests.js?v=hccf98d0a"></script>
-  <script defer src="/js/clan-treasury.js?v=hc94e83e2"></script>
-  <script defer src="/js/chat-hub.js?v=h03e36586"></script>
-  <script defer src="/js/market.js?v=hdd03cc59"></script>
-  <script defer src="/js/travel.js?v=h359f5b30"></script>
-  <script defer src="/js/realtime.js?v=h8001dd16"></script>
+  <script defer src="/js/clans.js?v=h4bf6c3f2"></script>
+  <script defer src="/js/clan-profile.js?v=h9cf74e83"></script>
+  <script defer src="/js/clan-quests.js?v=h454506ee"></script>
+  <script defer src="/js/clan-treasury.js?v=hee9d75a5"></script>
+  <script defer src="/js/chat-hub.js?v=h8ade438a"></script>
+  <script defer src="/js/market.js?v=hc5251e77"></script>
+  <script defer src="/js/travel.js?v=h7367e47f"></script>
+  <script defer src="/js/realtime.js?v=h0c7668be"></script>
   <!-- Mobile game shell — bottom tab bar, More sheet, floating map controls.
        Loads last so every entry point it wires to already exists. -->
-  <script defer src="/js/mobile-shell.js?v=h5d458927"></script>
+  <script defer src="/js/mobile-shell.js?v=hb9069b44"></script>
 
   <!-- VIEW ALL CITIZENS MODAL -->
   <!-- CITIZEN PROFILE MODAL -->
   <div class="citizen-profile-backdrop" id="citizen-profile-modal">
     <div class="citizen-profile-modal" role="dialog" aria-modal="true" aria-label="Citizen profile">
-      <button class="citizen-profile-close" onclick="closeCitizenProfile()" aria-label="Close">✕</button>
+      <button class="citizen-profile-close" onclick="closeCitizenProfile()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
       <div id="citizen-profile-body"></div>
     </div>
   </div>
@@ -1085,7 +1085,7 @@
           <input class="ac-search" id="ac-search" placeholder="Search name or role…"
             oninput="renderAllCitizens(null, null, this.value)">
         </div>
-        <button class="ac-close" onclick="closeAllCitizens()" aria-label="Close">✕</button>
+        <button class="ac-close" onclick="closeAllCitizens()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
       </div>
 
       <!-- Filter chips -->
@@ -1095,11 +1095,11 @@
         <button class="ac-chip" data-filter-group="life" onclick="acSetGroupFilter('adult',this)">Adults</button>
         <button class="ac-chip" data-filter-group="life" onclick="acSetGroupFilter('child',this)">Children</button>
         <div class="ac-chip-divider"></div>
-        <button class="ac-chip" data-filter-group="house" onclick="acSetGroupFilter('housed',this)">🏡 Housed</button>
-        <button class="ac-chip" data-filter-group="house" onclick="acSetGroupFilter('unhoused',this)">🚶 Unhoused</button>
+        <button class="ac-chip" data-filter-group="house" onclick="acSetGroupFilter('housed',this)"><svg class="kwi kwi-home" aria-hidden="true" focusable="false"><use href="#kw-i-home"></use></svg> Housed</button>
+        <button class="ac-chip" data-filter-group="house" onclick="acSetGroupFilter('unhoused',this)"><svg class="kwi kwi-walk" aria-hidden="true" focusable="false"><use href="#kw-i-walk"></use></svg> Unhoused</button>
         <div class="ac-chip-divider"></div>
-        <button class="ac-chip" data-filter-group="partner" onclick="acSetGroupFilter('partnered',this)">💕 Partnered</button>
-        <button class="ac-chip" data-filter-group="partner" onclick="acSetGroupFilter('single',this)">🔓 Single</button>
+        <button class="ac-chip" data-filter-group="partner" onclick="acSetGroupFilter('partnered',this)"><svg class="kwi kwi-bond" aria-hidden="true" focusable="false"><use href="#kw-i-bond"></use></svg> Partnered</button>
+        <button class="ac-chip" data-filter-group="partner" onclick="acSetGroupFilter('single',this)"><svg class="kwi kwi-unlock" aria-hidden="true" focusable="false"><use href="#kw-i-unlock"></use></svg> Single</button>
         <div class="ac-chip-divider"></div>
         <select class="ac-role-filter" id="ac-role-filter" onchange="acSetRoleFilter(this.value)">
           <option value="">All roles</option>
@@ -1115,14 +1115,14 @@
               <th><button class="ac-sort-btn" data-sort="generation" onclick="acSort('generation')">Gen ↕</button></th>
               <th><button class="ac-sort-btn" data-sort="role" onclick="acSort('role')">Role ↕</button></th>
               <th><button class="ac-sort-btn" data-sort="level" onclick="acSort('level')">Lv ↕</button></th>
-              <th><button class="ac-sort-btn" data-sort="happiness" onclick="acSort('happiness')" aria-label="Sort by happiness">😊 ↕</button></th>
+              <th><button class="ac-sort-btn" data-sort="happiness" onclick="acSort('happiness')" aria-label="Sort by happiness"><svg class="kwi kwi-happy" aria-hidden="true" focusable="false"><use href="#kw-i-happy"></use></svg> ↕</button></th>
               <th><button class="ac-sort-btn" data-sort="health" onclick="acSort('health')">HP ↕</button></th>
               <th><button class="ac-sort-btn" data-sort="strength" onclick="acSort('strength')">STR ↕</button></th>
               <th><button class="ac-sort-btn" data-sort="agility" onclick="acSort('agility')">AGI ↕</button></th>
               <th><button class="ac-sort-btn" data-sort="endurance" onclick="acSort('endurance')">END ↕</button></th>
               <th><button class="ac-sort-btn" data-sort="intelligence" onclick="acSort('intelligence')">INT ↕</button></th>
               <th><button class="ac-sort-btn" data-sort="charisma" onclick="acSort('charisma')">CHA ↕</button></th>
-              <th>🏡</th>
+              <th><svg class="kwi kwi-home" aria-hidden="true" focusable="false"><use href="#kw-i-home"></use></svg></th>
               <th>Partner</th>
               <th>Traits</th>
             </tr>
@@ -1141,8 +1141,8 @@
   <div class="online-backdrop" id="online-modal">
     <div class="online-card" role="dialog" aria-modal="true" aria-label="Who is online">
       <div class="online-card-header">
-        <div class="online-card-title">🟢 Currently in the Realm</div>
-        <button class="community-close" onclick="closeOnlineList()" aria-label="Close">✕</button>
+        <div class="online-card-title"><span class="kwi-dot" aria-hidden="true"></span> Currently in the Realm</div>
+        <button class="community-close" onclick="closeOnlineList()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
       </div>
       <div class="online-card-body" id="online-list-body"></div>
     </div>
@@ -1151,7 +1151,7 @@
     <div class="community-card" role="dialog" aria-modal="true" aria-labelledby="community-title">
       <div class="community-card-header">
         <div class="community-card-title" id="community-title">Realm News</div>
-        <button class="community-close" onclick="closeCommunity()" aria-label="Close">✕</button>
+        <button class="community-close" onclick="closeCommunity()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
       </div>
       <div class="community-card-body" id="community-body">
         <!-- Filled by the page that opens it (js/help.js; Letters use their own modal). -->
@@ -1165,7 +1165,7 @@
     <div class="tier-upgrade-modal-card" role="dialog" aria-modal="true" aria-label="Settlement upgrade">
       <div class="tier-upgrade-modal-header">
         <span>Settlement Upgrade</span>
-        <button class="tier-upgrade-modal-close" type="button" onclick="closeTierUpgradeModal()" aria-label="Close">✕</button>
+        <button class="tier-upgrade-modal-close" type="button" onclick="closeTierUpgradeModal()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
       </div>
       <div id="tier-upgrade-modal-body"></div>
     </div>
@@ -1173,7 +1173,7 @@
   <!-- TIER CELEBRATION MODAL -->
   <div class="tier-celebration-backdrop" id="tier-celebration-modal">
     <div class="tier-celebration-box" role="dialog" aria-modal="true" aria-labelledby="tier-cel-title">
-      <div class="tier-cel-emoji" id="tier-cel-emoji">🏘</div>
+      <div class="tier-cel-emoji" id="tier-cel-emoji"><svg class="kwi kwi-village" aria-hidden="true" focusable="false"><use href="#kw-i-village"></use></svg></div>
       <div class="tier-cel-title" id="tier-cel-title"></div>
       <div class="tier-cel-sub" id="tier-cel-sub"></div>
       <div class="tier-cel-unlocks" id="tier-cel-unlocks"></div>
@@ -1186,7 +1186,7 @@
   <!-- ═══ PROFILE MODAL ═══ -->
   <div class="profile-modal-backdrop" id="profile-modal" onclick="closeProfileIfOutside(event)">
     <div class="profile-modal-box kw-ornate-frame" role="dialog" aria-modal="true" aria-labelledby="pm-title">
-      <button class="profile-modal-close" onclick="closeProfile()" aria-label="Close">✕</button>
+      <button class="profile-modal-close" onclick="closeProfile()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
 
       <div class="pm-header">
         <div class="pm-avatar-wrap" id="pm-avatar-wrap" style="cursor:default">
@@ -1235,9 +1235,9 @@
       <div class="pm-section pm-honors-cabinet" hidden>
         <div class="pm-section-label">Trophy Cabinet</div>
         <div class="pm-cabinet" id="pm-cabinet">
-          <div class="pm-cabinet-slot empty">✦</div>
-          <div class="pm-cabinet-slot empty">✦</div>
-          <div class="pm-cabinet-slot empty">✦</div>
+          <div class="pm-cabinet-slot empty"><svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg></div>
+          <div class="pm-cabinet-slot empty"><svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg></div>
+          <div class="pm-cabinet-slot empty"><svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg></div>
         </div>
         <div class="pm-cabinet-hint">Deeds of renown will be displayed here.</div>
       </div>
@@ -1257,7 +1257,7 @@
   <!-- ═══ VIEW OTHER PLAYER PROFILE ═══ -->
   <div class="profile-modal-backdrop" id="view-profile-modal" onclick="closeViewProfileIfOutside(event)">
     <div class="profile-modal-box kw-ornate-frame" role="dialog" aria-modal="true" aria-labelledby="vp-title">
-      <button class="profile-modal-close" onclick="closeViewProfile()" aria-label="Close">✕</button>
+      <button class="profile-modal-close" onclick="closeViewProfile()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
 
       <div class="pm-header">
         <div class="pm-avatar-wrap" style="cursor:default">
@@ -1289,7 +1289,7 @@
       <div class="pm-section">
         <div class="pm-section-label">Bio</div>
         <div class="pm-bio-display" id="vp-bio">This ruler keeps their own counsel.</div>
-        <button type="button" class="mail-btn vp-mail-btn" id="vp-mail-btn">✉ Send a letter</button>
+        <button type="button" class="mail-btn vp-mail-btn" id="vp-mail-btn"><svg class="kwi kwi-letter" aria-hidden="true" focusable="false"><use href="#kw-i-letter"></use></svg> Send a letter</button>
       </div>
 
       <div class="pm-section">
@@ -1300,9 +1300,9 @@
       <div class="pm-section pm-honors-cabinet" hidden>
         <div class="pm-section-label">Trophy Cabinet</div>
         <div class="pm-cabinet" id="vp-cabinet">
-          <div class="pm-cabinet-slot empty">✦</div>
-          <div class="pm-cabinet-slot empty">✦</div>
-          <div class="pm-cabinet-slot empty">✦</div>
+          <div class="pm-cabinet-slot empty"><svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg></div>
+          <div class="pm-cabinet-slot empty"><svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg></div>
+          <div class="pm-cabinet-slot empty"><svg class="kwi kwi-spark" aria-hidden="true" focusable="false"><use href="#kw-i-spark"></use></svg></div>
         </div>
       </div>
     </div>
@@ -1313,12 +1313,12 @@
   <!-- TAVERN CELEBRATION MODAL -->
   <div class="tavern-cel-backdrop" id="tavern-cel-modal" style="display:none">
     <div class="tavern-cel-box" role="dialog" aria-modal="true" aria-label="Tavern">
-      <div class="tavern-cel-emoji">🍺</div>
+      <div class="tavern-cel-emoji"><svg class="kwi kwi-tankard" aria-hidden="true" focusable="false"><use href="#kw-i-tankard"></use></svg></div>
       <div class="tavern-cel-title">The Tavern is Open!</div>
       <div class="tavern-cel-sub">Your settlement now has a gathering place.<br>Assign a Tavernkeep to welcome guests.</div>
       <div class="tavern-cel-actions">
-        <button class="tavern-cel-btn primary" onclick="closeTavernCelebration(); (window.openPeople || openAllCitizens)();">👤 Assign a Tavernkeep</button>
-        <button class="tavern-cel-btn secondary" onclick="closeTavernCelebration(); visitTavern();">🍺 Visit the Tavern</button>
+        <button class="tavern-cel-btn primary" onclick="closeTavernCelebration(); (window.openPeople || openAllCitizens)();"><svg class="kwi kwi-person" aria-hidden="true" focusable="false"><use href="#kw-i-person"></use></svg> Assign a Tavernkeep</button>
+        <button class="tavern-cel-btn secondary" onclick="closeTavernCelebration(); visitTavern();"><svg class="kwi kwi-tankard" aria-hidden="true" focusable="false"><use href="#kw-i-tankard"></use></svg> Visit the Tavern</button>
         <button class="tavern-cel-btn ghost" onclick="closeTavernCelebration()">Maybe later</button>
       </div>
     </div>
@@ -1353,8 +1353,8 @@
   <div class="map-preview-backdrop" id="map-preview-modal" onclick="if(event.target===this)closeMapPreview()" style="display:none">
     <div class="map-preview-card" role="dialog" aria-modal="true" aria-label="Map preview">
       <div class="map-preview-header">
-        <span>🗺 World Map Tools</span>
-        <button class="map-preview-close" onclick="closeMapPreview()" aria-label="Close">✕</button>
+        <span><svg class="kwi kwi-map" aria-hidden="true" focusable="false"><use href="#kw-i-map"></use></svg> World Map Tools</span>
+        <button class="map-preview-close" onclick="closeMapPreview()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
       </div>
 
       <div class="map-preview-worldinfo" id="map-preview-worldinfo">
@@ -1372,7 +1372,7 @@
           Seed <input class="map-preview-seed" id="map-preview-seed" type="text" placeholder="auto" />
         </label>
         <button class="map-preview-btn" onclick="loadMapPreview()">↻ Preview</button>
-        <button class="map-preview-btn" onclick="loadMapPreview(true)">🎲 Random</button>
+        <button class="map-preview-btn" onclick="loadMapPreview(true)"><svg class="kwi kwi-dice" aria-hidden="true" focusable="false"><use href="#kw-i-dice"></use></svg> Random</button>
         <span class="map-preview-status" id="map-preview-status">—</span>
       </div>
 
@@ -1384,7 +1384,7 @@
 
       <div class="map-preview-actions">
         <button class="map-preview-btn map-preview-btn-danger" onclick="applyMapRegenerate()">
-          ⚠ Wipe &amp; Regenerate (apply)
+          <svg class="kwi kwi-warn" aria-hidden="true" focusable="false"><use href="#kw-i-warn"></use></svg> Wipe &amp; Regenerate (apply)
         </button>
         <button class="map-preview-btn map-preview-btn-restore" id="map-preview-restore-btn" onclick="restoreArchivedMap()" disabled>
           ⤺ Restore Archive
@@ -1403,13 +1403,13 @@
   <div class="settings-backdrop" id="settings-backdrop" onclick="closeSettingsPopover(event)">
     <div class="settings-card kw-ornate-frame" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Settings">
       <div class="settings-header">
-        <div class="settings-title">⚙️ Settings</div>
-        <button class="settings-close" onclick="closeSettingsPopover()" aria-label="Close">✕</button>
+        <div class="settings-title"><svg class="kwi kwi-gear" aria-hidden="true" focusable="false"><use href="#kw-i-gear"></use></svg> Settings</div>
+        <button class="settings-close" onclick="closeSettingsPopover()" aria-label="Close"><svg class="kwi kwi-close" aria-hidden="true" focusable="false"><use href="#kw-i-close"></use></svg></button>
       </div>
       <div class="settings-tabs" role="tablist">
-        <button class="settings-tab active" role="tab" data-settings-tab="audio" onclick="settingsSwitchTab('audio')">🔊 Audio</button>
-        <button class="settings-tab" role="tab" data-settings-tab="graphics" onclick="settingsSwitchTab('graphics')">🖼 Graphics</button>
-        <button class="settings-tab" role="tab" data-settings-tab="general" onclick="settingsSwitchTab('general')">🧭 General</button>
+        <button class="settings-tab active" role="tab" data-settings-tab="audio" onclick="settingsSwitchTab('audio')"><svg class="kwi kwi-sound" aria-hidden="true" focusable="false"><use href="#kw-i-sound"></use></svg> Audio</button>
+        <button class="settings-tab" role="tab" data-settings-tab="graphics" onclick="settingsSwitchTab('graphics')"><svg class="kwi kwi-picture" aria-hidden="true" focusable="false"><use href="#kw-i-picture"></use></svg> Graphics</button>
+        <button class="settings-tab" role="tab" data-settings-tab="general" onclick="settingsSwitchTab('general')"><svg class="kwi kwi-events" aria-hidden="true" focusable="false"><use href="#kw-i-events"></use></svg> General</button>
       </div>
 
       <div class="settings-body" data-settings-panel="audio">
@@ -1472,7 +1472,7 @@
           <input type="checkbox" class="settings-switch" data-kwmap-setting="clouds">
         </label>
         <label class="settings-line" data-travel-row>
-          <span class="settings-line-text"><span class="settings-label">Citizen travel paths</span><span class="settings-hint">Trails for scouts, envoys, quests and market caravans. Also the 🐾 Paths button on the map.</span></span>
+          <span class="settings-line-text"><span class="settings-label">Citizen travel paths</span><span class="settings-hint">Trails for scouts, envoys, quests and market caravans. Also the <svg class="kwi kwi-paw" aria-hidden="true" focusable="false"><use href="#kw-i-paw"></use></svg> Paths button on the map.</span></span>
           <input type="checkbox" class="settings-switch" data-travel-setting>
         </label>
         <div class="settings-eyebrow">Atmosphere</div>
@@ -1499,9 +1499,9 @@
     <script defer src="/js/settlement-view.js?v=h367068f8"></script>
     <script defer src="/js/home-scene.js?v=h2cbf6760"></script>
     <script defer src="/js/neighbourhood.js?v=hb23b50c3"></script>
-    <script defer src="/js/social.js?v=hb847a43e"></script>
-    <script defer src="/js/construction.js?v=h604f87ee"></script>
-    <script defer src="/js/upkeep.js?v=h61598e22"></script>
+    <script defer src="/js/social.js?v=h1cf07d7e"></script>
+    <script defer src="/js/construction.js?v=h1c0bd3fd"></script>
+    <script defer src="/js/upkeep.js?v=hce532087"></script>
     <script defer src="/js/building-menu.js?v=ha6aaa9f6"></script>
     <script defer src="/js/home-ground.js?v=hc32767cf"></script>
     <script defer src="/js/home-signs.js?v=h6fb8b901"></script>
@@ -1514,17 +1514,17 @@
     <script defer src="/js/home-ambient.js?v=hb97239fe"></script>
     <script defer src="/js/home-weather.js?v=h2abe04ae"></script>
     <script defer src="/js/lost.js?v=hce4daa4d"></script>
-    <script defer src="/js/decor.js?v=hbdac8f52"></script>
-    <script defer src="/js/crier.js?v=hddac9336"></script>
+    <script defer src="/js/decor.js?v=hd6480a4a"></script>
+    <script defer src="/js/crier.js?v=h4c14bc21"></script>
     <script defer src="/js/photo.js?v=h58fdcf88"></script>
-    <script defer src="/js/merchant.js?v=hea40258a"></script>
-    <script defer src="/js/chest.js?v=h000f7635"></script><!-- opening a chest: the dungeon's loot (docs/DUNGEONS.md §20) -->
-    <script defer src="/js/dungeons.js?v=h68226c5d"></script><!-- the dungeon path screen (docs/DUNGEONS.md) -->
+    <script defer src="/js/merchant.js?v=hb7f5aef1"></script>
+    <script defer src="/js/chest.js?v=h08f9e6a5"></script><!-- opening a chest: the dungeon's loot (docs/DUNGEONS.md §20) -->
+    <script defer src="/js/dungeons.js?v=h5b775759"></script><!-- the dungeon path screen (docs/DUNGEONS.md) -->
     <script defer src="/js/tactics-engine.js?v=h1aca6e9b"></script><!-- the tactics battle rules (docs/TACTICS.md) -->
     <script defer src="/js/tactics.js?v=hdbc59598"></script><!-- the tactics battle screen, from Dev Tools -->
-    <script defer src="/js/abilities.js?v=h958faf77"></script><!-- the Abilities tab on a citizen: what they know, and the five they bring -->
-    <script defer src="/js/scene-events.js?v=h3652dfae"></script>
-    <script defer src="/js/guide.js?v=h94150873"></script>
+    <script defer src="/js/abilities.js?v=ha48d132e"></script><!-- the Abilities tab on a citizen: what they know, and the five they bring -->
+    <script defer src="/js/scene-events.js?v=h00d9bc5d"></script>
+    <script defer src="/js/guide.js?v=ha2b97bfb"></script>
 <!-- Kindlewood UI icon sprite (storybook theme) -->
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
   <symbol id="kw-i-food" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 27 V10"/><path d="M16 22 q-9 -3 -10 -13 q9 3 10 13" class="kw-w" fill="#7fbf5a" fill-opacity=".5"/><path d="M16 22 q9 -3 10 -13 q-9 3 -10 13" class="kw-w" fill="#7fbf5a" fill-opacity=".5"/><path d="M16 14 q-7 -3 -8 -10 q7 3 8 10" class="kw-w" fill="#7fbf5a" fill-opacity=".5"/><path d="M16 14 q7 -3 8 -10 q-7 3 -8 10" class="kw-w" fill="#7fbf5a" fill-opacity=".5"/></symbol>
@@ -1634,6 +1634,63 @@
   <symbol id="kw-i-ask" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 12 a4.6 4.6 0 1 1 6.6 4.1 c-1.5 .8 -2.1 1.8 -2.1 3.4" stroke-width="2.4"/><circle cx="16" cy="24.6" r="1.5" fill="currentColor" stroke="none"/></symbol>
   <symbol id="kw-i-person" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="11" r="4.6" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><path d="M7 26.5 c0 -6 4 -9 9 -9 s9 3 9 9" class="kw-w" fill="#62a6de" fill-opacity=".5"/></symbol>
   <symbol id="kw-i-gear" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23.9 13.7 L26.9 14.2 L26.9 17.8 L23.9 18.3 L23.2 20.0 L24.9 22.4 L22.4 24.9 L20.0 23.2 L18.3 23.9 L17.8 26.9 L14.2 26.9 L13.7 23.9 L12.0 23.2 L9.6 24.9 L7.1 22.4 L8.8 20.0 L8.1 18.3 L5.1 17.8 L5.1 14.2 L8.1 13.7 L8.8 12.0 L7.1 9.6 L9.6 7.1 L12.0 8.8 L13.7 8.1 L14.2 5.1 L17.8 5.1 L18.3 8.1 L20.0 8.8 L22.4 7.1 L24.9 9.6 L23.2 12.0 Z" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/><circle cx="16" cy="16" r="3.4"/></symbol>
+  <symbol id="kw-i-crate" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 11.5 L16 6.5 L26.5 11.5 V22 L16 27 L5.5 22 z" class="kw-w" fill="#b97a45" fill-opacity=".5"/><path d="M5.5 11.5 L16 16.5 L26.5 11.5 M16 16.5 V27"/></symbol>
+  <symbol id="kw-i-crown" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 23 L4.5 10.5 L11 15.5 L16 7 L21 15.5 L27.5 10.5 L25.5 23 z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M7 27 h18"/></symbol>
+  <symbol id="kw-i-lock" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="14.5" width="17" height="12" rx="2" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M11 14.5 V11 a5 5 0 0 1 10 0 v3.5"/><circle cx="16" cy="20.5" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="kw-i-unlock" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="14.5" width="17" height="12" rx="2" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M11 14.5 V11 a5 5 0 0 1 9.7 -1.8"/><circle cx="16" cy="20.5" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="kw-i-leaf" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 25 C6 14 12 7 25.5 6.5 C25.5 19 19 25.5 7 25 z" class="kw-w" fill="#7fbf5a" fill-opacity=".5"/><path d="M7 25 L19 13" stroke-width="1.5"/></symbol>
+  <symbol id="kw-i-leaffall" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7.5 C15.5 5 23 8.5 24.5 16.5 C17.5 19 10.5 16 8 7.5 z" class="kw-w" fill="#b97a45" fill-opacity=".5"/><path d="M8 7.5 L19.5 14.5" stroke-width="1.5"/><path d="M10.5 23.5 c2.5 -2.2 6 -2 8 .8 c-2.6 2 -6 1.8 -8 -.8 z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-horn" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 13 h4.5 l11 -6 v18 l-11 -6 h-4.5 z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M10 19 l1.5 6.5 h3.5 l-1.4 -5"/><path d="M24.5 12.5 a5 5 0 0 1 0 7" stroke-width="1.6"/></symbol>
+  <symbol id="kw-i-village" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 16 L10.5 9.5 L17.5 16" class="kw-w" fill="#e2604d" fill-opacity=".5"/><path d="M5.5 15 v10.5 h10 V15" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><path d="M16.5 17 L22.5 11.5 L28.5 17" class="kw-w" fill="#e2604d" fill-opacity=".5"/><path d="M18.5 16.5 v9 h8 v-9" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-mountain" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 25.5 L12.5 8.5 L18 18.5 L21.5 13.5 L28.5 25.5 z" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/><path d="M9.8 13.8 l2.7 2.2 l2.5 -2.6" stroke-width="1.5"/></symbol>
+  <symbol id="kw-i-clock" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10.5" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><path d="M16 9.5 V16 l4.5 3"/></symbol>
+  <symbol id="kw-i-gift" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="13" width="20" height="13" rx="1.5" class="kw-w" fill="#e2604d" fill-opacity=".5"/><path d="M4.5 9.5 h23 v3.5 h-23 z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M16 9.5 V26"/><path d="M16 9.5 c-2 -5 -7.5 -4.5 -6.5 -1.5 c.6 1.6 3.5 1.8 6.5 1.5 c3 .3 5.9 .1 6.5 -1.5 c1 -3 -4.5 -3.5 -6.5 1.5" stroke-width="1.6"/></symbol>
+  <symbol id="kw-i-water" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5 c4.5 6 7.5 9.5 7.5 13.5 a7.5 7.5 0 0 1 -15 0 c0 -4 3 -7.5 7.5 -13.5 z" class="kw-w" fill="#62a6de" fill-opacity=".5"/><path d="M12 19 a4 4 0 0 0 3 3.6" stroke-width="1.5"/></symbol>
+  <symbol id="kw-i-sound" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5 h4.5 l6 -5 v17 l-6 -5 h-4.5 z" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/><path d="M20 12 a5.5 5.5 0 0 1 0 8 M23 8.5 a10 10 0 0 1 0 15" stroke-width="1.8"/></symbol>
+  <symbol id="kw-i-mute" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5 h4.5 l6 -5 v17 l-6 -5 h-4.5 z" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/><path d="M20.5 12.5 l6 7 M26.5 12.5 l-6 7"/></symbol>
+  <symbol id="kw-i-target" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10.5" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><circle cx="16" cy="16" r="6" class="kw-w" fill="#e2604d" fill-opacity=".5"/><circle cx="16" cy="16" r="1.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="kw-i-dice" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="20" height="20" rx="4" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><circle cx="11.5" cy="11.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="20.5" cy="11.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.5" fill="currentColor" stroke="none"/><circle cx="11.5" cy="20.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="20.5" cy="20.5" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="kw-i-snow" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5 V27 M6.5 10.5 L25.5 21.5 M25.5 10.5 L6.5 21.5"/><path d="M13 7.5 l3 2.5 l3 -2.5 M13 24.5 l3 -2.5 l3 2.5" stroke-width="1.5"/></symbol>
+  <symbol id="kw-i-burst" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.0 4.5 L18.3 10.5 L24.1 7.9 L21.5 13.7 L27.5 16.0 L21.5 18.3 L24.1 24.1 L18.3 21.5 L16.0 27.5 L13.7 21.5 L7.9 24.1 L10.5 18.3 L4.5 16.0 L10.5 13.7 L7.9 7.9 L13.7 10.5 Z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-globe" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10.5" class="kw-w" fill="#62a6de" fill-opacity=".5"/><path d="M5.5 16 h21 M16 5.5 c-6 6 -6 15 0 21 M16 5.5 c6 6 6 15 0 21" stroke-width="1.5"/></symbol>
+  <symbol id="kw-i-flask" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 5.5 v7 L6.5 24 a1.8 1.8 0 0 0 1.6 2.7 h15.8 a1.8 1.8 0 0 0 1.6 -2.7 L18.5 12.5 v-7" class="kw-w" fill="#a98be0" fill-opacity=".5"/><path d="M12 5.5 h8"/><path d="M9.8 19.5 h12.4" stroke-width="1.5"/></symbol>
+  <symbol id="kw-i-chain" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="12" width="15" height="8" rx="4" transform="rotate(-35 11 16)" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/><rect x="13.5" y="12" width="15" height="8" rx="4" transform="rotate(-35 21 16)" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-fog" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 18.5 a4.6 4.6 0 0 1 .6 -9.1 a6.2 6.2 0 0 1 11.8 1.1 a4.1 4.1 0 0 1 .6 8 z" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/><path d="M7 23 h18 M10.5 27 h11" stroke-width="1.8"/></symbol>
+  <symbol id="kw-i-cloud" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 22.5 a4.6 4.6 0 0 1 .6 -9.1 a6.2 6.2 0 0 1 11.8 1.1 a4.1 4.1 0 0 1 .6 8 z" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-sun" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="5.5" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M16 4.5 v3 M16 24.5 v3 M4.5 16 h3 M24.5 16 h3 M7.9 7.9 l2.1 2.1 M22 22 l2.1 2.1 M24.1 7.9 l-2.1 2.1 M10 22 l-2.1 2.1"/></symbol>
+  <symbol id="kw-i-bug" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="18.5" rx="7.5" ry="8" class="kw-w" fill="#e2604d" fill-opacity=".5"/><path d="M16 10.5 v16" stroke-width="1.5"/><path d="M11.5 11.5 a4.6 4.6 0 0 1 9 0"/><path d="M8.6 15.5 l-4 -2 M8.4 20 h-4.2 M9.6 24 l-3.4 2.2 M23.4 15.5 l4 -2 M23.6 20 h4.2 M22.4 24 l3.4 2.2 M13.5 7.3 l-1.5 -2.5 M18.5 7.3 l1.5 -2.5" stroke-width="1.5"/></symbol>
+  <symbol id="kw-i-trash" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 9.5 l1.2 16 a1.5 1.5 0 0 0 1.5 1.4 h9.6 a1.5 1.5 0 0 0 1.5 -1.4 l1.2 -16 z" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/><path d="M6 9.5 h20"/><path d="M12.5 9.5 v-3.5 h7 v3.5"/><path d="M13.5 14 v8.5 M18.5 14 v8.5" stroke-width="1.5"/></symbol>
+  <symbol id="kw-i-gem" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6.5 h12 l5.5 6.5 L16 26.5 L4.5 13 z" class="kw-w" fill="#62a6de" fill-opacity=".5"/><path d="M4.5 13 h23 M12.5 13 L16 26.5 L19.5 13 M10 6.5 l2.5 6.5 M22 6.5 l-2.5 6.5" stroke-width="1.4"/></symbol>
+  <symbol id="kw-i-bulb" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 20.5 c-2.5 -1.8 -4 -4.4 -4 -7.5 a8.5 8.5 0 0 1 17 0 c0 3.1 -1.5 5.7 -4 7.5 v2.5 h-9 z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M12.5 26.8 h7"/></symbol>
+  <symbol id="kw-i-pause" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="7.5" width="5.5" height="17" rx="1.2" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><rect x="18" y="7.5" width="5.5" height="17" rx="1.2" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-play" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 7 L25 16 L10.5 25 z" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-calendar" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="8" width="21" height="18.5" rx="2.5" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><path d="M5.5 13.5 h21 M11 5 v5 M21 5 v5"/><path d="M11 18.5 h.1 M16 18.5 h.1 M21 18.5 h.1 M11 22.5 h.1 M16 22.5 h.1" stroke-width="2.3"/></symbol>
+  <symbol id="kw-i-rod" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 26.5 L21.5 5.5"/><path d="M21.5 5.5 c4 4 4.2 8.5 3.6 13" stroke-width="1.4"/><path d="M25.1 18.5 v3.8 a2.4 2.4 0 0 1 -4.8 0" stroke-width="1.6"/><circle cx="10.6" cy="21.3" r="2.5" class="kw-w" fill="#b97a45" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-star-o" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.0 6.0 L18.7 13.1 L26.3 13.5 L20.4 18.2 L22.3 25.5 L16.0 21.4 L9.7 25.5 L11.6 18.2 L5.7 13.5 L13.3 13.1 Z"/></symbol>
+  <symbol id="kw-i-palette" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5.5 c-6.5 0 -11 4.6 -11 10.5 s4.6 10.5 10.5 10.5 c2.2 0 2.9 -1.5 2.2 -3 c-.9 -1.9 .3 -3.6 2.4 -3.6 h2.4 c2.6 0 4.5 -1.9 4.5 -4.6 c0 -5.5 -4.9 -9.8 -11 -9.8 z" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><circle cx="10.5" cy="15" r="1.7" stroke-width="1.5" class="kw-w" fill="#e2604d" fill-opacity=".5"/><circle cx="14.5" cy="10.3" r="1.7" stroke-width="1.5" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><circle cx="20.3" cy="10.8" r="1.7" stroke-width="1.5" class="kw-w" fill="#62a6de" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-ruin" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5 v11 h15 v-7.5 l-3.2 -1.8 l2 -2.7 l-6.3 -5.5 z" class="kw-w" fill="#b97a45" fill-opacity=".5"/><path d="M5.5 15 L16 6.5 L21 10.5"/><path d="M13.5 25.5 v-5.5 h4 v5.5" stroke-width="1.6"/></symbol>
+  <symbol id="kw-i-menu" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5 h20 M6 16 h20 M6 22.5 h20" stroke-width="2.3"/></symbol>
+  <symbol id="kw-i-save" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 h15.5 l3.5 3.5 v15.5 h-19 z" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/><path d="M11 6.5 v6 h8.5 v-6 M10.5 25.5 v-7.5 h11 v7.5" stroke-width="1.6"/></symbol>
+  <symbol id="kw-i-refresh" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 13 a9.5 9.5 0 0 0 -17 -2.5 M7 19 a9.5 9.5 0 0 0 17 2.5"/><path d="M8 5.5 v5 h5 M24 26.5 v-5 h-5"/></symbol>
+  <symbol id="kw-i-bed" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 25.5 V9.5 M4.5 21 h23 v4.5 M27.5 21 v-3 a3.5 3.5 0 0 0 -3.5 -3.5 h-10 v6.5"/><circle cx="9" cy="16.6" r="2.3" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-cart" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.7 11 h17.8 l-2.5 9.5 h-13.2 z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M4 7 h3.7 l1 4"/><circle cx="12.5" cy="24.8" r="1.8"/><circle cx="22" cy="24.8" r="1.8"/></symbol>
+  <symbol id="kw-i-ban" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10.5" class="kw-w" fill="#e2604d" fill-opacity=".5"/><path d="M8.6 8.6 L23.4 23.4"/></symbol>
+  <symbol id="kw-i-chest" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 14 a6 6 0 0 1 6 -6 h9 a6 6 0 0 1 6 6 v11.5 h-21 z" class="kw-w" fill="#b97a45" fill-opacity=".5"/><path d="M5.5 15.5 h21"/><rect x="14" y="13" width="4" height="5.5" rx="1" class="kw-w" fill="#f0b93f" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-picture" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="22" height="18" rx="2" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><path d="M5.5 21.5 l6 -6 l4.5 4.5 l3.5 -3.5 l7 6" stroke-width="1.6"/><circle cx="20.5" cy="12.3" r="1.8" stroke-width="1.5" class="kw-w" fill="#f0b93f" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-wind" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12 h13 a3.2 3.2 0 1 0 -3.2 -3.2 M4.5 17 h19 a3.4 3.4 0 1 1 -3.4 3.4 M4.5 22 h9"/></symbol>
+  <symbol id="kw-i-plus" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7.5 v17 M7.5 16 h17" stroke-width="2.4"/></symbol>
+  <symbol id="kw-i-minus" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 16 h17" stroke-width="2.4"/></symbol>
+  <symbol id="kw-i-clipboard" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="7" width="17" height="20" rx="2" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><rect x="12" y="4.5" width="8" height="5" rx="1.2" class="kw-w" fill="#b97a45" fill-opacity=".5"/><path d="M11.5 15 h9 M11.5 19.5 h9 M11.5 24 h5" stroke-width="1.5"/></symbol>
+  <symbol id="kw-i-town" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 26 V15.5 l5 -4 l5 4 V26" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><path d="M14.5 26 V7.5 h8 V26" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/><path d="M22.5 14.5 h5 V26" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><path d="M3 26 h26"/><path d="M17.5 12 h2 M17.5 16.5 h2 M17.5 21 h2 M9.5 19 v3" stroke-width="1.6"/></symbol>
+  <symbol id="kw-i-moon0" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10"/></symbol>
+  <symbol id="kw-i-moon1" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10"/><path d="M16 6 A10 10 0 0 1 16 26 A4.50 10 0 0 0 16 6 z" stroke-width="1.5" class="kw-w" fill="#f0b93f" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-moon2" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10"/><path d="M16 6 A10 10 0 0 1 16 26 L16 6 z" stroke-width="1.5" class="kw-w" fill="#f0b93f" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-moon3" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10"/><path d="M16 6 A10 10 0 0 1 16 26 A4.50 10 0 0 1 16 6 z" stroke-width="1.5" class="kw-w" fill="#f0b93f" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-moon4" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10" class="kw-w" fill="#f0b93f" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-moon5" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10"/><path d="M16 6 A10 10 0 0 0 16 26 A4.50 10 0 0 0 16 6 z" stroke-width="1.5" class="kw-w" fill="#f0b93f" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-moon6" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10"/><path d="M16 6 A10 10 0 0 0 16 26 L16 6 z" stroke-width="1.5" class="kw-w" fill="#f0b93f" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-moon7" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="10"/><path d="M16 6 A10 10 0 0 0 16 26 A4.50 10 0 0 1 16 6 z" stroke-width="1.5" class="kw-w" fill="#f0b93f" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-crest" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4.5 c3.2 4 3.6 8.5 0 14 c-3.6 -5.5 -3.2 -10 0 -14 z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M12.6 18.5 c-5 -.8 -7.4 -4.2 -6 -8 c3.4 .4 5.6 3 6 8 z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M19.4 18.5 c5 -.8 7.4 -4.2 6 -8 c-3.4 .4 -5.6 3 -6 8 z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M10.5 20 h11"/><path d="M16 20 v6.5 M12.5 26.5 h7" stroke-width="1.7"/></symbol>
 </svg>
 </body>
 </html>

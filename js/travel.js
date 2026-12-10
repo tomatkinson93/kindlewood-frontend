@@ -9,7 +9,7 @@
 //  Refreshes on load, every 60s while the page is visible, on realtime
 //  events (realtime.js) and right after the player starts a journey.
 //  The on/off switch persists as localStorage kw_map_paths (on by default);
-//  the 🐾 Paths map button and Settings → Graphics both drive it.
+//  the Paths map button and Settings → Graphics both drive it.
 //
 //  Depends on: apiFetch (main.js), KWClock (server-clock.js, optional).
 // ══════════════════════════════════════════════════════════════════════════

@@ -44,11 +44,11 @@
   }
 
   const LOG = {
-    donate: l => `💰 <b>${esc(l.who || 'Someone')}</b> gave ${n(l.amount)}`,
-    boon: l => `🛡 <b>${esc(l.who || 'Someone')}</b> bought ${esc(((l.detail || {}).boon || '').replace(/_/g, ' '))} for ${n(-l.amount)}`,
-    territory: l => `🗺 The land paid ${n(l.amount)} (${(l.detail || {}).tiles || 0} tiles)`,
-    goal: l => `🎯 A weekly goal paid ${n(l.amount)}`,
-    admin: l => `🛠 ${n(l.amount)} added <span class="clan-muted">(Dev Tools)</span>`,
+    donate: l => `${kwi('wealth')} <b>${esc(l.who || 'Someone')}</b> gave ${n(l.amount)}`,
+    boon: l => `${kwi('clan')} <b>${esc(l.who || 'Someone')}</b> bought ${esc(((l.detail || {}).boon || '').replace(/_/g, ' '))} for ${n(-l.amount)}`,
+    territory: l => `${kwi('map')} The land paid ${n(l.amount)} (${(l.detail || {}).tiles || 0} tiles)`,
+    goal: l => `${kwi('target')} A weekly goal paid ${n(l.amount)}`,
+    admin: l => `${kwi('hammer')} ${n(l.amount)} added <span class="clan-muted">(Dev Tools)</span>`,
   };
 
   function treasuryHtml() {
@@ -68,7 +68,7 @@
     return `
       <section class="clan-sec">
         <div class="clan-overview-top">
-          <div class="clan-terr-count">💰 ${n(d.treasury)}</div>
+          <div class="clan-terr-count">${kwi('wealth')} ${n(d.treasury)}</div>
           <div><div class="clan-level">Clan treasury</div>
             <div class="clan-muted">Every member can give; boons are bought from here. Land pays ${n(d.land.income_per_day)} a day (${d.land.tiles} tiles × ${d.land.income_per_day && d.land.tiles ? Math.round(d.land.income_per_day / d.land.tiles) : 2}).</div></div>
         </div>
@@ -91,7 +91,7 @@
     const goals = d.goals.map(g => {
       const pct = Math.min(100, Math.round(100 * g.progress / Math.max(1, g.target)));
       return `<div class="ct-goal${g.done ? ' done' : ''}">
-          <div class="ct-goal-head">${g.icon} <b>${esc(g.label)}</b> <span class="ct-goal-n">${g.done ? '✓ Done' : `${n(Math.min(g.progress, g.target))} / ${n(g.target)}`}</span></div>
+          <div class="ct-goal-head">${g.icon} <b>${esc(g.label)}</b> <span class="ct-goal-n">${g.done ? kwi('check') + ' Done' : `${n(Math.min(g.progress, g.target))} / ${n(g.target)}`}</span></div>
           <div class="ct-bar"><div class="ct-bar-fill" style="width:${pct}%"></div></div>
         </div>`;
     }).join('');
@@ -102,7 +102,7 @@
       <section class="clan-sec">
         <p class="clan-muted">Three goals a week for the whole clan. Each one met pays <b>${d.reward.prestige}</b> prestige and <b>${d.reward.treasury}</b> into the treasury. New goals in <b>${esc(left(d.ends_at))}</b>.</p>
         <div class="ct-goals">${goals}</div>
-        ${d.all_done ? '<p class="ct-all-done">🎯 All three met this week!</p>' : ''}
+        ${d.all_done ? '<p class="ct-all-done">' + kwi('target') + ' All three met this week!</p>' : ''}
         <p class="clan-muted">Weeks with every goal met: <b>${d.weeks_done}</b></p>
       </section>
       <section class="clan-sec"><h3>Honors</h3>${honors}</section>`;

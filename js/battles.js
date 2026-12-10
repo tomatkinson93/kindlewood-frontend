@@ -81,7 +81,7 @@
       _setBadge((d && d.count) || 0);
     } catch (e) {
       document.getElementById('battles-list').innerHTML =
-        '<div class="bm-loading" style="color:#e07a6a">⚠️ Could not load battles.</div>';
+        '<div class="bm-loading" style="color:#e07a6a">' + kwi('warn') + ' Could not load battles.</div>';
     }
   }
 
@@ -114,7 +114,7 @@
       const elapsed = sinceMin > 0 ? sinceMin + 'm ago' : 'just now';
       return `
         <div class="bm-row" data-runid="${b.id}">
-          <div class="bm-icon">${b.quest_icon || '⚔'}</div>
+          <div class="bm-icon">${b.quest_icon ? KWIcon.rich(b.quest_icon) : kwi('battles')}</div>
           <div class="bm-info">
             <div class="bm-title">${_escape(b.quest_title || b.quest_id)}</div>
             <div class="bm-sub">
@@ -122,8 +122,8 @@
               <span class="bm-elapsed">· ${elapsed}</span>
             </div>
           </div>
-          <button class="bm-engage" onclick="engageBattle(${b.id})">${b.board_battle ? '♟ Back to the battle' : '⚔ Engage'}</button>
-          <button class="bm-cancel" onclick="forfeitBattle(${b.id})" title="Forfeit — the party loses and the quest fails." aria-label="Forfeit — the party loses and the quest fails.">✕</button>
+          <button class="bm-engage" onclick="engageBattle(${b.id})">${kwi('battles')} ${b.board_battle ? 'Back to the battle' : 'Engage'}</button>
+          <button class="bm-cancel" onclick="forfeitBattle(${b.id})" title="Forfeit — the party loses and the quest fails." aria-label="Forfeit — the party loses and the quest fails.">${kwi('close')}</button>
         </div>`;
     }).join('');
   }
@@ -153,12 +153,12 @@
   // A fight that was decided for the player left something in the stores (realtime: battle_spoils).
   function onSpoils(ev) {
     const items = (ev && ev.items) || [];
-    if (items.length && typeof showToastNotification === 'function') showToastNotification('⚔ From the fight: ' + items.map(i => `${i.icon || '📦'} ${i.name} ×${i.qty}`).join(', '), 'default');
+    if (items.length && typeof showToastNotification === 'function') showToastNotification('⚔ From the fight: ' + items.map(i => `${i.icon ? i.icon + ' ' : ''}${i.name} ×${i.qty}`).join(', '), 'default');
     try { if (typeof global.refreshResources === 'function') global.refreshResources(); } catch (e) { /* not loaded */ }
   }
 
   // ── Battle report viewer ────────────────────────────────────────────────
-  // Used by the "📜 View Battle" button on collected quest cards. Fetches
+  // Used by the "View Battle" button on collected quest cards. Fetches
   // the persisted battle data — outcome, who fell, who got injured, what
   // they fought — and renders it in a static modal. This is the answer to
   // "auto-resolved battles complete silently with no UI."
@@ -173,13 +173,13 @@
       const data = await r.json();
       if (!r.ok) {
         document.getElementById('br-body').innerHTML =
-          '<div class="bm-loading" style="color:#e07a6a">⚠️ ' + _escape(data.error || 'Could not load report.') + '</div>';
+          '<div class="bm-loading" style="color:#e07a6a">' + kwi('warn') + ' ' + _escape(data.error || 'Could not load report.') + '</div>';
         return;
       }
       _renderReport(data);
     } catch (e) {
       document.getElementById('br-body').innerHTML =
-        '<div class="bm-loading" style="color:#e07a6a">⚠️ Network error.</div>';
+        '<div class="bm-loading" style="color:#e07a6a">' + kwi('warn') + ' Network error.</div>';
     }
   }
   function closeBattleReport() {
@@ -200,7 +200,7 @@
             <div class="bm-header-title" id="br-title">Battle Report</div>
             <div class="bm-header-sub" id="br-sub">—</div>
           </div>
-          <button class="bm-close" onclick="closeBattleReport()" aria-label="Close">✕</button>
+          <button class="bm-close" onclick="closeBattleReport()" aria-label="Close">${kwi('close')}</button>
         </div>
         <div id="br-body" class="br-body"></div>
       </div>
@@ -215,7 +215,7 @@
     const body    = document.getElementById('br-body');
     const won = data.outcome === 'victory';
 
-    titleEl.textContent = (data.quest_icon || '⚔') + ' ' + (won ? 'Victory!' : 'Defeat');
+    titleEl.innerHTML = (data.quest_icon ? KWIcon.rich(data.quest_icon) : kwi('battles')) + ' ' + (won ? 'Victory!' : 'Defeat');
     titleEl.style.color = won ? '#e8c76a' : '#e07a6a';
     subEl.textContent = (data.quest_title || '') + ' · ' + _formatDate(data.resolved_at);
 
@@ -233,7 +233,7 @@
     // ── Encounter summary ──
     html += '<div class="br-section">';
     html += '<div class="br-section-label">The Foe</div>';
-    html += '<div class="br-foe">⚔ ' + _escape(enemies) + '</div>';
+    html += '<div class="br-foe">' + kwi('battles') + ' ' + _escape(enemies) + '</div>';
     html += '</div>';
 
     // ── Party outcome ──
@@ -241,7 +241,7 @@
     html += '<div class="br-section-label">The Party</div>';
     if (survivorNames.length) {
       html += '<div class="br-party-row">'
-        + survivorNames.map(n => '<span class="br-survivor">✓ ' + _escape(n) + '</span>').join('')
+        + survivorNames.map(n => '<span class="br-survivor">' + kwi('check') + ' ' + _escape(n) + '</span>').join('')
         + '</div>';
     }
     if (fallenNames.length) {
@@ -255,7 +255,7 @@
     if (won && data.reward_wealth > 0) {
       html += '<div class="br-section">';
       html += '<div class="br-section-label">Reward</div>';
-      html += '<div class="br-reward">🪙 +' + data.reward_wealth + ' gold</div>';
+      html += '<div class="br-reward">' + kwi('wealth') + ' +' + data.reward_wealth + ' gold</div>';
       html += '</div>';
     }
 
@@ -268,7 +268,7 @@
         html += '<div class="br-section">';
         html += '<div class="br-section-label" style="color:#c79ee0">Lost To The Battle</div>';
         deaths.forEach(e => {
-          html += '<div class="br-injury br-injury-fatal">🕯 ' + _escape(e.narrative) + '</div>';
+          html += '<div class="br-injury br-injury-fatal">' + kwi('candle') + ' ' + _escape(e.narrative) + '</div>';
         });
         html += '</div>';
       }
@@ -299,11 +299,11 @@
 
   function _severityIcon(sev) {
     switch (sev) {
-      case 'scratch':   return '🩹';
-      case 'wound':     return '🩸';
-      case 'scar':      return '⚔';
-      case 'crippling': return '💢';
-      case 'fatal':     return '🕯';
+      case 'scratch':   return kwi('scar');
+      case 'wound':     return kwi('scar');
+      case 'scar':      return kwi('sword');
+      case 'crippling': return kwi('warn');
+      case 'fatal':     return kwi('candle');
       default:          return '·';
     }
   }
@@ -348,10 +348,10 @@
       <div class="bm-card">
         <div class="bm-header">
           <div class="bm-header-info">
-            <div class="bm-header-title">⚔ Pending Battles</div>
+            <div class="bm-header-title">${kwi('battles')} Pending Battles</div>
             <div class="bm-header-sub">Quests on hold awaiting your command.</div>
           </div>
-          <button class="bm-close" onclick="closeBattlesModal()" aria-label="Close">✕</button>
+          <button class="bm-close" onclick="closeBattlesModal()" aria-label="Close">${kwi('close')}</button>
         </div>
         <div id="battles-list" class="bm-list"></div>
       </div>

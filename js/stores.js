@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════════════════
 //  Stores — the ores, rare materials and alloys beyond the topbar's five.
 //
-//  • A "⛏ Stores" pill after Wealth (hidden until the town discovers one)
+//  • A "Stores" pill after Wealth (hidden until the town discovers one)
 //    opens a popover: what the town holds, its rate, and how many are still
 //    undiscovered ("?? — not yet discovered").
 //  • "New discovery!" cards for discoveries the player hasn't seen
@@ -41,7 +41,7 @@
     el.setAttribute('tabindex', '0');
     el.setAttribute('aria-haspopup', 'dialog');
     el.title = 'Ores, rare materials and alloys';
-    el.innerHTML = '<span class="rs-pick" aria-hidden="true">⛏</span><span class="res-val">Stores</span><span class="rs-caret" aria-hidden="true">▾</span>';
+    el.innerHTML = '<span class="rs-pick" aria-hidden="true">' + kwi('pick') + '</span><span class="res-val">Stores</span><span class="rs-caret" aria-hidden="true">▾</span>';
     el.addEventListener('click', e => { e.stopPropagation(); toggle(); });
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
     anchor.insertAdjacentElement('afterend', el);
@@ -82,10 +82,10 @@
       if (!rows.length) return '';
       return `<div class="sp-group">${esc(R().GROUP_LABEL[g])}</div>` + rows.join('');
     }).join('');
-    return `<div class="sp-head">⛏ Stores <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('stores')">?</button><button class="sp-x" aria-label="Close" onclick="KWStores.close()">✕</button></div>
+    return `<div class="sp-head">${kwi('pick')} Stores <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('stores')">?</button><button class="sp-x" aria-label="Close" onclick="KWStores.close()">${kwi('close')}</button></div>
       ${body}
-      ${hidden ? `<div class="sp-row sp-unknown"><span class="sp-ic">❔</span><span class="sp-name">?? — ${hidden} more not yet discovered</span></div>
-        <div class="sp-hint">Mines, hills and mountain outposts turn up ores. Rarer finds need research${typeof openLibrary === 'function' ? ' — <button type="button" class="sp-link" onclick="KWStores.close();openLibrary()">📚 Library</button>' : ''}.</div>` : ''}`;
+      ${hidden ? `<div class="sp-row sp-unknown"><span class="sp-ic">${kwi('ask')}</span><span class="sp-name">?? — ${hidden} more not yet discovered</span></div>
+        <div class="sp-hint">Mines, hills and mountain outposts turn up ores. Rarer finds need research${typeof openLibrary === 'function' ? ' — <button type="button" class="sp-link" onclick="KWStores.close();openLibrary()">' + kwi('book') + ' Library</button>' : ''}.</div>` : ''}`;
   }
 
   function toggle() {
@@ -134,7 +134,7 @@
       <h3 id="disc-h">${list.length === 1 ? 'New discovery!' : list.length + ' new discoveries!'}</h3>
       ${list.map(d => `<div class="disc-item"><b>${esc(R().icon(d.key))} ${esc(R().label(d.key))}</b>
         <span>${esc(R().sourceHint(d.key) || '')}</span></div>`).join('')}
-      <p class="disc-note">Recipes that called for it no longer show “??”. It's in your ⛏ Stores.</p>
+      <p class="disc-note">Recipes that called for it no longer show “??”. It's in your ${kwi('pick')} Stores.</p>
       <button class="disc-ok">Wonderful</button></div>`;
     const done = () => {
       ov.remove(); _showing = false;

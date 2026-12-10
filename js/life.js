@@ -33,7 +33,7 @@
     const parts = [];
     parts.push(`<p class="kwl-memorial">${esc(c.memorial || `${c.name} is remembered.`)}</p>`);
     if (inh && inh.items && inh.items.length) {
-      parts.push(`<div class="kw-box"><div class="kw-box-title">Heirlooms</div>${inh.items.map(n => `<div class="kw-list-row"><span class="kw-list-row-icon">🗝</span><span class="kw-list-row-main">${esc(n)}</span></div>`).join('')}
+      parts.push(`<div class="kw-box"><div class="kw-box-title">Heirlooms</div>${inh.items.map(n => `<div class="kw-list-row"><span class="kw-list-row-icon">${kwi('key')}</span><span class="kw-list-row-main">${esc(n)}</span></div>`).join('')}
         <div class="kw-note">Carried by their family, an heirloom works a little better: +5%, more with each generation it is handed down.</div></div>`);
     }
     if (inh && inh.status === 'open') {

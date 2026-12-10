@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════
-//  Dev Tools → 📊 Careers: the server-wide balance overview and the live
+//  Dev Tools → Careers: the server-wide balance overview and the live
 //  tuning multipliers (GET /api/careers/admin/balance, POST …/tuning).
 //
 //  Per class: how many citizens, a level histogram (Lv1–20), the median

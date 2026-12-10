@@ -123,7 +123,7 @@
         const was = art.querySelector(`:scope > .kwe-fire[data-kwe="${id}"]`);
         if (was && (was.getAttribute('data-pic') === '1') === hasPic('event_fire')) continue;
         if (was) was.remove();   // its picture has arrived since it was drawn
-        const b = button('kwe-fire', m, `Fire at the ${m.subject.building.replace(/_/g, ' ')}! Choose what to do`, pictureOr('event_fire', FLAMES, 'kwe-flames') + '<i class="kwe-smoke"></i><i class="kwe-smoke kwe-smoke-2"></i><i class="kwe-smoke kwe-smoke-3"></i><span class="kwe-alarm" aria-hidden="true">🔥</span>');
+        const b = button('kwe-fire', m, `Fire at the ${m.subject.building.replace(/_/g, ' ')}! Choose what to do`, pictureOr('event_fire', FLAMES, 'kwe-flames') + '<i class="kwe-smoke"></i><i class="kwe-smoke kwe-smoke-2"></i><i class="kwe-smoke kwe-smoke-3"></i><span class="kwe-alarm" aria-hidden="true">' + kwi('fire') + '</span>');
         b.addEventListener('click', e => { e.stopPropagation(); if (global.KWMoments) global.KWMoments.open(m.id); });   // clickChoice('fire') is null: the choices are in the dialogue
         art.appendChild(b);
       } else if (sc === 'lost_child' && LO && LO._placeOf && C && C._groundPoint) {

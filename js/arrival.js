@@ -8,7 +8,7 @@ const ZONES = [
     bonuses: ['Timber +4/hr', 'Stone +2/hr', 'Natural cover'],
     bestFor: ['Badgers', 'Moles'],
     notes: ['You may found new outposts in the surrounding wood', 'Resettlement is possible as your realm expands', 'Placement within this zone is chosen by fate'],
-    bg: '/assets/zone_forest.png', emoji: '🌲',
+    bg: '/assets/zone_forest.png', emoji: 'land',
   },
   {
     id: 'riverside', name: 'Riverside Vale',
@@ -17,7 +17,7 @@ const ZONES = [
     bonuses: ['Wealth +4/hr', 'Food +2/hr', 'Trade routes'],
     bestFor: ['Otters', 'Foxes', 'Mice'],
     notes: ['River tiles support dock outposts later', 'Resettlement is possible as your realm expands', 'Placement within this zone is chosen by fate'],
-    bg: '/assets/zone_riverside.png', emoji: '🌊',
+    bg: '/assets/zone_riverside.png', emoji: 'water',
   },
   {
     id: 'highland', name: 'Highland Crags',
@@ -26,7 +26,7 @@ const ZONES = [
     bonuses: ['Stone +4/hr', 'Iron +4/hr', 'High ground defence'],
     bestFor: ['Badgers', 'Moles'],
     notes: ['Mountain tiles can be mined for rare metals', 'Resettlement is possible as your realm expands', 'Placement within this zone is chosen by fate'],
-    bg: '/assets/zone_highland.png', emoji: '⛰',
+    bg: '/assets/zone_highland.png', emoji: 'mountain',
   },
   {
     id: 'heartlands', name: 'Open Heartlands',
@@ -35,7 +35,7 @@ const ZONES = [
     bonuses: ['Food +3/hr', 'Growth +20%', 'Fast movement'],
     bestFor: ['Mice', 'Hares'],
     notes: ['Plains expand quickly — ideal for early growth', 'Resettlement is possible as your realm expands', 'Placement within this zone is chosen by fate'],
-    bg: '/assets/zone_heartlands.png', emoji: '🌿',
+    bg: '/assets/zone_heartlands.png', emoji: 'leaf',
   },
   {
     id: 'marsh', name: 'Misty Marshlands',
@@ -44,7 +44,7 @@ const ZONES = [
     bonuses: ['Food +2/hr', 'Timber +2/hr', 'Natural stealth'],
     bestFor: ['Otters', 'Hares', 'Foxes'],
     notes: ['Marsh terrain slows enemy movement', 'Resettlement is possible as your realm expands', 'Placement within this zone is chosen by fate'],
-    bg: '/assets/zone_marsh.png', emoji: '🌾',
+    bg: '/assets/zone_marsh.png', emoji: 'food',
   },
 ];
 
@@ -121,7 +121,7 @@ function arrivalSpeciesNext() { arrivalSpeciesIdx = (arrivalSpeciesIdx + 1) % SP
 function renderArrivalZone(instant = false) {
   const zone = ZONES[arrivalZoneIdx];
   const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-  set('arrival-zone-emoji', zone.emoji);
+  { const z = document.getElementById('arrival-zone-emoji'); if (z) z.innerHTML = kwi(zone.emoji); }   // an icon name (js/icons.js)
   set('arrival-zone-name', zone.name);
   set('arrival-zone-subtitle', zone.subtitle);
   set('arrival-zone-desc', zone.description);
@@ -129,7 +129,7 @@ function renderArrivalZone(instant = false) {
   set('arrival-zone-counter', `${arrivalZoneIdx + 1} / ${ZONES.length}`);
 
   const bonusesEl = document.getElementById('arrival-zone-bonuses');
-  if (bonusesEl) bonusesEl.innerHTML = zone.bonuses.map(b => `<div class="arrival-bonus">✦ ${b}</div>`).join('');
+  if (bonusesEl) bonusesEl.innerHTML = zone.bonuses.map(b => `<div class="arrival-bonus">${kwi('spark')} ${b}</div>`).join('');
   const notesEl = document.getElementById('arrival-zone-notes');
   if (notesEl) notesEl.innerHTML = zone.notes.map(n => `<div class="arrival-zone-note">◦ ${n}</div>`).join('');
 

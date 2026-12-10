@@ -3,7 +3,7 @@
 //
 //  Withered camps (map tiles with a camp) get a dark tent-and-skull marker.
 //  A glowing red trail from where the raiders gather (their camp or village)
-//  to the spot they will strike, dashes marching toward it, a 🔥 that creeps
+//  to the spot they will strike, dashes marching toward it, a that creeps
 //  along the trail as the countdown runs, and a pulsing red ring on the
 //  target tile.
 //
@@ -59,8 +59,8 @@
         ctx.fillStyle = 'rgba(30,10,6,0.82)';
         ctx.beginPath(); ctx.arc(p.x, p.y, 15 * sc, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#8a2a1a'; ctx.lineWidth = 2 * sc; ctx.stroke();
-        ctx.font = `${Math.round(16 * sc)}px serif`; ctx.fillText('⛺', p.x, p.y + 1);
-        ctx.font = `${Math.round(10 * sc)}px serif`; ctx.fillText('💀', p.x + 10 * sc, p.y - 9 * sc);
+        KWIcon.paint(ctx, 'tent', p.x, p.y, Math.round(20 * sc));
+        KWIcon.paint(ctx, 'skull', p.x + 10 * sc, p.y - 9 * sc, Math.round(13 * sc));
       }
     }
     if (started) ctx.restore();
@@ -96,7 +96,7 @@
       ctx.beginPath(); ctx.arc(x, y, 11 * scale, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = RED; ctx.lineWidth = 2 * scale; ctx.stroke();
       ctx.font = `${Math.round(13 * scale)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('🔥', x, y + 1);
+      KWIcon.paint(ctx, 'fire', x, y, Math.round(16 * scale), '#ffd9a0');
     }
     // A pulsing ring on the spot they will strike.
     const pulse = reduced ? 0.5 : (Math.sin(anim / 260) + 1) / 2;

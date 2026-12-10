@@ -5,6 +5,7 @@
 //   1. What a sign says.
 //   2. Writing it on the plates.
 //   3. Wiring and looks.
+require('./_icons');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');

@@ -5,6 +5,7 @@
 //   2. The numbers it quotes match the game's own (server files when present).
 //   3. Wiring: Help and Messages have real titles; help.js loads.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -70,7 +71,7 @@ if (fs.existsSync(srv)) {
 
 console.log('3. Wiring');
 const main = read('js/main.js'), html = read('index.html');
-check('3a. Help opens this page; Messages and Help have real titles', /tab === 'help' && window\.KWHelp\) \{ KWHelp\.open\(\); return; \}/.test(main) && /messages: '✉ Letters'/.test(main) && /help: '❓ Help'/.test(main));
+check('3a. Help opens this page; Messages and Help have real titles', /tab === 'help' && window\.KWHelp\) \{ KWHelp\.open\(\); return; \}/.test(main) && /messages: \['letter', 'Letters'\]/.test(main) && /help: \['ask', 'Help'\]/.test(main));
 check('3b. help.js loads', /<script defer src="\/js\/help\.js\?v=\w+"><\/script>/.test(html));
 
 console.log(`\n${pass} passed, ${fail} failed`);

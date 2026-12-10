@@ -8,6 +8,7 @@
 //   5. Wiring: tags, realtime handlers, settlement view, Career tab, Dev Tools,
 //      inventory and Market show the mark.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 // Dev Tools' markup lives in kindlewood-server since Phase 4 step 5 (served to
 // admins only, GET /api/dev-tools): reading the page includes it when the server
@@ -105,10 +106,10 @@ check('quality colours', C.qualityColour('legendary') && !C.qualityColour('nope'
   await env.win.KWCrafting.open('smithy');
   const head = env.els['cf-sub'].innerHTML, crafters = env.els['cf-crafters'].innerHTML, queue = env.els['cf-queue'].innerHTML, recipes = env.els['cf-recipes'].innerHTML;
   check('header: level and places', /Level 2/.test(head) && /<b>2<\/b> \/ 2/.test(head));
-  check('crafters strip: both, first selected, queue pips, ✨ for the weaponsmith', /Ysolde/.test(crafters) && /Bram/.test(crafters) && /aria-selected="true"/.test(crafters) && /●○○○○/.test(crafters) && /✨/.test(crafters));
+  check('crafters strip: both, first selected, queue pips, spark for the weaponsmith', /Ysolde/.test(crafters) && /Bram/.test(crafters) && /aria-selected="true"/.test(crafters) && /●○○○○/.test(crafters) && /<svg class="kwi kwi-spark".*?<\/svg>/.test(crafters));
   check('queue: the active job with a timer and cancel', /data-left=/.test(queue) && /data-cf="cancel" data-id="1"/.test(queue) && /10m left/.test(queue));
   check('queue: recently made, in its quality colour', /Superior Iron Dagger/.test(queue) && /\+24 XP/.test(queue));
-  check('recipes: odds bar and time', /cf-odds/.test(recipes) && /⏱ /.test(recipes));
+  check('recipes: odds bar and time', /cf-odds/.test(recipes) && /<svg class="kwi kwi-clock".*?<\/svg> /.test(recipes));
   check('recipes: Named Blade input for a master weaponsmith', /data-name-for="iron_dagger"/.test(recipes));
   check('recipes: short materials disable Craft', /data-key="steel_sword" disabled/.test(recipes) && /cf-need short/.test(recipes));
   // Select Bram → the locked one explains itself.
@@ -168,10 +169,10 @@ check('quality colours', C.qualityColour('legendary') && !C.qualityColour('nope'
     await env.win.KWCrafting.open('smithy');
     check('6p. on the next visit it starts folded', /<details class="cf-help">/.test(env.els['cf-body'].innerHTML));
     check('6a. stall control remembers this station\'s choice', /<option value="0\.1" selected>List at \+10%<\/option>/.test(rec));
-    check('6b. a recipe the town hasn\'t learned sits under "Still to learn"', /📜 Still to learn \(1\)/.test(rec) && /Not known yet/.test(rec));
-    check('6c. a learned hidden recipe is tagged', /📜 learned/.test(rec));
+    check('6b. a recipe the town hasn\'t learned sits under "Still to learn"', /<svg class="kwi kwi-quests".*?<\/svg> Still to learn \(1\)/.test(rec) && /Not known yet/.test(rec));
+    check('6c. a learned hidden recipe is tagged', /<svg class="kwi kwi-quests".*?<\/svg> learned/.test(rec));
     check('6d. shields list their protection', /Injury risk/i.test(rec) || /−7|-7/.test(rec));
-    check('6e. queue: 🏪 tag on jobs going to a stall', /🏪 \+25%/.test(q));
+    check('6e. queue: shop tag on jobs going to a stall', /<svg class="kwi kwi-shop".*?<\/svg> \+25%/.test(q));
     check('6f. recently made: listed price, kept-home reason, a discovery', /On a stall at 48 gold/.test(q) && /Kept in the stores — All your stalls are full/.test(q) && /Worked out how to make Falchion/.test(q));
     const ov = env.els['cf-overlay'];
     await ov._listeners.click[0]({ target: { closest: s2 => (s2 === '[data-cf]' ? { dataset: { cf: 'craft', key: 'iron_dagger' }, disabled: false } : null), id: '' } });

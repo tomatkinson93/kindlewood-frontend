@@ -10,7 +10,7 @@
 //  script), main.js loadGame() and game.js's 5-minute sync call
 //  renderFamineBanner(settlement.famine).
 //
-//  Dev Tools (🍽 Famine banner, Resources tab): KWFamineDev.preview(state)
+//  Dev Tools (Famine banner, Resources tab): KWFamineDev.preview(state)
 //  draws a sample banner in this browser only; KWFamineDev.live() goes back
 //  to the server's numbers. A preview is marked "Preview" in the banner.
 //
@@ -46,18 +46,18 @@ function _drawFamineBanner(famine, preview) {
 
   let icon, title, detail;
   if (famine.state === 'famine') {
-    icon = '☠️';
+    icon = kwi('skull');
     title = 'Famine';
     const parts = [];
     if (famine.unfed_count)    parts.push(famine.unfed_count + ' going hungry');
     if (famine.starving_count) parts.push(famine.starving_count + ' starving');
     detail = 'The stores are empty' + (parts.length ? ' — ' + parts.join(', ') : '') + '. Assign farmers or fishers, or trade for food.';
   } else if (famine.state === 'critical') {
-    icon = '🍽';
+    icon = kwi('meal');
     title = 'Food critical';
     detail = 'Stores empty in ' + _famineHoursLabel(famine.hours_to_empty) + ' at current rates.';
   } else { // low
-    icon = '🌾';
+    icon = kwi('food');
     title = 'Stores dwindling';
     detail = _famineHoursLabel(famine.hours_to_empty) + ' of food remaining. Consider more farmers.';
   }

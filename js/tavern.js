@@ -170,7 +170,7 @@ function _kwCountsText(c) {
     if (c.waiting) t += ` · ${c.waiting} waiting`;
     parts.push(t);
   }
-  if (c.playing) parts.push(`🎲 ${c.playing} in progress`);
+  if (c.playing) parts.push(`${kwi('dice')} ${c.playing} in progress`);
   if (!parts.length) return '<span class="kw-gs-quiet">Quiet — host the first table</span>';
   return parts.join(' · ');
 }
@@ -321,7 +321,7 @@ function _bcOpenTable() {
   }
 }
 
-// The ✕ on the table. Mid-game it asks first: leaving a live multiplayer game
+// The on the table. Mid-game it asks first: leaving a live multiplayer game
 // forfeits your seat to an AI (and if you were the last human there, the game
 // ends and counts as a loss). Solo leaves count as a loss too. After the game
 // ends it just closes.
@@ -728,12 +728,12 @@ function bcToggleHelp() {
   el.innerHTML = `<div class="bc-overlay-panel">
     <div class="bc-help-title">How the Court works</div>
     ${roles.map(k => { const r = defs[k]; return `<div class="bc-help-row ${inPlay(k) ? '' : 'bc-help-absent'}"><img class="bc-mini-card" src="${BC_CARD_IMG(k)}" alt="${r.name}" onclick="bcInspect('${k}')"><b>${r.name}</b><span>${r.power}${inPlay(k) ? '' : ' <i>(not dealt at this table)</i>'}</span></div>`; }).join('')}
-    <div class="bc-help-row"><span style="min-width:54px">🌰</span><b>Forage</b><span>+1 acorn · always safe</span></div>
-    <div class="bc-help-row"><span style="min-width:54px">🌾</span><b>Gather</b><span>+2 · anyone may block as Elder</span></div>
-    <div class="bc-help-row"><span style="min-width:54px">⚖</span><b>Banish</b><span>pay 7 · unblockable · forced at 10 acorns</span></div>
-    ${eng ? `<div class="bc-help-row"><span style="min-width:54px">🛡️</span><b>Ward</b><span>claim Hedgewitch · pay 2 · choose any seat (even yours): Pilfer &amp; Sting against it fail until your next turn. Challengeable, never blockable. Banish ignores it.</span></div>
-    <div class="bc-help-row"><span style="min-width:54px">💰</span><b>Legacy</b><span>when your Banish or Sting takes a courtier's last card, claim up to 2 of their acorns; the rest of their purse is lost.</span></div>
-    <div class="bc-help-row"><span style="min-width:54px">🪶</span><b>Tithe</b><span>claim Heron (5–6 player tables) · every rival pays you 1 acorn, or refuses by claiming the Heron themselves. Refusals can't be challenged — but the Court remembers them.</span></div>
+    <div class="bc-help-row"><span style="min-width:54px">${kwi('acorn')}</span><b>Forage</b><span>+1 acorn · always safe</span></div>
+    <div class="bc-help-row"><span style="min-width:54px">${kwi('food')}</span><b>Gather</b><span>+2 · anyone may block as Elder</span></div>
+    <div class="bc-help-row"><span style="min-width:54px">${kwi('market')}</span><b>Banish</b><span>pay 7 · unblockable · forced at 10 acorns</span></div>
+    ${eng ? `<div class="bc-help-row"><span style="min-width:54px">${kwi('clan')}</span><b>Ward</b><span>claim Hedgewitch · pay 2 · choose any seat (even yours): Pilfer &amp; Sting against it fail until your next turn. Challengeable, never blockable. Banish ignores it.</span></div>
+    <div class="bc-help-row"><span style="min-width:54px">${kwi('wealth')}</span><b>Legacy</b><span>when your Banish or Sting takes a courtier's last card, claim up to 2 of their acorns; the rest of their purse is lost.</span></div>
+    <div class="bc-help-row"><span style="min-width:54px">${kwi('quill')}</span><b>Tithe</b><span>claim Heron (5–6 player tables) · every rival pays you 1 acorn, or refuses by claiming the Heron themselves. Refusals can't be challenged — but the Court remembers them.</span></div>
     <div class="bc-help-row"><span style="min-width:54px">🟣</span><b>Bluffs</b><span>on your turn, actions your hidden cards back are listed as <b>Safe</b>; the rest are <b>Bluffs</b> (purple) — legal, but a challenge will catch you.</span></div>
     ${s && s.seasonsEnabled ? `<div class="bc-help-note"><b>Court Seasons</b> — each round a new season turns: ${Object.values(BC_SEASONS).map(x => `${x.icon} <b>${x.name}</b> (${x.text.toLowerCase()})`).join(' · ')}.</div>` : ''}` : ''}
     <div class="bc-help-note">Role actions and blocks are claims — true or not. Anyone may <b>challenge</b>: if the claimant proves it, the challenger loses a card; if they bluffed, they do. Lose both cards and you leave the Court. Last courtier standing wins <b>4 gold</b>.</div>
@@ -1167,8 +1167,8 @@ function bcmpOnOver(msg) {
   const g = document.getElementById('bcmp-game');
   if (g) {
     const banner = mineWon
-      ? '👑 You hold the last seat at the Briarwood Court! <strong>+4 gold</strong>'
-      : `👑 ${_esc(msg.winnerName || 'A rival')} holds the last seat.`;
+      ? kwi('crown') + ' You hold the last seat at the Briarwood Court! <strong>+4 gold</strong>'
+      : `${kwi('crown')} ${_esc(msg.winnerName || 'A rival')} holds the last seat.`;
     _bcPromptSet(`<div class="card-game-message">${banner}</div>${_bcmpEndOptions()}`, true, true);
   }
 }
@@ -1231,7 +1231,7 @@ function _bcmpRender() {
       ${rxLabel ? `<div class="bc-seat-react">${rxLabel}</div>` : ''}
       ${warded ? _bcWardBadge(s) : ''}
       <div class="bc-seat-name">${_esc(p.name)}${p.isAI ? ' <span class="lobby-ai-tag">AI</span>' : ''}</div>
-      <div class="bc-seat-acorns">🌰 ${p.acorns}</div>
+      <div class="bc-seat-acorns">${kwi('acorn')} ${p.acorns}</div>
       <div class="bc-seat-cards">${p.cards.map(c => _bcmpCardHtml(c)).join('')}</div>
     </div>`;
   }).join('');
@@ -1246,19 +1246,19 @@ function _bcmpRender() {
   const sheetHead = hasDecision ? `<div class="bc-sheet-head" onclick="bcSheetToggle()">
       <span class="bc-sheet-hand">${me.cards.map(c => c.role
         ? `<img class="${c.revealed ? 'dead' : ''}" src="${BC_CARD_IMG(c.role)}" alt="${BC_ROLES_ALL[c.role].name}">` : '').join('')}</span>
-      <span class="bc-sheet-acorns">🌰 ${me.acorns}</span>
+      <span class="bc-sheet-acorns">${kwi('acorn')} ${me.acorns}</span>
       <span class="bc-sheet-label">${_bcmp.sheetMin ? 'Your move — tap to decide' : ''}</span>
       <span class="bc-sheet-min">${_bcmp.sheetMin ? '▴' : '▾'}</span>
     </div>` : '';
 
   const absent = _bcmp.absent && Object.keys(_bcmp.absent).length ? Object.values(_bcmp.absent) : null;
-  const absentBanner = absent ? `<div class="bcmp-absent">⚠ ${absent.map(_esc).join(', ')} disconnected — waiting for them to return…${_bcmp.isHost ? ' <button class="cg-btn secondary" onclick="bcmpEndGame()">End game</button>' : ''}</div>` : '';
+  const absentBanner = absent ? `<div class="bcmp-absent">${kwi('warn')} ${absent.map(_esc).join(', ')} disconnected — waiting for them to return…${_bcmp.isHost ? ' <button class="cg-btn secondary" onclick="bcmpEndGame()">End game</button>' : ''}</div>` : '';
   const meActing = s.turnSeat === meSeat && s.phase === 'action';
   const meWarded = s.ward && s.ward.protectedSeat === meSeat;
   area.innerHTML = `
     <div class="card-game briar">
       <div class="card-game-title">
-        <span class="bc-title-name">🌿 Briarwood Court</span>
+        <span class="bc-title-name">${kwi('leaf')} Briarwood Court</span>
         <span id="bcmp-deadline" class="bcmp-deadline">${_bcmpDeadlineText(s)}</span>
         <span class="bc-title-tools"><button class="bc-help-btn" onclick="bcToggleHelp()" aria-label="Help">?</button>${typeof gameAudioControlHtml === 'function' ? gameAudioControlHtml() : ''}</span>
       </div>
@@ -1272,7 +1272,7 @@ function _bcmpRender() {
       <div class="bc-you-seat bc-seat you ${meActing ? 'acting' : ''} ${!me.alive ? 'out' : ''} ${meWarded ? 'warded' : ''}" data-seat="${meSeat}">
         ${meWarded ? _bcWardBadge(s) : ''}
         <div class="bc-seat-name">You${meActing ? ' <span class="bc-you-turn">— your move</span>' : ''}</div>
-        <div class="bc-seat-acorns">🌰 ${me.acorns}</div>
+        <div class="bc-seat-acorns">${kwi('acorn')} ${me.acorns}</div>
         <div class="bc-hand">${me.cards.map(c => _bcmpHandCard(c)).join('')}</div>
       </div>
       <div class="bc-center">
@@ -1299,7 +1299,7 @@ function bcSheetToggle() {
 
 // ── Challenge arrow ──
 // When anyone challenges anyone (AI vs AI included), draw a purple
-// "⚔ Challenge" arrow from challenger to challenged, then stamp the result on
+// "Challenge" arrow from challenger to challenged, then stamp the result on
 // the challenged seat: green "holds the X" or red "Bluff!". Driven by the
 // engine's lastChallenge event (deduped on seq), on a body-level layer so
 // table re-renders underneath don't cut it short.
@@ -1338,9 +1338,9 @@ function _bcChallengeFx(s) {
       <path class="bc-fx-line" d="M${x1},${y1} Q${cx},${cy} ${ex},${ey}" pathLength="100" fill="none"
         marker-end="url(#bcfx-head)" style="--len:100"></path>
     </svg>
-    <div class="bc-fx-label" style="left:${mx}px;top:${my}px">⚔ Challenge</div>
+    <div class="bc-fx-label" style="left:${mx}px;top:${my}px">${kwi('battles')} Challenge</div>
     <div class="bc-fx-result ${ev.held ? 'held' : 'bluff'}" style="left:${x2}px;top:${rb.top}px">
-      ${ev.held ? `✓ Holds the ${_esc(role)}` : '✗ Bluff!'}</div>`;
+      ${ev.held ? `${kwi('check')} Holds the ${_esc(role)}` : kwi('close') + ' Bluff!'}</div>`;
   document.body.appendChild(layer);
   setTimeout(() => layer.classList.add('leaving'), 2400);
   setTimeout(() => layer.remove(), 3000);
@@ -1350,7 +1350,7 @@ function _bcChallengeFx(s) {
 function _bcWardBadge(s) {
   const caster = s.players.find(p => p.seat === s.ward.expiresOnSeat);
   const by = caster ? (caster.seat === _bcmp.mySeat ? 'you' : caster.name) : 'a Hedgewitch';
-  return `<div class="bc-ward-badge" title="Warded by ${_esc(by)} — Pilfer and Sting fail against this seat until ${_esc(by)}'s next turn">🛡️</div>`;
+  return `<div class="bc-ward-badge" title="Warded by ${_esc(by)} — Pilfer and Sting fail against this seat until ${_esc(by)}'s next turn">${kwi('clan')}</div>`;
 }
 
 // Court Seasons banner. Flips in when the season changes (tracked per table so
@@ -1448,7 +1448,7 @@ let _bcmpDeadlineTimer = null;
 function _bcmpDeadlineText(s) {
   if (!s || s.phase === 'gameover' || !s.deadlineAt) return '';
   const remain = Math.max(0, Math.ceil((s.deadlineAt - Date.now()) / 1000));
-  return `⏳ auto-resolves in ${remain}s`;
+  return `${kwi('hourglass')} auto-resolves in ${remain}s`;
 }
 function _bcmpEnsureDeadlineTimer() {
   if (_bcmpDeadlineTimer) return;
@@ -1472,8 +1472,8 @@ function _bcReactionClass(p) {
 function _bcReactionLabel(p) {
   // 'passed' renders as a wax-seal stamp (styled in CSS via .react-passed);
   // the others stay as small status pills.
-  return { passed: 'PASSED', challenging: '⚔ Challenging', blocking: '🛡 Blocking',
-           paid: 'PAID', refused: '🪶 Refused' }[p.reaction] || '';
+  return { passed: 'PASSED', challenging: kwi('battles') + ' Challenging', blocking: kwi('clan') + ' Blocking',
+           paid: 'PAID', refused: kwi('quill') + ' Refused' }[p.reaction] || '';
 }
 
 // After each render, scan the newest log line for a just-resolved challenge
@@ -1528,10 +1528,10 @@ function _bcmpCardHtml(c) {
   if (c.revealed && c.role) {
     return `<div class="bc-card revealed-img"><img src="${BC_CARD_IMG(c.role)}" alt="${BC_ROLES_ALL[c.role].name}"></div>`;
   }
-  return `<div class="bc-card back">✸</div>`;
+  return `<div class="bc-card back">${kwi('spark')}</div>`;
 }
 function _bcmpHandCard(c) {
-  if (!c.role) return `<div class="bc-hand-card back-lg">✸</div>`;
+  if (!c.role) return `<div class="bc-hand-card back-lg">${kwi('spark')}</div>`;
   const r = BC_ROLES_ALL[c.role];
   return `<div class="bc-hand-card ${c.revealed ? 'dead' : ''}" title="${r.name} — ${r.power}">
     <img src="${BC_CARD_IMG(c.role)}" alt="${r.name}"></div>`;
@@ -1557,11 +1557,11 @@ function _bcmpTracker(s) {
 // ── Decide what this player can do in the current phase ──
 function _bcmpPrompt(s, me, myTurn) {
   if (!me.alive) {
-    if (_bcmp.spectating) return `<div class="bc-question bc-waiting">👁 Spectating — the Court plays on without you.</div>
+    if (_bcmp.spectating) return `<div class="bc-question bc-waiting">${kwi('eye')} Spectating — the Court plays on without you.</div>
       <div class="bc-options">${_b('← Leave table', 'bcForfeitAndLeave()', 'secondary')}</div>`;
     const humansIn = s.players.some(p => p.alive && !p.isAI);
-    return `<div class="bc-question">🍂 You have been cast out of the Court.${humansIn ? '' : ' Only courtiers remain.'}</div>
-      <div class="bc-options">${_b('👁 Spectate', 'bcSpectate()')}${_b('← Leave table', 'bcForfeitAndLeave()', 'secondary')}</div>`;
+    return `<div class="bc-question">${kwi('leaffall')} You have been cast out of the Court.${humansIn ? '' : ' Only courtiers remain.'}</div>
+      <div class="bc-options">${_b(kwi('eye') + ' Spectate', 'bcSpectate()')}${_b('← Leave table', 'bcForfeitAndLeave()', 'secondary')}</div>`;
   }
   const P = s.pending;
 
@@ -1572,16 +1572,16 @@ function _bcmpPrompt(s, me, myTurn) {
     const fg = s.forageGain != null ? s.forageGain : 1, gg = s.gatherGain != null ? s.gatherGain : 2;
     const acts = [];   // { action, label, onclick }
     if (me.acorns < 10) {
-      acts.push({ action: 'forage', label: `🌰 Forage (+${fg})`, onclick: `bcmpAct('forage')` });
-      acts.push({ action: 'gather', label: `🌾 Gather (+${gg})${s.gatherBlockable === false ? ' · unblockable' : ''}`, onclick: `bcmpAct('gather')` });
+      acts.push({ action: 'forage', label: `${kwi('acorn')} Forage (+${fg})`, onclick: `bcmpAct('forage')` });
+      acts.push({ action: 'gather', label: `${kwi('food')} Gather (+${gg})${s.gatherBlockable === false ? ' · unblockable' : ''}`, onclick: `bcmpAct('gather')` });
       acts.push({ action: 'decree', label: `${BC_ROLES_ALL.elder.icon} Decree (+3)`, onclick: `bcmpAct('decree')` });
       acts.push({ action: 'pilfer', label: `${BC_ROLES_ALL.magpie.icon} Pilfer`, onclick: `bcmpTarget('pilfer')` });
       if (me.acorns >= costs.sting) acts.push({ action: 'sting', label: `${BC_ROLES_ALL.adder.icon} Sting (${costs.sting})`, onclick: `bcmpTarget('sting')` });
       acts.push({ action: 'consult', label: `${BC_ROLES_ALL.owl.icon} Consult`, onclick: `bcmpAct('consult')` });
-      if (me.acorns >= costs.ward) acts.push({ action: 'ward', label: `🛡️ Ward (${costs.ward})`, onclick: `bcmpTarget('ward')` });
+      if (me.acorns >= costs.ward) acts.push({ action: 'ward', label: `${kwi('clan')} Ward (${costs.ward})`, onclick: `bcmpTarget('ward')` });
       if (_bcRoster(s).includes('heron')) acts.push({ action: 'tithe', label: `${BC_ROLES_ALL.heron.icon} Tithe`, onclick: `bcmpAct('tithe')` });
     }
-    if (me.acorns >= costs.banish) acts.push({ action: 'banish', label: `⚖ Banish (${costs.banish})`, onclick: `bcmpTarget('banish')` });
+    if (me.acorns >= costs.banish) acts.push({ action: 'banish', label: `${kwi('market')} Banish (${costs.banish})`, onclick: `bcmpTarget('banish')` });
     // Safe = needs no claim, or a hidden card of yours backs the claim.
     // Bluff = claims a role you don't hold (legal, but a challenge catches it).
     const safe = [], bluff = [];
@@ -1603,7 +1603,7 @@ function _bcmpPrompt(s, me, myTurn) {
   if (s.phase === 'challengeAction' && P.actorSeat !== me.seat && !(P.passes || []).includes(me.seat)) {
     const actor = s.players.find(p => p.seat === P.actorSeat);
     return `<div class="bc-question">${_esc(actor.name)} claims the ${BC_ROLES_ALL[P.claim].name}. Challenge?</div>
-      <div class="bc-options">${_b('⚔ Challenge', `bcmpReact('challengeAction',true)`)}${_b('Let it pass', `bcmpReact('challengeAction',false)`, 'secondary')}</div>`;
+      <div class="bc-options">${_b(kwi('battles') + ' Challenge', `bcmpReact('challengeAction',true)`)}${_b('Let it pass', `bcmpReact('challengeAction',false)`, 'secondary')}</div>`;
   }
 
   // Block (only eligible blocker who hasn't passed)
@@ -1612,8 +1612,8 @@ function _bcmpPrompt(s, me, myTurn) {
     const roles = P.action === 'gather' ? ['elder'] : (P.action === 'pilfer' ? ['magpie', 'owl'] : ['hedgewitch']);
     const onYou = P.targetSeat === me.seat;
     const opts = roles.map(r => _bcHolds(me, r)
-        ? _bt(`🛡 Block as ${BC_ROLES_ALL[r].name}`, `bcmpBlock('${r}')`, 'bc-safe-claim', `Safe — you hold the ${BC_ROLES_ALL[r].name}`)
-        : _bt(`🛡 Block as ${BC_ROLES_ALL[r].name}`, `bcmpBlock('${r}')`, 'bc-bluff', `Bluff — you don't hold the ${BC_ROLES_ALL[r].name}. A challenge will catch you.`)).join('')
+        ? _bt(`${kwi('clan')} Block as ${BC_ROLES_ALL[r].name}`, `bcmpBlock('${r}')`, 'bc-safe-claim', `Safe — you hold the ${BC_ROLES_ALL[r].name}`)
+        : _bt(`${kwi('clan')} Block as ${BC_ROLES_ALL[r].name}`, `bcmpBlock('${r}')`, 'bc-bluff', `Bluff — you don't hold the ${BC_ROLES_ALL[r].name}. A challenge will catch you.`)).join('')
       + _b('Allow it', `bcmpBlock('')`, 'secondary');
     return `<div class="bc-question">${_esc(actor.name)} uses ${P.action.toUpperCase()}${onYou ? ' on you' : ''}. Block?</div><div class="bc-options">${opts}</div>`;
   }
@@ -1622,7 +1622,7 @@ function _bcmpPrompt(s, me, myTurn) {
   if (s.phase === 'challengeBlock' && P.actorSeat === me.seat) {
     const blocker = s.players.find(p => p.seat === P.blockerSeat);
     return `<div class="bc-question">${_esc(blocker.name)} blocks as the ${BC_ROLES_ALL[P.blockRole].name}. Challenge the block?</div>
-      <div class="bc-options">${_b('⚔ Challenge', `bcmpReact('challengeBlock',true)`)}${_b('Accept', `bcmpReact('challengeBlock',false)`, 'secondary')}</div>`;
+      <div class="bc-options">${_b(kwi('battles') + ' Challenge', `bcmpReact('challengeBlock',true)`)}${_b('Accept', `bcmpReact('challengeBlock',false)`, 'secondary')}</div>`;
   }
 
   // Lose influence (only the loser)
@@ -1653,7 +1653,7 @@ function _bcmpPrompt(s, me, myTurn) {
           const who = s.players.find(p => p.seat === r);
           return `<div class="bc-refusal">
             <span class="bc-refusal-text">${BC_ROLES_ALL.heron.icon} <b>${_esc(who.name)}</b> refuses, claiming the Heron</span>
-            ${_b(`⚔ Challenge`, `bcmpTitheChallenge(${r})`)}
+            ${_b(`${kwi('battles')} Challenge`, `bcmpTitheChallenge(${r})`)}
           </div>`;
         }).join('');
         html += `<div class="bc-question">${open.length === 1 ? 'A refusal — challenge it?' : 'Refusals — challenge one?'}</div>
@@ -1662,9 +1662,9 @@ function _bcmpPrompt(s, me, myTurn) {
       }
       if (mustAnswer) {
         html += `<div class="bc-question">${_esc(actor.name)} claims the Heron and demands a tithe of 1 acorn.</div>
-          <div class="bc-options">${_b('🌰 Pay 1 acorn', `bcmpTithe(true)`)}${_bcHolds(me, 'heron')
-            ? _bt(`🛡 Refuse — claim the ${BC_ROLES_ALL.heron.name}`, `bcmpTithe(false)`, 'bc-safe-claim', 'Safe — you hold the Heron')
-            : _bt(`🛡 Refuse — claim the ${BC_ROLES_ALL.heron.name}`, `bcmpTithe(false)`, 'bc-bluff', "Bluff — you don't hold the Heron. Anyone may challenge a refusal.")}</div>
+          <div class="bc-options">${_b(kwi('acorn') + ' Pay 1 acorn', `bcmpTithe(true)`)}${_bcHolds(me, 'heron')
+            ? _bt(`${kwi('clan')} Refuse — claim the ${BC_ROLES_ALL.heron.name}`, `bcmpTithe(false)`, 'bc-safe-claim', 'Safe — you hold the Heron')
+            : _bt(`${kwi('clan')} Refuse — claim the ${BC_ROLES_ALL.heron.name}`, `bcmpTithe(false)`, 'bc-bluff', "Bluff — you don't hold the Heron. Anyone may challenge a refusal.")}</div>
           <div class="bc-claim-warn">Anyone may challenge a refusal — caught bluffing, you lose a card and pay anyway.</div>`;
       }
       return html;
@@ -1791,9 +1791,9 @@ function bcmpTarget(action) {
   const self = action === 'ward';
   const targets = s.players.filter(p => p.alive && (self || p.seat !== _bcmp.mySeat));
   const label = r => r.seat === _bcmp.mySeat ? 'Yourself' : _esc(r.name);
-  const shield = r => (s.ward && s.ward.protectedSeat === r.seat) ? ' 🛡️' : '';
+  const shield = r => (s.ward && s.ward.protectedSeat === r.seat) ? ' ' + kwi('clan') : '';
   _bcPromptSet(`<div class="bc-question">${self ? 'Whom will you ward?' : `Choose a target for ${action}:`}</div>
-    <div class="bc-options">${targets.map(r => _b(`${label(r)} (🌰${r.acorns})${shield(r)}`, `bcmpActOn('${action}',${r.seat})`)).join('')}
+    <div class="bc-options">${targets.map(r => _b(`${label(r)} (${kwi('acorn')}${r.acorns})${shield(r)}`, `bcmpActOn('${action}',${r.seat})`)).join('')}
     ${_b('← Back', 'bcmpBack()', 'secondary')}</div>`, true);
 }
 function bcmpActOn(action, targetSeat) { _bcmp.channel.send({ kind: 'action', action, targetSeat }); _bcmpAwait('Your move is in…'); }
@@ -1948,8 +1948,8 @@ function _spOver() {
   const area = document.getElementById('bcmp-game');
   if (area) {
     const banner = won
-      ? '👑 You hold the last seat at the Briarwood Court! <strong>+4 gold</strong>'
-      : `👑 ${_esc((g.players.find(p=>p.seat===g.winner)||{}).name || 'A rival')} holds the last seat.`;
+      ? kwi('crown') + ' You hold the last seat at the Briarwood Court! <strong>+4 gold</strong>'
+      : `${kwi('crown')} ${_esc((g.players.find(p=>p.seat===g.winner)||{}).name || 'A rival')} holds the last seat.`;
     _bcPromptSet(`<div class="card-game-message">${banner}</div>
       <div class="bc-options">
         <button class="cg-btn" onclick="bcSoloAgain()">Play Again</button>
@@ -2298,7 +2298,7 @@ function _sqMaybeReveal(s) {
     const sh = document.querySelector('.sq-shell');
     (sh || document.body).appendChild(layer);
   }
-  const caption = ld.outcome === 'bust' ? '💥 Bust!' : ld.outcome === 'steal' ? '🪶 Steal!' : (mine ? 'You drew' : _esc(who ? who.name : '') + ' drew');
+  const caption = ld.outcome === 'bust' ? kwi('burst') + ' Bust!' : ld.outcome === 'steal' ? kwi('quill') + ' Steal!' : (mine ? 'You drew' : _esc(who ? who.name : '') + ' drew');
   layer.innerHTML = `<div class="sq-reveal-card ${tint}">
       <img src="${SQ_IMG(ld.card)}" alt="${_esc(ld.card.label)}">
       <div class="sq-reveal-label">${caption} — ${_esc(ld.card.label)}</div>
@@ -2348,19 +2348,19 @@ function _sqShowEndScreen(msg, mineWon) {
     back.className = 'sq-end-backdrop';
     (document.querySelector('.sq-shell') || document.body).appendChild(back);
   }
-  const medals = ['🥇','🥈','🥉'];
+  const medals = [1, 2, 3].map(n => kwi('praise', 'kw-medal-' + n));
   const rows = standings.map((p, i) => `
     <div class="sq-end-row ${p.seat === _sq.mySeat ? 'me' : ''} ${i === 0 ? 'winner' : ''}">
       <span class="sq-end-rank">${medals[i] || (i + 1)}</span>
       <span class="sq-end-name">${_esc(p.name)}${p.isAI ? ' <span class="lobby-ai-tag">AI</span>' : ''}</span>
-      <span class="sq-end-score">${p.score} 🌰</span>
+      <span class="sq-end-score">${p.score} ${kwi('acorn')}</span>
     </div>`).join('');
   const factHtml = facts.length ? `<div class="sq-end-facts">
       ${facts.map(f => `<div class="sq-end-fact"><span class="sq-fact-emoji">${f.emoji}</span> <span class="sq-fact-label">${_esc(f.label)}</span><span class="sq-fact-who">${_esc(f.name)} (${f.value})</span></div>`).join('')}
     </div>` : '';
 
   back.innerHTML = `<div class="sq-end-card">
-    <div class="sq-end-title">${mineWon ? '🏆 Victory!' : 'The Hoard is Counted'}</div>
+    <div class="sq-end-title">${mineWon ? kwi('rankings') + ' Victory!' : 'The Hoard is Counted'}</div>
     <div class="sq-end-sub">${mineWon ? 'You gathered the greatest hoard — <strong>+4 gold</strong>!' : _esc((standings[0] && standings[0].name) || 'A rival') + ' wins with the greatest hoard.'}</div>
     <div class="sq-end-table">${rows}</div>
     ${factHtml}
@@ -2421,8 +2421,8 @@ function _sqRender() {
     <div class="sq-table">
       <div class="sq-roundbar">
         <span>Round ${s.round}</span>
-        <button class="sq-hoard-btn" onclick="sqToggleHoard()" title="See what's left in the pile">🌰 ${pileCount} in pile ▾</button>
-        <button class="bc-help-btn" onclick="sqToggleLedger()" title="The hoard ledger" aria-label="The hoard ledger">📜</button>
+        <button class="sq-hoard-btn" onclick="sqToggleHoard()" title="See what's left in the pile">${kwi('acorn')} ${pileCount} in pile ▾</button>
+        <button class="bc-help-btn" onclick="sqToggleLedger()" title="The hoard ledger" aria-label="The hoard ledger">${kwi('quests')}</button>
         <button class="bc-help-btn" onclick="sqToggleHelp()" title="Rules" aria-label="Rules">?</button>
         ${typeof gameAudioControlHtml === 'function' ? gameAudioControlHtml() : ''}
       </div>
@@ -2440,11 +2440,11 @@ function _sqRender() {
         </div>
 
         <div class="sq-me ${myTurn ? 'active' : ''} ${foxSelf ? 'fox-self-target' : ''} ${badgerCount ? 'badger-shield' : ''}" ${foxSelf ? `onclick="sqFoxDare(${meSeat})" title="Dare yourself"` : ''}>
-          ${badgerCount ? `<div class="sq-shield-label">🛡 BADGER'S PROTECTION${badgerCount > 1 ? ' ×' + badgerCount : ''}</div>` : ''}
+          ${badgerCount ? `<div class="sq-shield-label">${kwi('clan')} BADGER'S PROTECTION${badgerCount > 1 ? ' ×' + badgerCount : ''}</div>` : ''}
           <div class="sq-me-header">
             <span class="sq-me-name">Your stash</span>
             ${badgerCount ? `<span class="sq-badge">🦡 Badger ready${badgerCount > 1 ? ' ×' + badgerCount : ''}</span>` : ''}
-            <span class="sq-me-hoard"><span class="sq-hoard-lbl">Hoard</span><span class="sq-hoard-val">${me.score}</span><span class="sq-hoard-ac">🌰</span></span>
+            <span class="sq-me-hoard"><span class="sq-hoard-lbl">Hoard</span><span class="sq-hoard-val">${me.score}</span><span class="sq-hoard-ac">${kwi('acorn')}</span></span>
           </div>
           <div class="sq-stash sq-my-stash ${stormMine ? 'storm-pick' : ''}">${me.stash.length ? _sqStashGrouped(me.stash, {
             cardClass: stormMine ? () => 'storm-target' : null,
@@ -2572,7 +2572,7 @@ function _sqLedgerHtml() {
     return `<div class="${cls}">${_esc(t)}</div>`;
   }).join('') || '<div class="sq-empty">No moves yet — draw a card to begin the tale.</div>';
   return `<div class="bc-overlay-panel sq-ledger-panel">
-    <div class="bc-help-title">📜 The Hoard Ledger</div>
+    <div class="bc-help-title">${kwi('quests')} The Hoard Ledger</div>
     <div class="sq-ledger-scroll">${rows}</div>
     <button class="cg-btn secondary" onclick="bcCloseOverlay()">Close</button>
   </div>`;
@@ -2612,7 +2612,7 @@ function _sqPlayerBox(p, s) {
   return `<div class="sq-player ${acting ? 'acting' : ''} ${magpieActive ? 'magpie-targetable' : ''} ${foxActive ? 'fox-targetable' : ''}" ${foxActive ? `onclick="sqFoxDare(${p.seat})" title="Dare ${_esc(p.name)}"` : ''}>
     <div class="sq-player-head">
       <span class="sq-player-name">${_esc(p.name)}${p.isAI ? ' <span class="lobby-ai-tag">AI</span>' : ''}</span>
-      <span class="sq-player-score">${p.score}🌰 hoard</span>
+      <span class="sq-player-score">${p.score}${kwi('acorn')} hoard</span>
     </div>
     <div class="sq-stash" data-seat="${p.seat}">${stashCards}</div>
     <div class="sq-player-stashval">${p.stash.length ? `🤏 ${stashVal}` : ''}</div>
@@ -2704,8 +2704,8 @@ function _sqActionRow(s, me) {
   const bankTitle = canBank ? 'Bank your stash and end your turn'
     : (myTurn ? 'Bank unlocks after three safe draws' : 'Not your turn');
   return `<div class="sq-actions">
-      <button class="cg-btn ${canDraw ? '' : 'disabled'}"${canDraw ? ` onclick="${drawExpr}"` : ''} title="${_esc(drawTitle)}">🌰 Draw</button>
-      <button class="cg-btn secondary ${canBank ? '' : 'disabled'}"${canBank ? ' onclick="sqBank()"' : ''} title="${_esc(bankTitle)}">✋ Bank</button>
+      <button class="cg-btn ${canDraw ? '' : 'disabled'}"${canDraw ? ` onclick="${drawExpr}"` : ''} title="${_esc(drawTitle)}">${kwi('acorn')} Draw</button>
+      <button class="cg-btn secondary ${canBank ? '' : 'disabled'}"${canBank ? ' onclick="sqBank()"' : ''} title="${_esc(bankTitle)}">${kwi('wave')} Bank</button>
     </div>`;
 }
 
@@ -2726,7 +2726,7 @@ function _sqPrompt(s, me, myTurn) {
   if (s.phase === 'squirrel' && P && P.actorSeat === me.seat && P.choices)
     return row + `<div class="sq-question">🐿️ The Squirrel offers two — click one above to keep it.</div>`;
   if (s.phase === 'storm' && me.stash.length && !((P && P.stormResolved) || []).includes(me.seat))
-    return row + `<div class="sq-question">⛈ Storm! Click a card in <em>your stash</em> below to return that stack to the pile.</div>`;
+    return row + `<div class="sq-question">${kwi('storm')} Storm! Click a card in <em>your stash</em> below to return that stack to the pile.</div>`;
   if (s.phase === 'magpie' && P && P.actorSeat === me.seat) {
     const any = s.players.some(p => p.seat !== me.seat && p.stash.some(c => c.kind !== 'lucky7'));
     return row + `<div class="sq-question">🐦 Magpie — click a highlighted card above to steal it${any ? '' : ' (nothing to steal — drawing continues)'}.</div>`;
@@ -2869,7 +2869,7 @@ function sqToggleHelp() {
     (document.querySelector('.sq-shell') || document.body).appendChild(el);
   }
   el.innerHTML = `<div class="sq-help-card">
-    <button class="sq-help-x" onclick="document.getElementById('sq-help-modal').classList.remove('open')" aria-label="Close">✕</button>
+    <button class="sq-help-x" onclick="document.getElementById('sq-help-modal').classList.remove('open')" aria-label="Close">${kwi('close')}</button>
     <div class="sq-help-h">Squirrel's Stash</div>
     <div class="sq-help-rules">
       <p>Draw acorns from the pile to build your <b>stash</b>. Your first <b>3 draws each turn are safe</b>. After that, drawing a number already in your stash <b>busts</b> you — the whole stash is lost.</p>

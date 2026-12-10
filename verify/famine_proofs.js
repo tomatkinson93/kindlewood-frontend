@@ -5,6 +5,7 @@
 //   2. Dev Tools: preview any state, it survives a sync, Back to live restores.
 //   3. Wiring: loaded, placed over the map, called on load and every sync.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 // Dev Tools' markup lives in kindlewood-server since Phase 4 step 5 (served to
 // admins only, GET /api/dev-tools): reading the page includes it when the server

@@ -23,10 +23,10 @@
         <span class="kws-opt-l">${esc(x.label)}${x.key === o.fallback ? ' <span class="kws-default">default</span>' : ''}</span>
         ${x.hint ? `<span class="kws-opt-h">${esc(x.hint)}</span>` : ''}</button>`).join('');
     return `<div class="kws" role="dialog" aria-modal="false" aria-labelledby="kws-title" aria-describedby="kws-text">
-      <div class="kws-portrait" aria-hidden="true">${esc(o.icon || '🍂')}</div>
+      <div class="kws-portrait" aria-hidden="true">${(o.icon ? esc(o.icon) : kwi('leaffall'))}</div>
       <div class="kws-main">
         <div class="kws-head"><span class="kws-speaker">${esc(o.speaker || '')}</span><span class="kws-title" id="kws-title">${esc(o.title || '')}</span>
-          <button type="button" class="kws-x" data-kws-close aria-label="Close">✕</button></div>
+          <button type="button" class="kws-x" data-kws-close aria-label="Close">${kwi('close')}</button></div>
         <p class="kws-text" id="kws-text">${esc(o.text || '')}</p>
         <div class="kws-opts">${opts}</div>
         ${o.note ? `<div class="kws-note">${esc(o.note)}</div>` : ''}
@@ -98,14 +98,14 @@
   // left, and a parchment box across the bottom carries their name, one line, and
   // an arrow for "next". The game behind stays visible and usable.
   //
-  //   const how = await KWSay.tell({ character: '/assets/…/elder.webp', emoji: '🐭', speaker: 'Old Bramble',
+  //   const how = await KWSay.tell({ character: '/assets/…/elder.webp', emoji: '', speaker: 'Old Bramble',
   //                                  lines: ['…', '…'], skip: 'Skip the tour', count: '3 of 14',
   //                                  note: 'You received 240 timber.', noteFrom: 1 });   // not speech: under the line, from that line on
   //   → 'done' (the last line was passed), 'skip', or null (closed)
   function tellHtml(o, i = 0) {
     const lines = o.lines || [], last = i >= lines.length - 1;
     return `<div class="kwst" data-kwst>
-      <div class="kwst-char" aria-hidden="true">${o.character ? `<img class="kwst-img" src="${esc(o.character)}" alt="" draggable="false">` : ''}<span class="kwst-emoji"${o.character ? ' hidden' : ''}>${esc(o.emoji || '🍂')}</span></div>
+      <div class="kwst-char" aria-hidden="true">${o.character ? `<img class="kwst-img" src="${esc(o.character)}" alt="" draggable="false">` : ''}<span class="kwst-emoji"${o.character ? ' hidden' : ''}>${(o.emoji ? esc(o.emoji) : kwi('leaffall'))}</span></div>
       <div class="kwst-box" role="dialog" aria-modal="false" aria-labelledby="kwst-name" aria-describedby="kwst-text" tabindex="0">
         <div class="kwst-name" id="kwst-name">${esc(o.speaker || '')}${o.count ? `<span class="kwst-count">${esc(o.count)}</span>` : ''}</div>
         <p class="kwst-text" id="kwst-text" aria-live="polite">${esc(lines[i] || '')}</p>

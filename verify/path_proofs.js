@@ -9,6 +9,7 @@
 //   5. Walking a way: pace, heading, facing.
 //   6. The lane that joins two rows runs between the buildings.
 //   7. Wiring.
+require('./_icons');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');

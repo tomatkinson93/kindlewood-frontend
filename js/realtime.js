@@ -74,7 +74,7 @@
 
     // A new battle is awaiting the player. Refresh the battles badge so
     // the red dot appears, and reload quests so the quest's timer freezes
-    // and shows "⚔ Awaiting combat".
+    // and shows "Awaiting combat".
     combat_pending(ev) {
       if (typeof refreshBattleBadge === 'function') {
         try { refreshBattleBadge(); } catch(e) {}

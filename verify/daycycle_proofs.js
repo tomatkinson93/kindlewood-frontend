@@ -4,6 +4,7 @@
 // serverDir defaults to $KW_SERVER_DIR, then ../kindlewood-server (for the
 // byte-identity check; SKIPPED and reported if absent).
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 
 const ROOT = path.join(__dirname, '..');
 const MIN = 60e3, H = 60 * MIN, DAY = 24 * H;

@@ -320,6 +320,7 @@ body.kww-open #kw-moments, body.kw-overlay #kw-moments, body.kws-open #kw-moment
 .kwf-prow-away .kwf-pwho, .kwf-prow-away .kwf-pnum { opacity: .6; }
 .kwf-star { width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--kw-radius); background: transparent; color: var(--kw-muted); font-size: var(--kw-fs-4); line-height: 1; cursor: pointer; }
 .kwf-star:hover, .kwf-star.is-on { color: var(--kw-gold); }
+.kwf-star .kwi { width: 20px; height: 20px; display: block; margin: auto; }
 .kwf-pjob { min-width: 0; }
 .kwf-pjob .kwf-role { width: 100%; }
 .kwf-pjob-t { font-size: var(--kw-fs-2); color: var(--kw-muted); }

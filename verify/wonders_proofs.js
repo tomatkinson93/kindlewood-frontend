@@ -8,6 +8,7 @@
 //   4. The banner over the map.
 //   5. Wiring: panel buttons, breakdown rows, the board, Help, Dev Tools.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 // Dev Tools' markup lives in kindlewood-server since Phase 4 step 5 (served to
 // admins only, GET /api/dev-tools): reading the page includes it when the server
@@ -36,7 +37,7 @@ const wonders = (list, o) => Object.assign({ wonders: list, locked: null, arrear
 
 console.log('1. Festival');
 let h = drawF(town(), wonders([]));
-check('1a. what it does and costs; short food is red; the button says why not', /\+10 happiness/.test(h) && /\+10% production/.test(h) && /tw-chip short" title="Food">🌿 200/.test(h) && /data-tw="festival" disabled title="Not enough food\."/.test(h));
+check('1a. what it does and costs; short food is red; the button says why not', /\+10 happiness/.test(h) && /\+10% production/.test(h) && /tw-chip short" title="Food"><svg class="kwi kwi-food".*?<\/svg> 200/.test(h) && /data-tw="festival" disabled title="Not enough food\."/.test(h));
 h = drawF(town({ festival: fest({ can_start: true, why: null }) }), wonders([]));
 check('1b. affordable: an enabled "Hold a festival"', /data-tw="festival">Hold a festival/.test(h));
 h = drawF(town({ festival: fest({ active: true, until: soon(5), why: 'A festival is already under way.' }) }), wonders([]));
@@ -54,15 +55,15 @@ check('2b. arrears: wonders dormant, happiness down, how to recover', /tw-status
 
 console.log('3. Wonder cards');
 h = draw(town(), wonders([W('a', { can_build: false, why: 'Wonders need a City.' })], { locked: 'Wonders need a City.' }));
-check('3a. locked: a 🔒 line and disabled buttons', /🔒 Wonders need a City\./.test(h) && /disabled title="Wonders need a City\."/.test(h));
+check('3a. locked: a lock line and disabled buttons', /<svg class="kwi kwi-lock".*?<\/svg> Wonders need a City\./.test(h) && /disabled title="Wonders need a City\."/.test(h));
 h = draw(town(), wonders([W('spire')]));
-check('3b. the next stage: cost chips, mithril ?? until discovered and red, time, Build', /title="Steel">.* 40/.test(h) && /tw-chip short" title="Not yet discovered">\?\? 10/.test(h) && /⏳ 12h/.test(h) && /data-tw="build" data-key="spire">Build stage 1/.test(h));
+check('3b. the next stage: cost chips, mithril ?? until discovered and red, time, Build', /title="Steel">.* 40/.test(h) && /tw-chip short" title="Not yet discovered">\?\? 10/.test(h) && /<svg class="kwi kwi-hourglass".*?<\/svg> 12h/.test(h) && /data-tw="build" data-key="spire">Build stage 1/.test(h));
 h = draw(town(), wonders([W('spire', { stage: 2, next: { stage: 3, cost: {}, items: [{ item_key: 'ancient_blueprint', qty: 1, name: 'Ancient Blueprint', icon: '📜', have: 0 }], hours: 48 }, can_build: false, why: 'Needs an Ancient Blueprint.' })]));
 check('3c. the last stage asks for an Ancient Blueprint', /tw-chip short" title="Ancient Blueprint">📜 1 Ancient Blueprint/.test(h) && (h.match(/tw-pip on/g) || []).length === 2);
 h = draw(town(), wonders([W('spire', { stage: 1, building_until: soon(10), can_build: false })]));
 check('3d. building: the stage pip striped, time left', /tw-pip building/.test(h) && /Stage 2 is going up — (9|10)h \d+m left/.test(h));
 h = draw(town(), wonders([W('spire', { stage: 3, complete: true, active: true, next: null })]));
-check('3e. complete: its bonus, a lit card', /tw-wonder done/.test(h) && /✓ Complete: \+10% all production/.test(h) && (h.match(/tw-pip on/g) || []).length === 3);
+check('3e. complete: its bonus, a lit card', /tw-wonder done/.test(h) && /<svg class="kwi kwi-check".*?<\/svg> Complete: \+10% all production/.test(h) && (h.match(/tw-pip on/g) || []).length === 3);
 h = draw(town(), wonders([W('spire', { stage: 3, complete: true, dormant: true, next: null })]));
 check('3f. dormant: greyed, says why', /tw-wonder done dormant/.test(h) && /Dormant — unpaid upkeep/.test(h));
 
@@ -81,7 +82,7 @@ check('4c. nothing to say: no banner', b.innerHTML === '' && b.className === 'to
 console.log('5. Wiring');
 const html = read('index.html'), main = read('js/main.js');
 check('5a. wonders.js and its css load; the banner sits in the stack over the map', /src="\/js\/wonders\.js\?v=\w+"/.test(html) && /href="\/css\/wonders\.css\?v=\w+"/.test(html) && /<div id="town-banner" class="town-banner" role="status"/.test(html));
-check('5b. settlement panel: Festival, and Wonders locked until a City', /KWTown\.open\(\\'festival\\'\)">🎉 Festival/.test(main) && /_gatedAction\('tier:city', '🏛 Wonders'/.test(main) && /startsWith\('tier:'\)/.test(main));
+check('5b. settlement panel: Festival, and Wonders locked until a City', /KWTown\.open\(\\'festival\\'\)">' \+ kwi\('cheer'\) \+ ' Festival/.test(main) && /_gatedAction\('tier:city', 'wonder', 'Wonders'/.test(main) && /startsWith\('tier:'\)/.test(main));
 check('5c. the banner follows load and every sync', /KWTown\.onSettlement\(gameData\.settlement\)/.test(main) && /KWTown\.onSettlement\(data\.settlement\)/.test(read('js/game.js')));
 const res = read('js/resources.js');
 check('5d. breakdown rows: town bonuses and both upkeeps', /kind === 'town_bonus'/.test(res) && /kind === 'wonder_upkeep'/.test(res) && /kind === 'city_upkeep'/.test(res) && /sum\.wonder_upkeep/.test(res));

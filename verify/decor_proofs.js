@@ -4,6 +4,7 @@
 // placed and the charm (lib/decor.js there); the scene draws and asks.
 //   node verify/decor_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -57,7 +58,7 @@ console.log('3. Build mode');
 console.log('4. Charm');
 {
   const html = K._charmHtml({ charm: { score: 23.4, bonus: 2, line: 'Charm 23: +2 happiness for everyone (7 more for +3).' } });
-  check('4a. one line for the town card', /🌷 charm 23 \(\+2\)/.test(html) && /title="Charm 23: \+2 happiness for everyone/.test(html));
+  check('4a. one line for the town card', /<svg class="kwi kwi-flower".*?<\/svg> charm 23 \(\+2\)/.test(html) && /title="Charm 23: \+2 happiness for everyone/.test(html));
   check('4b. nothing placed: nothing shown', K._charmHtml({ charm: { score: 0, bonus: 0, line: '' } }) === '' && K._charmHtml(null) === '');
   check('4c. the town card carries it', /global\.KWDecor \? global\.KWDecor\.charmHtml\(\) : ''/.test(CX));
   check('4d. the bar shows the server\'s line: what it gives and what more is needed', /esc\(c \? c\.line : ''\)/.test(J));

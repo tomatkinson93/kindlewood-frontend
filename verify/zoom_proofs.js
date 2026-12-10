@@ -6,6 +6,7 @@
 //   3. Hands: pinch, Ctrl + wheel, drag, the two buttons.
 //   4. Keys: which key does what, and when they rest.
 //   5. Following up and down; Help; the icons.
+require('./_icons');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');

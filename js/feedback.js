@@ -25,12 +25,12 @@ function _fbRenderSubmit() {
   const m = document.getElementById('feedback-modal');
   if (!m) return;
   m.innerHTML = '<div class="fb-modal">'
-    + '<div class="fb-head"><span>🐞 Bug Report / Feedback</span><button class="fb-close" onclick="closeFeedback()" aria-label="Close">✕</button></div>'
+    + '<div class="fb-head"><span>' + kwi('bug') + ' Bug Report / Feedback</span><button class="fb-close" onclick="closeFeedback()" aria-label="Close">' + kwi('close') + '</button></div>'
     + '<div class="fb-tabs"><button class="fb-tab on" onclick="_fbRenderSubmit()">Submit</button>'
     + '<button class="fb-tab" onclick="_fbRenderList()">View Reports</button></div>'
     + '<div class="fb-body">'
     + '  <label class="fb-lbl">Type</label>'
-    + '  <select class="fb-in" id="fb-kind"><option value="bug">🐞 Bug</option><option value="suggestion">💡 Suggestion</option></select>'
+    + '  <select class="fb-in" id="fb-kind"><option value="bug">' + kwi('bug') + ' Bug</option><option value="suggestion">' + kwi('bulb') + ' Suggestion</option></select>'
     + '  <label class="fb-lbl">Title</label>'
     + '  <input class="fb-in" id="fb-title" placeholder="Short summary…" maxlength="200">'
     + '  <label class="fb-lbl">Details</label>'
@@ -61,7 +61,7 @@ async function _fbRenderList() {
   const m = document.getElementById('feedback-modal');
   if (!m) return;
   m.innerHTML = '<div class="fb-modal">'
-    + '<div class="fb-head"><span>🐞 Reports</span><button class="fb-close" onclick="closeFeedback()" aria-label="Close">✕</button></div>'
+    + '<div class="fb-head"><span>' + kwi('bug') + ' Reports</span><button class="fb-close" onclick="closeFeedback()" aria-label="Close">' + kwi('close') + '</button></div>'
     + '<div class="fb-tabs"><button class="fb-tab" onclick="_fbRenderSubmit()">Submit</button>'
     + '<button class="fb-tab on" onclick="_fbRenderList()">View Reports</button></div>'
     + '<div class="fb-body" id="fb-list"><div class="fb-muted">Loading…</div></div></div>';
@@ -79,7 +79,7 @@ async function _fbRenderList() {
 
 function _fbCard(r, admin) {
   const when = new Date(r.created_at).toLocaleString();
-  const icon = r.kind === 'suggestion' ? '💡' : '🐞';
+  const icon = r.kind === 'suggestion' ? kwi('bulb') : kwi('bug');
   const resolved = r.status === 'resolved';
   return '<div class="fb-card' + (resolved ? ' resolved' : '') + '">'
     + '<div class="fb-card-head"><span>' + icon + ' <b>' + _fbEsc(r.title) + '</b></span>'
@@ -87,14 +87,14 @@ function _fbCard(r, admin) {
     + (r.body ? '<div class="fb-card-body">' + _fbEsc(r.body) + '</div>' : '')
     + (admin
       ? '<div class="fb-card-actions">'
-        + '<button class="fb-mini" onclick="_fbToggle(' + r.id + ',\'' + (resolved ? 'open' : 'resolved') + '\')">' + (resolved ? '↩ Reopen' : '✓ Resolve') + '</button>'
-        + '<button class="fb-mini fb-del" onclick="_fbDelete(' + r.id + ')">🗑 Delete</button>'
+        + '<button class="fb-mini" onclick="_fbToggle(' + r.id + ',\'' + (resolved ? 'open' : 'resolved') + '\')">' + (resolved ? '↩ Reopen' : kwi('check') + ' Resolve') + '</button>'
+        + '<button class="fb-mini fb-del" onclick="_fbDelete(' + r.id + ')">' + kwi('trash') + ' Delete</button>'
         + '</div>'
-      : '<div class="fb-meta">' + (resolved ? '✓ Resolved' : 'Open') + '</div>')
+      : '<div class="fb-meta">' + (resolved ? kwi('check') + ' Resolved' : 'Open') + '</div>')
     + '</div>';
 }
 async function _fbToggle(id, status) { await apiFetch('/api/feedback/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) }); _fbRenderList(); }
 async function _fbDelete(id) { if (!await KWDialog.confirm({ title: 'Delete this report?', ok: 'Delete', danger: true })) return; await apiFetch('/api/feedback/' + id, { method: 'DELETE' }); _fbRenderList(); }
 
-function _fbFeedback(msg) { const el = document.getElementById('fb-feedback'); if (!el) return; el.textContent = msg; el.style.color = msg.startsWith('✓') ? '#8ecf7e' : '#e07a6a'; setTimeout(() => { if (el) el.textContent = ''; }, 3500); }
+function _fbFeedback(msg) { const el = document.getElementById('fb-feedback'); if (!el) return; el.innerHTML = KWIcon.rich(msg); el.style.color = msg.startsWith('✓') ? '#8ecf7e' : '#e07a6a'; setTimeout(() => { if (el) el.textContent = ''; }, 3500); }
 function _fbEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }

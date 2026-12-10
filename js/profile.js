@@ -51,7 +51,7 @@ async function renderHonors(prefix, username) {
     // Title under the username
     const titleEl = document.getElementById(`${prefix}-title`);
     if (titleEl && d.title) {
-      titleEl.textContent = `✦ ${d.title}`;
+      titleEl.innerHTML = kwi('spark') + ' ' + escHtml(d.title);
       titleEl.hidden = false;
     }
 
@@ -61,8 +61,8 @@ async function renderHonors(prefix, username) {
       const slots = [...d.cabinet.slice(0, 3)];
       while (slots.length < 3) slots.push(null);
       cab.innerHTML = slots.map(t => t
-        ? `<div class="pm-cabinet-slot filled" title="${escHtml(t.name)}">${escHtml(t.icon || '🏆')}</div>`
-        : `<div class="pm-cabinet-slot empty">✦</div>`
+        ? `<div class="pm-cabinet-slot filled" title="${escHtml(t.name)}">${t.icon ? escHtml(t.icon) : kwi('rankings')}</div>`
+        : `<div class="pm-cabinet-slot empty">${kwi('spark')}</div>`
       ).join('');
       const hint = cab.parentElement?.querySelector('.pm-cabinet-hint');
       if (hint) hint.remove();
@@ -172,7 +172,7 @@ async function saveProfile() {
 }
 
 function renderSettlementCard(name, meta, tier) {
-  const emoji = TIER_EMOJI[tier] || '🏕';
+  const emoji = TIER_EMOJI[tier] || kwi('tent');
   return `
     <div class="pm-settlement-card">
       <span class="pm-settlement-emoji">${emoji}</span>

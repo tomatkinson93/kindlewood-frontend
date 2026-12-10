@@ -126,14 +126,14 @@
     if (p.hidden) {
       return `<button type="button" class="rs-node rs-hidden${_sel === p.key ? ' rs-sel' : ''}" data-rs="pick" data-key="${esc(p.key)}"
           style="left:${at.x}px;top:${at.y}px;width:${g.nodeW}px;height:${g.nodeH}px" aria-label="Unknown technology" title="${esc(DISTANT)}">
-        <span class="rs-n-icon" aria-hidden="true">❔</span>
+        <span class="rs-n-icon" aria-hidden="true">${kwi('ask')}</span>
         <span class="rs-n-main"><span class="rs-n-name">??</span><span class="rs-n-meta">Too distant to understand</span></span>
       </button>`;
     }
     const pct = Math.min(100, Math.round(p.progress / p.cost * 100));
-    const meta = p.status === 'done' ? '<span class="rs-n-meta">✓ Studied</span>'
+    const meta = p.status === 'done' ? '<span class="rs-n-meta">' + kwi('check') + ' Studied</span>'
       : p.status === 'active' ? `<span class="rs-n-bar"><i style="width:${pct}%"></i></span><span class="rs-n-meta">${pct}%${st.eta_hours != null ? ' · ' + fmtHours(st.eta_hours) : ''}</span>`
-      : `<span class="rs-n-meta">${p.status === 'locked' ? '🔒 ' : ''}${p.cost} pts${p.progress > 0 ? ' · ' + pct + '%' : ''}</span>`;
+      : `<span class="rs-n-meta">${p.status === 'locked' ? kwi('lock') + ' ' : ''}${p.cost} pts${p.progress > 0 ? ' · ' + pct + '%' : ''}</span>`;
     const label = `${p.label}: ${p.status === 'done' ? 'studied' : p.status === 'active' ? 'being studied' : p.status === 'locked' ? 'locked' : 'can be studied'}, ${p.cost} points`;
     return `<button type="button" class="rs-node rs-${p.status}${_sel === p.key ? ' rs-sel' : ''}" data-rs="pick" data-key="${esc(p.key)}"
         style="left:${at.x}px;top:${at.y}px;width:${g.nodeW}px;height:${g.nodeH}px" aria-label="${esc(label)}">
@@ -180,14 +180,14 @@
           <span class="rs-now-bar"><i style="width:${Math.round(active.progress / active.cost * 100)}%"></i></span>
           <span class="rs-now-s">${Math.floor(active.progress)} / ${active.cost} · ${st.per_hour > 0 ? fmtHours(st.eta_hours) + ' to go' : 'no Scholars studying'}</span></div>`
       : `<div class="rs-now"><span class="rs-now-l">Nothing chosen</span> <span class="rs-now-s">${st.bank > 0 ? `${Math.floor(st.bank)} points banked (up to ${st.bank_cap}) — they go into the next project.` : st.library_level ? 'Pick a project in the tree.' : ''}</span></div>`;
-    const sch = st.scholars.length ? st.scholars.map(s => `<span class="rs-sch">📖 ${esc(s.name)} <b>${s.perHour}/hr</b></span>`).join('') : '';
+    const sch = st.scholars.length ? st.scholars.map(s => `<span class="rs-sch">${kwi('book')} ${esc(s.name)} <b>${s.perHour}/hr</b></span>`).join('') : '';
     const by = Object.fromEntries(st.projects.map(p => [p.key, p]));
     const queue = (st.queue || []).length
       ? `<span class="rs-now-l">Next</span>` + st.queue.map((k, i) => {
           const name = by[k] ? by[k].label : k;
           const mv = (dir, glyph, word) => canMove(st, i, dir)
             ? `<button type="button" class="rs-qchip-mv" data-rs="move" data-key="${esc(k)}" data-to="${i + dir}" aria-label="Move ${esc(name)} ${word}" title="Move ${word}">${glyph}</button>` : '';
-          return `<span class="rs-qchip">${mv(-1, '◀', 'earlier')}<button type="button" class="rs-qchip-go" data-rs="pick" data-key="${esc(k)}">${i + 1}. ${esc(by[k] ? by[k].icon + ' ' + by[k].label : k)}</button>${mv(1, '▶', 'later')}<button type="button" class="rs-qchip-x" data-rs="dequeue" data-key="${esc(k)}" aria-label="Remove ${esc(name)} from the queue">✕</button></span>`;
+          return `<span class="rs-qchip">${mv(-1, '◀', 'earlier')}<button type="button" class="rs-qchip-go" data-rs="pick" data-key="${esc(k)}">${i + 1}. ${esc(by[k] ? by[k].icon + ' ' + by[k].label : k)}</button>${mv(1, '▶', 'later')}<button type="button" class="rs-qchip-x" data-rs="dequeue" data-key="${esc(k)}" aria-label="Remove ${esc(name)} from the queue">${kwi('close')}</button></span>`;
         }).join('')
       : '';
     return { now, sch, queue };
@@ -197,15 +197,15 @@
     const p = _sel && st.projects.find(x => x.key === _sel);
     if (!p) return '';
     if (p.hidden) {
-      return `<div class="rs-d-head"><span class="rs-d-icon">❔</span><div><h3>??</h3><div class="rs-d-sub">Unknown technology</div></div>
-          <button type="button" class="cr-x" data-rs="unpick" aria-label="Close details">✕</button></div>
+      return `<div class="rs-d-head"><span class="rs-d-icon">${kwi('ask')}</span><div><h3>??</h3><div class="rs-d-sub">Unknown technology</div></div>
+          <button type="button" class="cr-x" data-rs="unpick" aria-label="Close details">${kwi('close')}</button></div>
         <p class="rs-d-desc">${esc(DISTANT)}</p>`;
     }
     const by = Object.fromEntries(st.projects.map(x => [x.key, x]));
     const b = (st.branches || {})[p.branch];
     const pct = Math.min(100, Math.round(p.progress / p.cost * 100));
-    const reqs = (p.requires || []).map(r => `<li class="${by[r] && by[r].status === 'done' ? 'rs-ok' : 'rs-miss'}">${by[r] && by[r].status === 'done' ? '✓' : '✗'} ${esc(by[r] ? by[r].icon + ' ' + by[r].label : r)}</li>`).join('');
-    const unl = unlockList(p).map(x => `<li>${esc(x)}</li>`).join('');
+    const reqs = (p.requires || []).map(r => `<li class="${by[r] && by[r].status === 'done' ? 'rs-ok' : 'rs-miss'}">${by[r] && by[r].status === 'done' ? kwi('check') : kwi('close')} ${esc(by[r] ? by[r].icon + ' ' + by[r].label : r)}</li>`).join('');
+    const unl = unlockList(p).map(x => `<li>${KWIcon.rich(x)}</li>`).join('');
     const noLib = st.library_level ? '' : 'disabled title="Build a Library first"';
     const full = (st.queue || []).length + (p.queue_adds || 0) + 1 > (st.queue_max || 10);
     const btns = [];
@@ -219,14 +219,14 @@
     else if (p.status !== 'done') btns.push(`<button type="button" class="cr-btn" data-rs="queue" data-key="${esc(p.key)}" ${noLib || (full ? `disabled title="The queue holds ${st.queue_max || 10}"` : '')}>Add to queue${p.queue_adds ? ` (adds ${p.queue_adds} first)` : ''}</button>`);
     if (p.status === 'open') btns.push(`<button type="button" class="cr-btn cr-btn-primary" data-rs="start" data-key="${esc(p.key)}" ${noLib}>${p.progress > 0 ? 'Resume now' : 'Study now'}</button>`);
     const btn = btns.join('');
-    const state = p.status === 'done' ? '<div class="rs-d-state rs-ok">✓ Your town has studied this.</div>'
+    const state = p.status === 'done' ? '<div class="rs-d-state rs-ok">' + kwi('check') + ' Your town has studied this.</div>'
       : p.status === 'active' ? `<div class="rs-d-state">Studying now — ${st.eta_hours != null ? fmtHours(st.eta_hours) + ' to go' : 'no Scholars studying'}.</div>`
-      : p.status === 'locked' ? `<div class="rs-d-state rs-miss">🔒 ${esc(p.blocked)}</div>` : '';
+      : p.status === 'locked' ? `<div class="rs-d-state rs-miss">${kwi('lock')} ${esc(p.blocked)}</div>` : '';
     const qline = p.queued ? `<div class="rs-d-state">Queued #${p.queued}.</div>` : '';
-    const admin = isAdmin() && p.status !== 'done' ? `<button type="button" class="cr-btn rs-admin" data-rs="finish" data-key="${esc(p.key)}" title="Dev Tools">⚡ Finish now</button>` : '';
+    const admin = isAdmin() && p.status !== 'done' ? `<button type="button" class="cr-btn rs-admin" data-rs="finish" data-key="${esc(p.key)}" title="Dev Tools">${kwi('energy')} Finish now</button>` : '';
     return `<div class="rs-d-head"><span class="rs-d-icon">${esc(p.icon)}</span>
-        <div><h3>${esc(p.label)}</h3><div class="rs-d-sub">${b ? esc(b.icon + ' ' + b.label) : ''} · Era ${ROMAN[p.tier - 1] || p.tier}${(st.eras || [])[p.tier - 1] ? ' — ' + esc(st.eras[p.tier - 1]) : ''} · ${p.field === 'nature' ? '🔭 Nature' : '📜 Lore'}</div></div>
-        <button type="button" class="cr-x" data-rs="unpick" aria-label="Close details">✕</button></div>
+        <div><h3>${esc(p.label)}</h3><div class="rs-d-sub">${b ? esc(b.icon + ' ' + b.label) : ''} · Era ${ROMAN[p.tier - 1] || p.tier}${(st.eras || [])[p.tier - 1] ? ' — ' + esc(st.eras[p.tier - 1]) : ''} · ${p.field === 'nature' ? kwi('spyglass') + ' Nature' : kwi('quests') + ' Lore'}</div></div>
+        <button type="button" class="cr-x" data-rs="unpick" aria-label="Close details">${kwi('close')}</button></div>
       <p class="rs-d-desc">${esc(p.desc)}</p>
       ${unl ? `<div class="rs-d-h">Unlocks</div><ul class="rs-d-list">${unl}</ul>` : ''}
       ${reqs ? `<div class="rs-d-h">Needs first</div><ul class="rs-d-list">${reqs}</ul>` : ''}
@@ -252,7 +252,7 @@
     byId('rs-sch').innerHTML = h.sch;
     byId('rs-queue').innerHTML = h.queue;
     byId('rs-queue').hidden = !h.queue;
-    byId('rs-banner').innerHTML = st.library_level ? '' : `<div class="rs-banner-in">📚 Build a <b>Library</b> (Settlement → Scholars' Walk) and give a citizen the <b>Scholar</b> job to start studying. You can plan your path below.</div>`;
+    byId('rs-banner').innerHTML = st.library_level ? '' : `<div class="rs-banner-in">${kwi('book')} Build a <b>Library</b> (Settlement → Scholars' Walk) and give a citizen the <b>Scholar</b> job to start studying. You can plan your path below.</div>`;
     byId('rs-adminbar').innerHTML = isAdmin() ? '<button type="button" class="cr-btn rs-admin" data-rs="reset" title="Dev Tools">🧹 Reset</button>' : '';
     // Era labels (top) and path labels (left) follow the tree's scroll.
     byId('rs-eras-in').style.width = L.width + 'px';
@@ -302,11 +302,11 @@
     o.setAttribute('aria-labelledby', 'rs-title');
     o.innerHTML = `
       <header class="rs-hd">
-        <div class="rs-hd-title"><h2 id="rs-title">📚 Library <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('research')">?</button></h2><div class="rs-sub" id="rs-sub"></div></div>
+        <div class="rs-hd-title"><h2 id="rs-title">${kwi('book')} Library <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('research')">?</button></h2><div class="rs-sub" id="rs-sub"></div></div>
         <div class="rs-hd-now" id="rs-now"></div>
         <div class="rs-hd-sch" id="rs-sch"></div>
         <div class="rs-hd-queue" id="rs-queue" hidden></div>
-        <div class="rs-hd-act"><span id="rs-adminbar"></span><button type="button" class="cr-x rs-close" data-rs="close" aria-label="Close the Library">✕</button></div>
+        <div class="rs-hd-act"><span id="rs-adminbar"></span><button type="button" class="cr-x rs-close" data-rs="close" aria-label="Close the Library">${kwi('close')}</button></div>
       </header>
       <div id="rs-banner"></div>
       <div class="rs-body">
