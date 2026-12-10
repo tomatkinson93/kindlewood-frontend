@@ -177,6 +177,35 @@ console.log('5. Walking a way');
   check('5k. within 10 px of a corner the next stretch begins; the last point is walked right up to', W.aim(way, 80, 0) === way.pts[0] && W.aim(way, 91, 0) === way.pts[1] && W.aim(way, 100, 99) === way.pts[1] && PATH.TURN === 10);
 }
 
+console.log('5x. Stepping aside');
+{
+  const east = { x: 1, y: 0 }, me = { x: 100, y: 100 };
+  const lean = W.aside(east, me, [{ x: 115, y: 100 }]);
+  check('5l. someone near and ahead: the heading leans to the right (south, going east)', lean.y > 0.2 && lean.x > 0.5 && Math.abs(Math.hypot(lean.x, lean.y) - 1) < 1e-9);
+  check('5m. the nearer they are the more it leans; beyond 26 px, behind or beside, not at all', W.aside(east, me, [{ x: 106, y: 100 }]).y > lean.y
+    && W.aside(east, me, [{ x: 127, y: 100 }]) === east && W.aside(east, me, [{ x: 85, y: 100 }]) === east && W.aside(east, me, [{ x: 100, y: 115 }]) === east && PATH.ASIDE === 26);
+  check('5n. nobody about, or only oneself: straight on', W.aside(east, me, []) === east && W.aside(east, me, [me]) === east && W.aside(east, me, [{ x: 100, y: 100 }]) === east);
+  check('5o. a lean into a wall or off the ground is not taken', W.aside(east, me, [{ x: 115, y: 100 }], () => false) === east && W.aside(east, me, [{ x: 115, y: 100 }], () => true) !== east);
+  // Two walkers head on along one line pass each other without touching.
+  const a = { x: 0, y: 0, hd: { x: 1, y: 0 }, to: { x: 200, y: 0 } }, b = { x: 200, y: 0, hd: { x: -1, y: 0 }, to: { x: 0, y: 0 } };
+  let nearest = Infinity, arrived = 0;
+  for (let f = 0; f < 60 * 12 && arrived < 2; f++) {
+    arrived = 0;
+    for (const [w, other] of [[a, b], [b, a]]) {
+      const left = dist(w, w.to);
+      if (left < 1) { arrived++; continue; }
+      let hd = W.heading(w.hd, w.x, w.y, w.to, 1000 / 60);
+      if (left > PATH.ASIDE_END) hd = W.aside(hd, w, [other]);
+      w.hd = hd; w.x += hd.x * 40 / 60; w.y += hd.y * 40 / 60;
+    }
+    nearest = Math.min(nearest, dist(a, b));
+  }
+  check('5p. two walkers meeting head on each lean to their own right, pass, and both arrive', arrived === 2 && nearest > 8, 'nearest ' + nearest.toFixed(1) + ' px');
+  check('5q. the engine: plain walks step aside, with everyone out of doors in view; not within 30 px of the goal; a chat, a child after a parent and a chase keep their line',
+    /const STEPS_ASIDE = \{ walk: 1, towork: 1, tosite: 1, totend: 1, leave: 1 \};/.test(E) && /if \(S\.afoot && dist > WAY\.PATH\.ASIDE_END && STEPS_ASIDE\[v\.state\]\) hd = WAY\.aside\(hd, v, S\.afoot, S\.nav\.free\);/.test(E)
+    && /S\.afoot = \[\.\.\.S\.vs\.values\(\)\]\.filter\(v => v\.state !== 'gone' && v\.state !== 'indoors'\);/.test(E) && PATH.ASIDE_END === 30);
+}
+
 console.log('6. The lane that joins two rows');
 {
   const join = N.segs.find(s => s.kind === 'join'), old = G.planPaths({ doors: N.doors, exits: N.exits, h: N.f.h }).find(s => s.kind === 'join');
@@ -200,7 +229,7 @@ console.log('7. Wiring');
     && /v\.state = 'walk'; v\.way = null;/.test(E) && PATH.REPLAN === 24);
   check('7d. walkers on a lane are spread a little: 3, 6 or 9 px right of its middle', /keep: WAY\.PATH\.KEEP \+ \(\(Number\(v\.id\) \|\| 0\) % 3 - 1\) \* 3/.test(E));
   check('7e. the step: the pace, then along the heading, then the facing', /const pc = WAY\.pace\(v\.pace \|\| 0, dt, v\.way\.i === v\.way\.pts\.length - 1 \? dist : Infinity, settles\(v\)\);/.test(E)
-    && /const hd = WAY\.heading\(v\.head, v\.x, v\.y, aim, dt\)/.test(E) && /v\.dir = WAY\.facing\(v\.dir, hd\.x, hd\.y\);/.test(E));
+    && /let hd = WAY\.heading\(v\.head, v\.x, v\.y, aim, dt\);/.test(E) && /v\.dir = WAY\.facing\(v\.dir, hd\.x, hd\.y\);/.test(E));
   check('7f. someone who has stood a quarter of a second starts again from a standstill', /if \(now - \(v\.movedAt \|\| 0\) > 250\) \{ v\.pace = 0; v\.head = null; \}/.test(E));
   check('7g. without the file the old step still stands (straight, round the well and the pond)', /const WAY = global\.KWPath \|\| null;/.test(E) && /if \(!N\) return null;/.test(E) && /const to = stepRound\(v\.x, v\.y, v\.tx, v\.ty, stepPx, S\.walls \|\| \[\]\);/.test(E));
   check('7h. the file is loaded before the engine, and the proofs read it with the rest', H.indexOf('/js/villager-path.js') > 0 && H.indexOf('/js/villager-path.js') < H.indexOf('/js/villager-engine.js') && require('./_engine').PARTS.includes('js/villager-path.js'));

@@ -35,6 +35,9 @@
     STRAIGHT: 12,   // this near a point, walk straight at it
     ABOUT: 135,     // degrees: a turn sharper than this is made at once
     HYST: 9,        // degrees past an eighth of a turn before the figure faces the new way
+    ASIDE: 26,      // someone this near, ahead, is walked round
+    ASIDE_BY: 0.9,  // how hard the heading leans to the right of them, at most
+    ASIDE_END: 30,  // this near the end of the walk, no stepping aside: the goal comes first
   };
   const DIRS = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];   // as js/villagers.js: E 0, S 90
 
@@ -230,5 +233,26 @@
     return DIRS[((Math.round(a / 45) % 8) + 8) % 8];
   }
 
-  global.KWPath = { PATH, DIRS, solidOf, crosses, build, clear, wayOutOf, search, keepRight, route, length, aim, pace, heading, facing, _sig: sig, _onto: onto };
+  // Walking round whoever is in the way: with someone near and ahead, the
+  // heading leans to the right, more the nearer and the more squarely ahead
+  // they are. Two walkers meeting head on each lean to their own right and
+  // pass. me: { x, y }; others: [{ x, y }] (someone exactly where I stand is
+  // me). free(p): may one stand there? A lean that would step into a wall
+  // or off the ground is not taken.
+  function aside(hd, me, others, free, o = PATH) {
+    let lean = 0;
+    for (let i = 0; i < others.length; i++) {
+      const dx = others[i].x - me.x, dy = others[i].y - me.y, d = Math.hypot(dx, dy);
+      if (d >= o.ASIDE || d < 0.01) continue;
+      const ahead = (dx * hd.x + dy * hd.y) / d;   // 1: dead ahead; 0: beside
+      if (ahead <= 0.2) continue;
+      lean = Math.max(lean, (1 - d / o.ASIDE) * ahead);
+    }
+    if (!lean) return hd;
+    const k = lean * o.ASIDE_BY, x = hd.x - hd.y * k, y = hd.y + hd.x * k, n = Math.hypot(x, y);   // right of the heading: (-y, x)
+    const to = { x: x / n, y: y / n };
+    return free && !free({ x: me.x + to.x * 8, y: me.y + to.y * 8 }) ? hd : to;
+  }
+
+  global.KWPath = { PATH, DIRS, solidOf, crosses, build, clear, wayOutOf, search, keepRight, route, length, aim, pace, heading, facing, aside, _sig: sig, _onto: onto };
 })(typeof window !== 'undefined' ? window : globalThis);

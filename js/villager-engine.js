@@ -163,6 +163,9 @@
   }
   // Walks that end in standing slow over the last steps; a chase, a way out
   // of the scene and a walk in at a door keep their pace.
+  // Who steps aside for others: plain walks. A chat partner being walked
+  // to, a child after a parent, a chase and a scripted scene keep their line.
+  const STEPS_ASIDE = { walk: 1, towork: 1, tosite: 1, totend: 1, leave: 1 };
   const settles = v => !(v.goal && v.goal.door) && !v.run && v.state !== 'leave' && v.state !== 'chase' && v.state !== 'ahead';
   const depth = footY => Math.max(1, Math.min(1000, Math.round(footY / (H() || 1) * 1000)));
   const doorOf = key => S.doors.find(d => d.key === key) || null;
@@ -2415,7 +2418,9 @@
       return;
     }
     if (aim) {   // along the way, the heading coming round at each turn
-      const hd = WAY.heading(v.head, v.x, v.y, aim, dt), ad = Math.hypot(aim.x - v.x, aim.y - v.y);
+      let hd = WAY.heading(v.head, v.x, v.y, aim, dt);
+      const ad = Math.hypot(aim.x - v.x, aim.y - v.y);
+      if (S.afoot && dist > WAY.PATH.ASIDE_END && STEPS_ASIDE[v.state]) hd = WAY.aside(hd, v, S.afoot, S.nav.free);   // round whoever is in the way
       const st = ad <= WAY.PATH.STRAIGHT ? Math.min(stepPx, ad) : stepPx;
       v.head = hd; v.x += hd.x * st; v.y += hd.y * st;
       v.dir = WAY.facing(v.dir, hd.x, hd.y);
@@ -2468,6 +2473,7 @@
     const t0 = performanceNow();
     if ((S.outT = (S.outT || 0) + dt) > 2000) { S.outT = 0; keepSomeOut(now); }
     S.size = { w: S.layer.clientWidth, h: S.layer.clientHeight };
+    S.afoot = [...S.vs.values()].filter(v => v.state !== 'gone' && v.state !== 'indoors');   // everyone out of doors, for stepping aside
     try { for (const v of S.vs.values()) { step(v, dt, now); draw(v, false); } } finally { S.size = null; }
     followStep(dt, now);
     S.ms = S.ms * 0.95 + (performanceNow() - t0) * 0.05;   // the loop's own cost (target: under 2 ms)
