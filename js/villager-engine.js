@@ -105,7 +105,7 @@
       const flat = btn && btn.classList.contains('kwh-prop-green');
       if (!slot.classList.contains('sv-dragging')) slot.style.zIndex = String(depth(flat ? rect.top + 2 : foot));
       if (!btn) return;
-      S.blocks.push({ l: rect.left, r: rect.left + rect.width, t: rect.top, b: foot });   // what stands here (for a clear spot)
+      S.blocks.push({ l: rect.left, r: rect.left + rect.width, t: rect.top, b: foot, ...(flat ? { flat: true } : {}) });   // what stands here (for a clear spot)
       const key = btn.getAttribute('data-kwh');
       const art = artEl && artEl.classList.contains('kwh-art') && global.KWHome ? global.KWHome.art(btn.getAttribute('data-kwh-art') || key) : artEl && artEl.classList.contains('kwh-hut') ? { hut: true } : null;
       const d = doorPoint(rect, art);
@@ -121,6 +121,8 @@
     // Big props are places not to stop; the well, benches and pond are spots.
     const G = global.KWGround;
     const g = G ? G.sync({ layer: S.layer, area: S.area, doors: S.doors, exits: S.exits, blocks: S.blocks.slice(), w: W(), h: H() }) : null;
+    S.segs = (g && g.segs) || [];
+    S.builds = S.blocks.slice();   // the buildings and sites alone, before the props join them
     S.propBlocks = (g && g.blocks) || [];
     S.propSpots = (g && g.spots) || [];
     // What the player has placed (js/decor.js): benches and flower beds are
@@ -130,7 +132,38 @@
     if (d) { S.propSpots = S.propSpots.concat(d.spots); S.propBlocks = S.propBlocks.concat(d.blocks); }
     S.walls = S.propBlocks.slice();   // big things on the ground: nobody walks through them
     S.blocks.push(...S.propBlocks);
+    mapGround();
   }
+  // ── The way there (js/villager-path.js, build step 40) ──────────────────
+  // The map of the scene showing: the solid part of each building, the big
+  // things on the ground and the drawn lanes. Made again only when
+  // something on the ground has moved.
+  const WAY = global.KWPath || null;
+  function mapGround() {
+    if (!WAY) { S.nav = null; return; }
+    const poly = GROUND[S.area] || GROUND.town, xs = poly.map(p => p[0] / 100 * W()), ys = poly.map(p => p[1] / 100 * H());
+    const o = { w: W(), h: H(), ground: { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) }, builds: S.builds || [], walls: S.walls || [], segs: S.segs || [] };
+    if (!S.nav || S.nav.key !== WAY._sig(o)) S.nav = WAY.build(o);
+  }
+  // The point someone walks at this frame, on their way to (tx, ty). A new
+  // way is found when they set off, when the goal has moved far, and when
+  // the ground has changed. A goal inside a wall (and not a door) is moved
+  // to just outside it: nobody stands in a wall.
+  function wayOf(v) {
+    const N = S.nav;
+    if (!N) return null;
+    let w = v.way;
+    if (!w || w.nav !== N.key || Math.hypot(w.tx - v.tx, w.ty - v.ty) > WAY.PATH.REPLAN) {
+      if (!(v.goal && v.goal.door)) { const out = WAY.wayOutOf(N, { x: v.tx, y: v.ty }); if (out) { v.tx = out.x; v.ty = out.y; } }
+      w = v.way = { nav: N.key, tx: v.tx, ty: v.ty, i: 0, pts: WAY.route(N, { x: v.x, y: v.y }, { x: v.tx, y: v.ty }, { keep: WAY.PATH.KEEP + ((Number(v.id) || 0) % 3 - 1) * 3 }) };
+    }
+    const last = w.pts[w.pts.length - 1];
+    last.x = v.tx; last.y = v.ty;   // a goal that drifts a little is still the goal
+    return WAY.aim(w, v.x, v.y);
+  }
+  // Walks that end in standing slow over the last steps; a chase, a way out
+  // of the scene and a walk in at a door keep their pace.
+  const settles = v => !(v.goal && v.goal.door) && !v.run && v.state !== 'leave' && v.state !== 'chase' && v.state !== 'ahead';
   const depth = footY => Math.max(1, Math.min(1000, Math.round(footY / (H() || 1) * 1000)));
   const doorOf = key => S.doors.find(d => d.key === key) || null;
   // The game clock: its day number and hour (a held time of day for a look
@@ -548,7 +581,7 @@
   // Never stop on a big prop (a tree, the well, the pond): no path-finding,
   // just somewhere else to stand.
   const offLimits = q => (S.propBlocks || []).some(b => q.x > b.l && q.x < b.r && q.y > b.t && q.y < b.b);
-  function walkTo(v, p, doorKey) { v.tx = p.x; v.ty = p.y; v.goal = doorKey ? { door: doorKey } : null; v.state = 'walk'; v.stepOff = false; v.linger = false; }
+  function walkTo(v, p, doorKey) { v.tx = p.x; v.ty = p.y; v.goal = doorKey ? { door: doorKey } : null; v.state = 'walk'; v.way = null; v.stepOff = false; v.linger = false; }
   function idle(v, now, ms) {
     v.state = 'idle'; v.goal = null;
     v.until = now + (ms != null ? ms : (IDLE_MS[0] + S.rand() * (IDLE_MS[1] - IDLE_MS[0])) * (lowMood(v) ? MOOD.LOW_IDLE : 1) * (inTheWet() ? WET.IDLE : 1));
@@ -2347,11 +2380,17 @@
       return;
     }
     if (v.state === 'idle' || (v.child && v.state === 'idle')) return;
+    const aim = wayOf(v);
     const dx = v.tx - v.x, dy = v.ty - v.y, dist = Math.hypot(dx, dy);
     if (v.state === 'tochat' && v.talk && now >= v.until) { endChat(v, now); return; }   // never got there
-    const stepPx = v.speed * (v.talk ? 1.8 : v.run ? TOWN.RUN : v.state === 'chase' || v.state === 'ahead' || v.state === 'toring' ? 1.3 : lowMood(v) ? MOOD.LOW_SPEED : 1) * (inTheWet() ? WET.SPEED : 1) * dt / 1000;
+    let stepPx = v.speed * (v.talk ? 1.8 : v.run ? TOWN.RUN : v.state === 'chase' || v.state === 'ahead' || v.state === 'toring' ? 1.3 : lowMood(v) ? MOOD.LOW_SPEED : 1) * (inTheWet() ? WET.SPEED : 1) * dt / 1000;
+    if (aim) {   // an eased pace: up from a standstill, down to a stop
+      if (now - (v.movedAt || 0) > 250) { v.pace = 0; v.head = null; }
+      const pc = WAY.pace(v.pace || 0, dt, v.way.i === v.way.pts.length - 1 ? dist : Infinity, settles(v));
+      v.pace = pc.up; v.movedAt = now; stepPx *= pc.now;
+    }
     if (dist <= stepPx) {
-      v.x = v.tx; v.y = v.ty;
+      v.x = v.tx; v.y = v.ty; v.pace = 0; v.head = null;
       if (v.state === 'leave') { drop(v); return; }
       if (v.state === 'toring') { v.state = 'dance'; v.until = now + TOWN.DANCE_MS[0] + S.rand() * (TOWN.DANCE_MS[1] - TOWN.DANCE_MS[0]); v.danceFrom = now - S.rand() * 3000; v.danceSay = S.rand() < 0.5 ? '🎵' : '🏮'; return; }
       if (v.guarding && S.event === 'raid') { idle(v, now, 6000); v.dir = 's'; setSay(v, '🛡️'); return; }
@@ -2372,6 +2411,13 @@
       v.linger = false;
       idle(v, now);
       if (stay !== 1) v.until = now + (v.until - now) * stay;
+      return;
+    }
+    if (aim) {   // along the way, the heading coming round at each turn
+      const hd = WAY.heading(v.head, v.x, v.y, aim, dt), ad = Math.hypot(aim.x - v.x, aim.y - v.y);
+      const st = ad <= WAY.PATH.STRAIGHT ? Math.min(stepPx, ad) : stepPx;
+      v.head = hd; v.x += hd.x * st; v.y += hd.y * st;
+      v.dir = WAY.facing(v.dir, hd.x, hd.y);
       return;
     }
     const to = stepRound(v.x, v.y, v.tx, v.ty, stepPx, S.walls || []);
@@ -2581,6 +2627,8 @@
   global.KWCast = {
     sceneShown, sceneHidden, setPaused,
     get frameMs() { return S.ms; },
+    get _nav() { return S.nav; }, _wayOf: id => { const v = S.vs.get(Number(id)); return v && v.way ? { i: v.way.i, pts: v.way.pts.map(p => ({ x: p.x, y: p.y })) } : null; },   // tests: the map, and someone's way
+    get _scene() { return { area: S.area, w: W(), h: H(), doors: S.doors.map(d => ({ key: d.key, x: d.x, y: d.y, half: d.half, top: d.top })), exits: S.exits.map(d => ({ key: d.key, x: d.x, y: d.y })), builds: (S.builds || []).slice(), walls: (S.walls || []).slice(), segs: (S.segs || []).slice(), spots: (S.propSpots || []).slice() }; },   // tests: the lie of the land
     get phase() { return S.phase; },
     get count() { return [...S.vs.values()].filter(v => v.state !== 'gone').length; },
     get villagers() { return [...S.vs.values()].map(v => ({ id: v.id, x: v.x, y: v.y, state: v.state, dir: v.dir, child: v.child, partner: v.partner, say: v.say, inside: v.inside || null, selected: !!v.selected, held: !!v.held, off: !!v.off, door: (v.goal && v.goal.door) || null, stepOff: !!v.stepOff })); },
