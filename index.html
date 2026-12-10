@@ -155,7 +155,7 @@
   <link rel="stylesheet" href="/css/chest.css?v=h0df7eaad"><!-- opening a chest (js/chest.js) -->
   <link rel="stylesheet" href="/css/tactics.css?v=h449aa1c2"><!-- the tactics battle prototype; full screen -->
   <link rel="stylesheet" href="/css/abilities.css?v=hf3f9639f"><!-- the Abilities tab on a citizen (docs/TACTICS.md §6) -->
-  <link rel="stylesheet" href="/css/home-scene.css?v=hbf0b5da3"><!-- the Home scene: buildings are the buttons -->
+  <link rel="stylesheet" href="/css/home-scene.css?v=h0d11254b"><!-- the Home scene: buildings are the buttons -->
   <link rel="stylesheet" href="/css/guide.css?v=h8dcef6db"><!-- the guide's tour and the story-style dialogue -->
   <link rel="stylesheet" href="/css/context.css?v=h8f039b21"><!-- the context panel and the town card -->
   <link rel="stylesheet" href="/css/news.css?v=h9f48e0ed"><!-- the News window (the bell) -->
@@ -992,7 +992,7 @@
   <script defer src="/js/stores.js?v=hb038f9f4"></script>
   <script defer src="/js/famine.js?v=h07c5bb88"></script>
   <script defer src="/js/mail.js?v=h7629ef5a"></script>
-  <script defer src="/js/help.js?v=h1c9fa5f1"></script>
+  <script defer src="/js/help.js?v=h92d4dd18"></script>
   <script defer src="/js/wonders.js?v=hd3487981"></script>
   <script defer src="/js/raids.js?v=hfa698cce"></script>
   <script defer src="/js/career-math.js?v=h3b4f73f4"></script>
@@ -1014,7 +1014,7 @@
   <script defer src="/js/profile.js?v=hed6215cc"></script>
   <script defer src="/js/pixelart.js?v=h29e17404"></script>
   <!-- KWMap Phase 1 — renderer interface + controller (load between pixelart.js and main.js) -->
-  <script defer src="/js/kwmap-core.js?v=h44da4a75"></script>
+  <script defer src="/js/kwmap-core.js?v=he657583b"></script>
   <script defer src="/js/clan-territory.js?v=hcdf4cb50"></script>
   <script defer src="/js/kwmap-settlements.js?v=hc28f3ba2"></script>
   <script defer src="/js/kwmap-daylight.js?v=hf35c115d"></script>
@@ -1496,8 +1496,8 @@
     </div>
   </div>
 
-    <script defer src="/js/settlement-view.js?v=h468aa427"></script>
-    <script defer src="/js/home-scene.js?v=ha3a3f8bc"></script>
+    <script defer src="/js/settlement-view.js?v=h367068f8"></script>
+    <script defer src="/js/home-scene.js?v=h2cbf6760"></script>
     <script defer src="/js/neighbourhood.js?v=hb23b50c3"></script>
     <script defer src="/js/social.js?v=hb847a43e"></script>
     <script defer src="/js/construction.js?v=h604f87ee"></script>
@@ -1556,6 +1556,8 @@
   <symbol id="kw-i-flower" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 17 c-4 0 -6 -3 -6 -9 l3 2.5 l3 -4 l3 4 l3 -2.5 c0 6 -2 9 -6 9 z" class="kw-w" fill="#e889ad" fill-opacity=".5"/><path d="M16 17 v10"/><path d="M16 24.5 c-1 -3.5 -3.5 -5 -6.5 -5 c.5 3.5 3 5 6.5 5" class="kw-w" fill="#7fbf5a" fill-opacity=".5"/></symbol>
   <symbol id="kw-i-tag" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 16.5 L15.5 6.5 h10 v10 L15.5 26.5 z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><circle cx="21" cy="11" r="1.6"/></symbol>
   <symbol id="kw-i-eye" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16 C8 10 12 8 16 8 s8 2 11.5 8 C24 22 20 24 16 24 s-8 -2 -11.5 -8 z" class="kw-w" fill="#ecd9a6" fill-opacity=".5"/><circle cx="16" cy="16" r="3.4" class="kw-w" fill="#62a6de" fill-opacity=".5"/></symbol>
+  <symbol id="kw-i-zoom-in" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="8.5" class="kw-w" fill="#62a6de" fill-opacity=".5"/><path d="M20.3 20.3 L27 27"/><path d="M10.5 14 h7 M14 10.5 v7"/></symbol>
+  <symbol id="kw-i-zoom-out" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="8.5" class="kw-w" fill="#62a6de" fill-opacity=".5"/><path d="M20.3 20.3 L27 27"/><path d="M10.5 14 h7"/></symbol>
   <symbol id="kw-i-camera" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="10.5" width="21" height="14.5" rx="2.5" class="kw-w" fill="#9fb0bf" fill-opacity=".5"/><path d="M11.5 10.5 l1.8 -3 h5.4 l1.8 3"/><circle cx="16" cy="17.5" r="4" class="kw-w" fill="#62a6de" fill-opacity=".5"/></symbol>
   <symbol id="kw-i-spyglass" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.1 21.4 L16.5 15.4 L18.3 18.6 L7.9 24.6 Z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M15.9 14.4 L23.7 9.9 L26.7 15.1 L18.9 19.6 Z" class="kw-w" fill="#f0b93f" fill-opacity=".5"/><path d="M12 23 l-2 4.5 M12 23 l3 4" stroke-width="1.5"/></symbol>
   <symbol id="kw-i-tent" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7 L5 25.5 h22 z" class="kw-w" fill="#e2604d" fill-opacity=".5"/><path d="M16 7 v-2.5"/><path d="M16 15 L12.5 25.5 M16 15 L19.5 25.5" stroke-width="1.6"/></symbol>

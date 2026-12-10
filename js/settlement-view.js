@@ -440,6 +440,7 @@ function _buildBackdrop() {
   world.querySelectorAll('.sv-bd').forEach(function(el) { el.remove(); });
   var html = '';
   html += '<div class="sv-bd sv-bd-sky"></div>';   // the sky, under the night overlay (css/home-scene.css)
+  html += '<div class="sv-bd sv-bd-up"></div>';    // more sky above the world, seen when zoomed out
   ['mountains', 'trees', 'ground'].forEach(function(k) {
     var d = SV_BACKDROP[k];
     html += '<div class="sv-bd sv-bd-' + k + '" data-pan="' + (d.pan || 1) + '" style="--bd-img:url(\'' + d.file + '\');--bd-w:' + d.w + 'px;--bd-h:' + d.h + 'px"></div>';
@@ -505,6 +506,7 @@ function _ensureSvDOM() {
     + '<div style="display:flex;align-items:center;gap:8px">'
     + '<button class="sv-edit-reset-btn" id="sv-edit-reset-btn" style="display:none" onclick="_svResetLayout()">&#8635; Reset layout</button>'
     + '</div></div>'
+    + _svZoomHtml()
     + '<div class="sv-build-panel" id="sv-build-panel"></div>';
 
   _buildBackdrop();
@@ -1211,6 +1213,7 @@ function _svResIcon(res) {
 // the mouse. Each area remembers where it was; it first opens centred.
 var _svPanX = { town: null, outskirts: null, neighbourhood: null };
 var _svPanned = false;          // true just after a pan, so its click is ignored
+var _svPanY = null;             // zoomed in: how far down the view is (0 to 1), the same in every part of town
 var _SV_PAN_PX = 8;              // under this a press is a tap; over it, a pan
 var _svPanBound = false;
 var _svEdge = { dir: 0, since: 0, raf: 0, last: 0 };
@@ -1231,19 +1234,33 @@ function _svSizeTrack() {
 // Short screens (a phone on its side) draw the town smaller, in whole steps
 // (¾ or ½) so pixel art stays even (HOME_SCENE.md step 8). Pure.
 function _svScaleFor(sceneH) { return sceneH >= 600 ? 1 : sceneH >= 420 ? 0.75 : 0.5; }
-var _svScale = 1;
+// _svScale is what the world is drawn at: the fit for the screen's height
+// times the player's zoom (below).
+var _svScale = 1, _svFitScale = 1, _svZoom = 1;
 // Fits the world to the scene's height: the scale, and a world height that
-// fills the scene once scaled.
+// fills the scene once scaled. Zoomed in, the track is taller than the scene
+// and the scene scrolls up and down too; zoomed out, the world keeps its foot
+// on the scene's foot and more sky shows above it.
 function _svFit() {
-  var sc = document.getElementById('sv-scene'), world = document.getElementById('sv-world');
+  var sc = document.getElementById('sv-scene'), world = document.getElementById('sv-world'), tr = document.getElementById('sv-track');
   if (!sc || !world) return;
   var h = sc.clientHeight || 0;
-  _svScale = _svScaleFor(h);
-  world.style.height = _svScale === 1 ? '' : Math.round(h / _svScale) + 'px';
-  world.style.bottom = _svScale === 1 ? '' : 'auto';
+  _svZoomLoad();
+  _svFitScale = _svScaleFor(h);
+  _svZoom = _svZoomClamp(_svZoom, _svZoomMin(_svSeenW(), _svWorldW(), _svFitScale), SV_ZOOM.MAX);
+  _svScale = _svFitScale * _svZoom;
+  var plain = _svFitScale === 1 && _svZoom === 1, lift = _svZoomLift(h, _svZoom);
+  world.style.height = plain ? '' : Math.round(h / _svFitScale) + 'px';
+  world.style.bottom = plain ? '' : 'auto';
   world.classList.toggle('sv-scaled', _svScale !== 1);
-  world.style.transform = _svScale !== 1 ? 'scale(' + _svScale + ')' : '';
+  world.style.transform = _svScale !== 1 ? (lift ? 'translate(0px,' + lift + 'px) ' : '') + 'scale(' + _svScale + ')' : '';
+  if (tr) tr.style.height = _svZoom > 1 ? Math.round(h * _svZoom) + 'px' : '';
+  sc.classList.toggle('sv-zoomed', _svZoom > 1);
+  var root = document.getElementById('settlement-view');
+  if (root) root.style.setProperty('--sv-zoom', String(_svZoom));
   _svSizeTrack();
+  _svZoomMark();
+  _svSeeWatch();
 }
 // Clamps a pan to the world. Pure.
 function _svClampPan(x, viewW, worldW) { return Math.max(0, Math.min(Math.max(0, worldW - viewW), x)); }
@@ -1270,6 +1287,9 @@ function _svOnScroll() {
     el.style.transform = k ? 'translate3d(' + Math.round(px / _svScale * k) + 'px,0,0)' : '';
   });
   sc.classList.toggle('sv-at-start', px <= 0); sc.classList.toggle('sv-at-end', px >= max - 1);
+  // Zoomed in: how far down the view is, as a share of the way (kept through a resize, and for coming back to Home).
+  var my = _svZoom > 1 ? _svPanMaxY(sc.clientHeight || 0, _svZoom) : 0;
+  if (my > 0) _svPanY = Math.max(0, Math.min(1, sc.scrollTop / my));
 }
 window._svPanTo = _svPanTo;
 function _svPanBy(dx, smooth) { var sc = document.getElementById('sv-scene'); _svPanTo((sc ? sc.scrollLeft : _svPanX[_svActiveArea] || 0) + dx, smooth); }
@@ -1280,8 +1300,272 @@ function _svPanArea(area, where) {
   else if (where === 'end') x = _svWorldW() * _svScale;
   else if (typeof where === 'number') x = where * _svScale - _svSeenW() / 2;   // centred on a world x
   else if (x == null) x = (_svWorldW() * _svScale - _svSeenW()) / 2;
+  var sc = document.getElementById('sv-scene'), y = _svPanY;
   _svPanTo(x);
+  // Zoomed in: as far down as it was left (the first time: on the houses, not the sky).
+  if (sc && _svZoom > 1) { sc.scrollTop = Math.round((y == null ? SV_ZOOM.GROUND : y) * _svPanMaxY(sc.clientHeight || 0, _svZoom)); _svOnScroll(); }
 }
+
+// ── Zoom and keys (docs/HOME_SCENE.md, Zoom and keyboard) ────────────────────
+// The player's zoom, 0.75× to 2×, on top of the fit for the screen's height.
+// Pinch with two fingers; Ctrl or ⌘ with the wheel (a trackpad pinch is the
+// same); + and − (0 goes back to 1×); the two buttons in the corner. It is
+// about the pointer or the middle of the pinch: what is under it stays under
+// it. Zoomed in, a drag and the arrow keys move the view up and down as well;
+// zoomed out, the world keeps its foot on the scene's foot. Never so far out
+// that the world is narrower than the view (MIN is the least it goes). The
+// zoom is kept on this device.
+//   STEPS: where the keys and buttons stop; SNAP: a pinch or the wheel that
+//   ends this close to a step lands on it; WHEEL: zoom per pixel of wheel, at
+//   most WHEEL_MAX pixels an event; MS: how long a step glides; PAN, PAN_Y:
+//   how far a key moves the view; GROUND: how far down the view a key or
+//   button zoom is about (the houses, not the sky); SEE_TOP, SEE_FOOT: room
+//   kept above and below someone the view is on.
+var SV_ZOOM = { MIN: 0.75, MAX: 2, STEPS: [0.75, 1, 1.25, 1.5, 2], SNAP: 0.05, WHEEL: 0.005, WHEEL_MAX: 60, MS: 170,
+  PAN: 240, PAN_Y: 160, GROUND: 0.75, SEE_TOP: 170, SEE_FOOT: 70, KEY: 'kw_home_zoom_v1' };
+// The least zoom for this view: the world never drawn narrower than what is seen. Pure.
+function _svZoomMin(seenW, worldW, fit) { var need = worldW * fit > 0 ? seenW / (worldW * fit) : 1; return Math.min(1, Math.max(SV_ZOOM.MIN, need)); }
+function _svZoomClamp(z, min, max) { z = Number(z); if (!isFinite(z) || z <= 0) z = 1; return Math.max(min, Math.min(max, z)); }
+// The next stop up (dir 1) or down (-1) from z; the ends are min and max. Pure.
+function _svZoomStep(z, dir, min, max) {
+  var stops = [min].concat(SV_ZOOM.STEPS.filter(function(s) { return s > min + 0.001 && s < max - 0.001; }), [max]), i;
+  if (dir > 0) { for (i = 0; i < stops.length; i++) if (stops[i] > z + 0.005) return stops[i]; return max; }
+  for (i = stops.length - 1; i >= 0; i--) if (stops[i] < z - 0.005) return stops[i];
+  return min;
+}
+// A zoom that ended close to a stop is that stop. Pure.
+function _svZoomSnap(z) { for (var i = 0; i < SV_ZOOM.STEPS.length; i++) if (Math.abs(z - SV_ZOOM.STEPS[i]) <= SV_ZOOM.SNAP) return SV_ZOOM.STEPS[i]; return z; }
+// Zoomed out, the world is drawn shorter than the scene: how far down it is put, in screen pixels. Pure.
+function _svZoomLift(h, z) { return z < 1 ? Math.round(h * (1 - z)) : 0; }
+// How far the view can go down (zoomed in). Pure.
+function _svPanMaxY(h, z) { return Math.max(0, Math.round(h * z) - h); }
+// The point of the world under a point of the view; and the scroll that puts
+// a point of the world under a point of the view. s: the drawn scale. Pure.
+function _svZoomWorldAt(ax, ay, left, top, s, lift) { return { x: (ax + left) / s, y: (ay + top - lift) / s }; }
+function _svZoomScrollFor(wx, wy, ax, ay, s, lift) { return { left: wx * s - ax, top: wy * s + lift - ay }; }
+// What a key does on Home. Pure. (1 to 5 are the places: js/places.js. N is Names: js/home-scene.js.)
+function _svKeyAct(key) {
+  switch (key) {
+    case 'a': case 'A': return 'left';
+    case 'd': case 'D': return 'right';
+    case 'ArrowUp': case 'w': case 'W': return 'up';
+    case 'ArrowDown': case 's': case 'S': return 'down';
+    case '+': case '=': return 'in';
+    case '-': case '_': return 'out';
+    case '0': return 'reset';
+    case 'Home': return 'start';
+    case 'End': return 'end';
+    case 't': case 'T': return 'town';
+    case 'o': case 'O': return 'outskirts';
+    case 'h': case 'H': return 'homes';
+    default: return '';
+  }
+}
+
+var _svZoomLoaded = false, _svZoomRaf = 0, _svZoomT = 0;
+function _svZoomLoad() {
+  if (_svZoomLoaded) return;
+  _svZoomLoaded = true;
+  try { var z = parseFloat(localStorage.getItem(SV_ZOOM.KEY)); if (isFinite(z) && z > 0) _svZoom = _svZoomClamp(z, SV_ZOOM.MIN, SV_ZOOM.MAX); } catch (e) { /* 1× */ }
+}
+function _svZoomSave() { try { localStorage.setItem(SV_ZOOM.KEY, String(Math.round(_svZoom * 1000) / 1000)); } catch (e) { /* not kept */ } }
+function _svZoomFloor() { return _svZoomMin(_svSeenW(), _svWorldW(), _svFitScale); }
+// Sets the zoom so that the point of the world under (ax, ay) of the view
+// stays there (`wp`: that point of the world, when the caller holds it
+// through a glide or a pinch). No point given: about the middle, GROUND down.
+function _svZoomSet(z, ax, ay, wp) {
+  var sc = document.getElementById('sv-scene');
+  if (!sc) return _svZoom;
+  var h = sc.clientHeight || 0, seen = _svSeenW();
+  z = _svZoomClamp(z, _svZoomFloor(), SV_ZOOM.MAX);
+  if (ax == null) { ax = seen / 2; ay = h * SV_ZOOM.GROUND; }
+  var p = wp || _svZoomWorldAt(ax, ay, sc.scrollLeft, sc.scrollTop, _svScale, _svZoomLift(h, _svZoom));
+  if (z !== _svZoom) {
+    // The other parts of town keep the middle of where they were left.
+    var k = z / _svZoom;
+    SV_AREAS.forEach(function(a) { if (a !== _svActiveArea && _svPanX[a] != null) _svPanX[a] = Math.max(0, (_svPanX[a] + seen / 2) * k - seen / 2); });
+    _svZoom = z;
+    _svFit();
+  }
+  var to = _svZoomScrollFor(p.x, p.y, ax, ay, _svScale, _svZoomLift(h, _svZoom));
+  sc.scrollLeft = Math.round(_svClampPan(to.left, seen, _svWorldW() * _svScale));
+  sc.scrollTop = Math.round(Math.max(0, Math.min(_svPanMaxY(h, _svZoom), to.top)));
+  _svOnScroll();
+  _svZoomMark();
+  return _svZoom;
+}
+function _svZoomStop() { if (_svZoomRaf) { cancelAnimationFrame(_svZoomRaf); _svZoomRaf = 0; } }
+// To a zoom in a short glide (at once with reduced motion), then kept.
+function _svZoomGlide(z1, ax, ay) {
+  var sc = document.getElementById('sv-scene');
+  if (!sc) return;
+  _svZoomStop();
+  z1 = _svZoomClamp(z1, _svZoomFloor(), SV_ZOOM.MAX);
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var h = sc.clientHeight || 0;
+  if (ax == null) { ax = _svSeenW() / 2; ay = h * SV_ZOOM.GROUND; }
+  if (still || !window.requestAnimationFrame || document.hidden || Math.abs(z1 - _svZoom) < 0.001) { _svZoomSet(z1, ax, ay); _svZoomSave(); return; }
+  var z0 = _svZoom, t0 = performance.now(), p = _svZoomWorldAt(ax, ay, sc.scrollLeft, sc.scrollTop, _svScale, _svZoomLift(h, _svZoom));
+  var frame = function(t) {
+    var u = Math.min(1, (t - t0) / SV_ZOOM.MS), e = 1 - Math.pow(1 - u, 3);
+    _svZoomSet(u < 1 ? z0 * Math.pow(z1 / z0, e) : z1, ax, ay, p);
+    if (u < 1) _svZoomRaf = requestAnimationFrame(frame); else { _svZoomRaf = 0; _svZoomSave(); }
+  };
+  _svZoomRaf = requestAnimationFrame(frame);
+}
+// One stop in (1) or out (-1); 0: back to 1×.
+function _svZoomBy(dir, ax, ay) { _svZoomGlide(dir ? _svZoomStep(_svZoom, dir, _svZoomFloor(), SV_ZOOM.MAX) : 1, ax, ay); }
+// The wheel or a pinch has stopped: land on a stop if close to one; keep it.
+function _svZoomSettle(now) {
+  clearTimeout(_svZoomT);
+  var done = function() { var z = _svZoomSnap(_svZoom); if (z !== _svZoom) _svZoomSet(z); _svZoomSave(); };
+  if (now) done(); else _svZoomT = setTimeout(done, 220);
+}
+// The two buttons: greyed at the ends.
+function _svZoomMark() {
+  var box = document.getElementById('sv-zoom');
+  if (!box) return;
+  var lo = _svZoom <= _svZoomFloor() + 0.001, hi = _svZoom >= SV_ZOOM.MAX - 0.001;
+  var out = box.querySelector('[data-zoom="out"]'), inn = box.querySelector('[data-zoom="in"]');
+  if (out) out.disabled = lo;
+  if (inn) inn.disabled = hi;
+  box.setAttribute('data-zoom-at', String(Math.round(_svZoom * 100) / 100));
+}
+function _svZoomHtml() {
+  var ico = function(n, alt) { return window.KWIcon && KWIcon.html ? KWIcon.html(n) : alt; };
+  return '<div class="sv-zoom" id="sv-zoom" role="group" aria-label="Zoom">'
+    + '<button type="button" class="sv-zoom-btn" data-zoom="in" aria-label="Zoom in" title="Zoom in (+)" aria-keyshortcuts="+">' + ico('zoom-in', '+') + '</button>'
+    + '<button type="button" class="sv-zoom-btn" data-zoom="out" aria-label="Zoom out" title="Zoom out (−)" aria-keyshortcuts="-">' + ico('zoom-out', '−') + '</button>'
+    + '</div>';
+}
+// Keys, while Home shows and nothing else has the keyboard (a window, a
+// dialog, a menu, a field). Left and Right are the handler in _svBindPan.
+function _svZoomKey(e) {
+  if (!_svOpen || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  var act = _svKeyAct(e.key);
+  if (!act) return;
+  var t = e.target;
+  if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+  if (t && t.closest && t.closest('[role="menu"], [role="dialog"], .sv-build-panel')) return;
+  if ((window.KWWindow && KWWindow.isOpen()) || (window.KWDialog && KWDialog.isOpen())) return;
+  if (window.KWA11y && KWA11y.topmost()) return;
+  var sc = document.getElementById('sv-scene');
+  if (!sc) return;
+  if (act === 'up' || act === 'down') {
+    if (!(_svZoom > 1)) return;   // nothing above or below to see
+    var y = Math.max(0, Math.min(_svPanMaxY(sc.clientHeight || 0, _svZoom), sc.scrollTop + (act === 'up' ? -SV_ZOOM.PAN_Y : SV_ZOOM.PAN_Y)));
+    if (sc.scrollTo) sc.scrollTo({ top: y, behavior: 'smooth' }); else sc.scrollTop = y;
+  }
+  else if (act === 'left' || act === 'right') _svPanBy(act === 'left' ? -SV_ZOOM.PAN : SV_ZOOM.PAN, true);
+  else if (act === 'in' || act === 'out') _svZoomBy(act === 'in' ? 1 : -1);
+  else if (act === 'reset') _svZoomBy(0);
+  else if (act === 'start') _svPanTo(0, true);
+  else if (act === 'end') _svPanTo(_svWorldW() * _svScale, true);
+  else if (act === 'town') { if (_svActiveArea === 'town') return; _svSwitchArea('town', false, _svActiveArea === 'outskirts' ? 'end' : 0.68 * SV_WORLD_W); }
+  else if (act === 'outskirts') { if (_svActiveArea === 'outskirts') return; _svSwitchArea('outskirts', false, 'start'); }
+  else if (act === 'homes') { if (_svActiveArea === 'neighbourhood' || !window.KWHood || !KWHood.open) return; KWHood.open(); }
+  e.preventDefault();
+}
+// Two fingers: a pinch zooms about the point between them, and moving both
+// moves the view with them. (One finger pans as the browser does it.)
+function _svBindPinch(sc) {
+  var pinch = null;
+  var mid = function(e) {
+    var r = sc.getBoundingClientRect(), a = e.touches[0], b = e.touches[1];
+    return { x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1 };
+  };
+  sc.addEventListener('touchstart', function(e) {
+    if (e.touches.length !== 2 || _svDragSlot || e.target.closest('.sv-build-panel, .kwv-test-panel')) { pinch = null; return; }
+    if (e.cancelable) e.preventDefault();
+    _svZoomStop();
+    var m = mid(e);
+    pinch = { d: m.d, z: _svZoom, p: _svZoomWorldAt(m.x, m.y, sc.scrollLeft, sc.scrollTop, _svScale, _svZoomLift(sc.clientHeight || 0, _svZoom)) };
+  }, { passive: false });
+  sc.addEventListener('touchmove', function(e) {
+    if (!pinch || e.touches.length !== 2) return;
+    if (e.cancelable) e.preventDefault();
+    var m = mid(e);
+    _svZoomSet(pinch.z * m.d / pinch.d, m.x, m.y, pinch.p);
+  }, { passive: false });
+  var end = function(e) {
+    if (!pinch || (e.touches && e.touches.length >= 2)) return;
+    pinch = null;
+    _svPanned = true; setTimeout(function() { _svPanned = false; }, 0);   // lifting the fingers is no click
+    _svZoomSettle(true);
+  };
+  sc.addEventListener('touchend', end);
+  sc.addEventListener('touchcancel', end);
+  // Safari on a Mac sends its own events for a trackpad pinch.
+  var g0 = 1;
+  sc.addEventListener('gesturestart', function(e) { if (pinch) return; e.preventDefault(); _svZoomStop(); g0 = _svZoom; });
+  sc.addEventListener('gesturechange', function(e) {
+    if (pinch) return;
+    e.preventDefault();
+    var r = sc.getBoundingClientRect();
+    _svZoomSet(g0 * (e.scale || 1), (e.clientX || r.left + r.width / 2) - r.left, (e.clientY || r.top + r.height / 2) - r.top);
+  });
+  sc.addEventListener('gestureend', function(e) { if (pinch) return; e.preventDefault(); _svZoomSettle(true); });
+  // The buttons.
+  var root = document.getElementById('settlement-view');
+  if (root) root.addEventListener('click', function(e) {
+    var b = e.target.closest && e.target.closest('.sv-zoom-btn');
+    if (b && !b.disabled) _svZoomBy(b.getAttribute('data-zoom') === 'in' ? 1 : -1);
+  });
+  _svSeeBind(sc);
+}
+// Zoomed in, there is an up and a down. The cast keeps whoever is followed
+// or located in view sideways (js/villager-engine.js); this does the same
+// for height: someone followed is kept near the middle, and someone just
+// located or picked (their menu fans out above them) is brought into view.
+var _svSee = { raf: 0, last: 0, sig: '', until: 0, hold: false };
+function _svSeeEl(C) {
+  var root = document.getElementById('settlement-view');
+  if (!root || !C) return null;
+  var cit = function(id) { return id == null ? null : root.querySelector('.sv-fg-layer:not(.sv-area-hidden) .kwv-cit[data-cid="' + Number(id) + '"]:not(.kwv-gone)'); };
+  if (C.following != null) return cit(C.following);
+  if (C.selected != null) return cit(C.selected);
+  var tag = root.querySelector('.sv-fg-layer:not(.sv-area-hidden) .kwv-here');
+  return tag || cit(C.finding);
+}
+// How far the view should move down (+) or up (−) so that a box from `top`
+// to `foot` (in view pixels) has room above and below it; `centre`: bring
+// its middle to the middle instead. Pure.
+function _svSeeShift(top, foot, viewH, centre) {
+  if (centre) return (top + foot) / 2 - viewH * 0.55;
+  if (top < SV_ZOOM.SEE_TOP) return top - SV_ZOOM.SEE_TOP;
+  if (foot > viewH - SV_ZOOM.SEE_FOOT) return Math.min(foot - (viewH - SV_ZOOM.SEE_FOOT), top - SV_ZOOM.SEE_TOP);
+  return 0;
+}
+function _svSeeTick(t) {
+  _svSee.raf = 0;
+  if (!_svOpen || !(_svZoom > 1)) return;
+  _svSee.raf = requestAnimationFrame(_svSeeTick);
+  var dt = _svSee.last ? Math.min(100, t - _svSee.last) : 16;
+  _svSee.last = t;
+  var C = window.KWCast, sc = document.getElementById('sv-scene');
+  if (!C || !sc || _svSee.hold) return;
+  var follow = C.following != null, tag = C.tag;
+  var sig = [C.following, C.selected, C.finding, tag ? tag.id + ':' + tag.key : ''].join('|');
+  if (sig !== _svSee.sig) { _svSee.sig = sig; if (sig !== '|||') _svSee.until = t + 1600; }
+  if (!follow && t > _svSee.until) return;
+  var el = _svSeeEl(C);
+  if (!el) return;
+  var r = el.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+  var d = _svSeeShift(r.top - sr.top, r.bottom - sr.top, sr.height, follow);
+  if (Math.abs(d) > 1) sc.scrollTop += d * Math.min(1, dt / 220);
+}
+function _svSeeWatch() { if (_svOpen && _svZoom > 1 && !_svSee.raf && window.requestAnimationFrame) { _svSee.last = 0; _svSee.raf = requestAnimationFrame(_svSeeTick); } }
+function _svSeeBind(sc) {
+  // A finger or the mouse on the scene: the view is the player's.
+  sc.addEventListener('pointerdown', function() { _svSee.hold = true; _svSee.until = 0; }, { passive: true });
+  var up = function() { _svSee.hold = false; };
+  window.addEventListener('pointerup', up, { passive: true });
+  window.addEventListener('pointercancel', up, { passive: true });
+  sc.addEventListener('wheel', function() { _svSee.until = 0; }, { passive: true });
+}
+// For other scripts and tests: set the zoom (kept on this device), and read it.
+function _svZoomTo(z, ax, ay) { _svZoomStop(); var r = _svZoomSet(z, ax, ay); _svZoomSave(); return r; }
+function _svZoomNow() { return _svZoom; }
 
 function _svBindPan() {
   if (_svPanBound) return;
@@ -1300,14 +1584,15 @@ function _svBindPan() {
     // In Build mode a press on a building moves the building, not the view.
     var slot = e.target.closest('.sv-slot');
     if (_svBuildMode && slot && slot.dataset.slot && _svDraggable(slot.dataset.slot)) return;
-    press = { id: e.pointerId, x: e.clientX, start: sc.scrollLeft, moved: false };
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, start: sc.scrollLeft, top: sc.scrollTop, moved: false };
   });
   window.addEventListener('pointermove', function(e) {
     if (press && e.pointerId === press.id) {
-      var dx = e.clientX - press.x;
-      if (!press.moved && Math.abs(dx) < _SV_PAN_PX) return;
+      var dx = e.clientX - press.x, dy = _svZoom > 1 ? e.clientY - press.y : 0;   // zoomed in: up and down too
+      if (!press.moved && Math.abs(dx) < _SV_PAN_PX && Math.abs(dy) < _SV_PAN_PX) return;
       if (!press.moved) { press.moved = true; sc.classList.add('sv-panning'); try { sc.setPointerCapture(e.pointerId); } catch (_) {} }
       sc.scrollLeft = press.start - dx;
+      if (_svZoom > 1) sc.scrollTop = press.top - dy;
       return;
     }
     _svEdgeWatch(e);
@@ -1323,6 +1608,17 @@ function _svBindPan() {
   sc.addEventListener('click', function(e) { if (_svPanned) { e.stopPropagation(); e.preventDefault(); } }, true);
   // A sideways wheel or trackpad swipe scrolls natively; Shift+wheel too.
   sc.addEventListener('wheel', function(e) {
+    // Ctrl or ⌘ with the wheel, and a pinch on a trackpad (which arrives as
+    // the same thing): zoom, about the pointer.
+    if (e.ctrlKey || e.metaKey) {
+      if (e.target.closest('.sv-build-panel, .kwv-test-panel')) return;
+      e.preventDefault();
+      var r = sc.getBoundingClientRect(), d = Math.max(-SV_ZOOM.WHEEL_MAX, Math.min(SV_ZOOM.WHEEL_MAX, e.deltaY * (e.deltaMode === 1 ? 16 : 1)));
+      _svZoomStop();
+      _svZoomSet(_svZoom * Math.exp(-d * SV_ZOOM.WHEEL), e.clientX - r.left, e.clientY - r.top);
+      _svZoomSettle();
+      return;
+    }
     if (!e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || !e.deltaY) return;
     e.preventDefault();
     _svPanBy(e.deltaY);
@@ -1335,6 +1631,8 @@ function _svBindPan() {
     e.preventDefault();
     _svPanBy(e.key === 'ArrowLeft' ? -240 : 240, true);
   });
+  document.addEventListener('keydown', _svZoomKey);
+  _svBindPinch(sc);
   sc.addEventListener('mouseleave', function() { _svEdge.dir = 0; });
   window.addEventListener('resize', function() { if (_svOpen) { _svFit(); _svPanTo(_svPanX[_svActiveArea] || 0); if (window.KWHome) KWHome.syncGlow(); if (window.KWCast && KWCast.resurvey) KWCast.resurvey(); } });
 }
