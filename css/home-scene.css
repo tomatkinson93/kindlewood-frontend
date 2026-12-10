@@ -162,6 +162,35 @@
   -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 #settlement-view .sv-scene::-webkit-scrollbar { display: none; }
 #settlement-view .sv-track { position: relative; height: 100%; overflow: hidden; }
+/* Zoom (js/settlement-view.js _svFit): zoomed in, the track is taller than
+   the scene and it scrolls up and down as well; zoomed out, a plain strip of
+   the sky's top colour shows above the world, under the night overlay. The
+   villager menu keeps its size on screen whatever the zoom. */
+#settlement-view .sv-scene.sv-zoomed { overflow-y: auto; overscroll-behavior: contain; }
+#settlement-view .sv-bd-up { left: -1600px; right: -1000px; bottom: 100%; height: 50%; z-index: -5; background: #8fc4f2; }
+#settlement-view[data-phase="dawn"] .sv-bd-up { background: #9fb8e8; }
+#settlement-view[data-phase="dusk"] .sv-bd-up { background: #4e5093; }
+#settlement-view[data-phase="night"] .sv-bd-up { background: #182248; }
+#settlement-view .sv-night { top: -50%; }
+#settlement-view .kwv-radial { transform: scale(calc(1 / var(--sv-zoom, 1))); }
+/* The two zoom buttons: lower left of the scene (lower right on a phone,
+   above the places). */
+#settlement-view .sv-zoom { position: absolute; left: 16px; bottom: 16px; z-index: 9; display: flex; flex-direction: column; gap: 6px; }
+#settlement-view .sv-zoom-btn { width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; cursor: pointer;
+  border: 1px solid rgba(180, 140, 80, 0.5); background: rgba(28, 18, 10, 0.78); color: #f0d9a0; font: inherit; font-size: 20px; line-height: 1;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s; }
+#settlement-view .sv-zoom { transition: opacity 0.15s; }
+#settlement-view .sv-zoom-btn .kwi { width: 24px; height: 24px; }
+#settlement-view .sv-zoom-btn:hover:not(:disabled) { background: rgba(60, 38, 18, 0.9); border-color: rgba(230, 185, 90, 0.8); color: #ffe9a8; }
+#settlement-view .sv-zoom-btn:active:not(:disabled) { transform: scale(0.94); }
+#settlement-view .sv-zoom-btn:focus-visible { outline: 2px solid #ffe08a; outline-offset: 2px; }
+#settlement-view .sv-zoom-btn:disabled { opacity: 0.4; cursor: default; }
+body.kw-shell #settlement-view .sv-zoom { left: auto; right: 10px; bottom: 12px; }
+body.kw-shell #settlement-view .sv-zoom-btn { width: 44px; height: 44px; }
+body.kw-photo #settlement-view .sv-zoom { display: none; }
+/* A villager's menu fans out round them: the buttons step aside for it. */
+#settlement-view:has(.kwv-radial) .sv-zoom { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { #settlement-view .sv-zoom-btn { transition: none; } }
 /* Build mode: a finger on a building drags the building, not the view. */
 #settlement-view .sv-scene.sv-build-mode .sv-slot { touch-action: none; }
 #settlement-view .sv-scene.sv-panning, #settlement-view .sv-scene.sv-panning * { cursor: grabbing !important; }

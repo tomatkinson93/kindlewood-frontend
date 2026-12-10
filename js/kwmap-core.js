@@ -673,6 +673,8 @@ window.KWMap = (() => {
         if (!zoom.enabled() || e.ctrlKey || e.metaKey || e.altKey) return;
         if (!document.getElementById('screen-game')?.classList.contains('active')) return;
         if (['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)) return;
+        // Home is showing over the map: its scene zooms with these keys instead.
+        if (typeof window._svIsOpen === 'function' && window._svIsOpen()) return;
         if (e.key === '+' || e.key === '=') zoom.step(1);
         else if (e.key === '-' || e.key === '_') zoom.step(-1);
         else if (e.key === '0') zoom.reset();
