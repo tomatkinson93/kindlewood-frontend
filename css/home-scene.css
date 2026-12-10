@@ -59,6 +59,14 @@
 #settlement-view .kwh-btn:focus-visible .kwh-plate,
 #settlement-view.kwh-names .kwh-plate,
 #settlement-view.kwh-peek .kwh-plate { opacity: 1; }
+/* Who is inside (js/home-signs.js): a small figure and a number; the names
+   with the pointer on the building or the keyboard's focus. */
+#settlement-view .kwh-plate-in { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; color: rgba(240, 225, 190, 0.86); }
+#settlement-view .kwh-plate-in .kwh-in-ico { width: 11px; height: 11px; flex: none; color: #e6c882; }
+#settlement-view .kwh-plate-in.kwh-in-asleep .kwh-in-ico { color: #a9c3ee; }
+#settlement-view .kwh-in-who { display: none; }
+#settlement-view .kwh-btn:hover .kwh-in-who, #settlement-view .kwh-btn:focus-visible .kwh-in-who { display: inline; }
+#settlement-view .kwh-btn:hover .kwh-in-n, #settlement-view .kwh-btn:focus-visible .kwh-in-n { display: none; }
 /* With names always showing, the "what it opens" line waits for hover. */
 #settlement-view.kwh-names .kwh-btn:not(:hover):not(:focus-visible) .kwh-plate-opens { display: none; }
 
@@ -886,7 +894,7 @@ body.kw-photo #settlement-view .sv-slot, body.kw-photo #settlement-view .kwv-vil
 #settlement-view[data-phase="night"] :is(.kwm-plate, .kwm-badge) { filter: url(#kwn-undo-night); }
 #settlement-view[data-phase="dusk"] :is(.kwm-plate, .kwm-badge) { filter: url(#kwn-undo-dusk); }
 #settlement-view .sv-scene.sv-build-mode .kwm-cart { pointer-events: none; opacity: 0.6; }
-body.kw-photo #settlement-view .kwm-plate, body.kw-photo #settlement-view .kwm-badge, body.kw-photo #settlement-view .kwh-plate-opens { display: none !important; }
+body.kw-photo #settlement-view .kwm-plate, body.kw-photo #settlement-view .kwm-badge, body.kw-photo #settlement-view .kwh-plate-opens, body.kw-photo #settlement-view .kwh-plate-in { display: none !important; }
 body.kw-photo #settlement-view .kwm-cart { pointer-events: none; }
 .kwm { display: grid; gap: 8px; }
 .kwm-intro, .kwm-none { margin: 0 0 4px; opacity: 0.85; }

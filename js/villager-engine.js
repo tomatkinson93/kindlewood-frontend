@@ -689,7 +689,7 @@
   }
   // Who's here: everyone the scene has inside, then the rest of the staff
   // who are at work here (in the field, or inside but not in the scene).
-  function hereAt(key) {
+  function hereAt(key, people) {
     // The Neighbourhood's door in Town: everyone who is at home.
     if (key === 'neighbourhood' && S.area === 'town') return cits().filter(c => living(c) && !awayOf(c) && placeOf(c) === HOOD).map(c => ({ id: Number(c.id), name: c.name || 'Villager', why: c.house_id == null ? 'no home' : S.phase === 'night' ? 'asleep' : 'at home' }))
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
@@ -699,13 +699,13 @@
     // A house: with everyone of it who is at home, in the scene or not
     // (most of a sleeping street is not in the scene).
     if (key.indexOf('house-') === 0) {
-      for (const p of inAtHome(peopleNow(), key.slice(6))) if (!seen.has(p.id)) inn.push({ id: p.id, name: p.name, why: p.asleep ? 'asleep' : p.kind === 'visit' ? 'visiting' : 'at home' });
+      for (const p of inAtHome(people || peopleNow(), key.slice(6))) if (!seen.has(p.id)) inn.push({ id: p.id, name: p.name, why: p.asleep ? 'asleep' : p.kind === 'visit' ? 'visiting' : 'at home' });
       return inn.sort((a, b) => String(a.name).localeCompare(String(b.name)));
     }
     const staff = staffOf(key).filter(p => p.here && !seen.has(p.id)).map(p => ({ id: p.id, name: p.name, why: p.why }));
     for (const p of staff) seen.add(p.id);
     // And whoever the plan has in here: at a meal, calling in, at lessons.
-    const callers = peopleNow().filter(p => p.at === key && p.place === S.area && !p.out && !seen.has(p.id) && p.kind !== 'work' && p.kind !== 'watch' && p.kind !== 'break')
+    const callers = (people || peopleNow()).filter(p => p.at === key && p.place === S.area && !p.out && !seen.has(p.id) && p.kind !== 'work' && p.kind !== 'watch' && p.kind !== 'break')
       .map(p => ({ id: p.id, name: p.name, why: p.kind === 'meal' ? (p.what === 'drink' ? 'having a drink' : 'eating') : p.what === 'lessons' ? 'at lessons' : p.what === 'wait' ? 'waiting' : key === 'market' ? 'shopping' : 'calling in' }))
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
     return inn.concat(staff, callers);
@@ -1787,6 +1787,7 @@
     survey();
     S.phase = S.hold || clockPhase();
     PLANS.at = -1e9;   // the town may have changed: the plans are looked at afresh
+    S.signT = SIGN_MS;   // and the signs are read again at the next tick
     const cap = isPhone() ? CAP.phone : CAP.desktop;
     const all = cits(), now = performanceNow();
     pinMoments();
@@ -2463,6 +2464,7 @@
     if ((S.moodT = (S.moodT || 0) + dt) > 2500) { S.moodT = 0; maybeMood(now); }
     if ((S.lifeTickT = (S.lifeTickT || 0) + dt) > 1000) { S.lifeTickT = 0; townTick(now); if (S.event !== 'raid') lifeTick(now); }
     if ((S.markT = (S.markT || 0) + dt) > 1000) { S.markT = 0; markMoments(); tagStep(now); }
+    if ((S.signT = (S.signT || 0) + dt) > SIGN_MS) { S.signT = 0; signs(); }
     const t0 = performanceNow();
     if ((S.outT = (S.outT || 0) + dt) > 2000) { S.outT = 0; keepSomeOut(now); }
     S.size = { w: S.layer.clientWidth, h: S.layer.clientHeight };
@@ -2538,6 +2540,16 @@
     return cits().filter(c => living(c) && !awayOf(c)).map(c => { const v = S.vs.get(Number(c.id)), s = nowSeg(c);
       return { id: Number(c.id), name: c.name || 'Villager', house: c.house_id, place: s.area, at: s.key || null, kind: s.kind, what: s.what || null, asleep: KP.asleep(s),
         out: !!v && v.state !== 'gone' && v.state !== 'indoors' }; });
+  }
+  // Who is inside, on the sign (js/home-signs.js): each name plate says how
+  // many are there, from the same list as Who's here. Everyone's place is
+  // worked out once for all the plates.
+  const SIGN_MS = 2000;
+  function signs() {
+    const K = global.KWSigns;
+    if (!K || !S.shown || !S.layer || S.paused) return;
+    const people = peopleNow();
+    K.sync(S.doors, key => hereAt(key, people));
   }
   function syncSleep() {
     if (!S.zzz) S.zzz = new Map();

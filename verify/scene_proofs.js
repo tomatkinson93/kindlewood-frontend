@@ -1431,7 +1431,7 @@ console.log('42. Step 37');
     { id: 4, name: 'Di', house: 4, place: 'neighbourhood', out: false }, { id: 5, name: 'Ed', house: null, place: 'neighbourhood', out: false }];
   check('42b. who is in at home: lives there, is in the Neighbourhood and is not out of doors (pure)', C._inAtHome(ppl, 3).map(p => p.id).join() === '1' && C._inAtHome(ppl, '4').map(p => p.id).join() === '4' && C._inAtHome(ppl, 9).length === 0);
   check('42c. Zzz and Who\'s here count the same people: both read peopleNow(); a house\'s list adds everyone in at home', /function peopleNow\(\) \{/.test(E) && /const people = on \? peopleNow\(\) : \[\];/.test(E)
-    && /for \(const p of inAtHome\(peopleNow\(\), key\.slice\(6\)\)\) if \(!seen\.has\(p\.id\)\) inn\.push\(\{ id: p\.id, name: p\.name, why: p\.asleep \? 'asleep' : p\.kind === 'visit' \? 'visiting' : 'at home' \}\);/.test(E));
+    && /for \(const p of inAtHome\(people \|\| peopleNow\(\), key\.slice\(6\)\)\) if \(!seen\.has\(p\.id\)\) inn\.push\(\{ id: p\.id, name: p\.name, why: p\.asleep \? 'asleep' : p\.kind === 'visit' \? 'visiting' : 'at home' \}\);/.test(E));
   const g = { console, document: null }; g.window = g; vm.createContext(g); vm.runInContext(BJ, g);
   const many = Array.from({ length: 19 }, (_, i) => ({ id: i + 1, name: 'P' + String(i + 1).padStart(2, '0'), why: 'at home' }));
   const p0 = g.KWBuildingMenu._whoHtml('Neighbourhood', many, [], 0), p2 = g.KWBuildingMenu._whoHtml('Neighbourhood', many, [], 2), p9 = g.KWBuildingMenu._whoHtml('Neighbourhood', many, [], 9);
