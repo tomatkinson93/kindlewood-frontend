@@ -23,7 +23,7 @@ console.log('1. Journeys folds into The Land');
 
 console.log('2. One Stores screen');
 {
-  check('2a. the inventory is "Stores", with an Ores & alloys tab', /<div class="inv-title">🎒 Stores<\/div>/.test(H) && /data-cat="ores" onclick="invSetTab\('ores',this\)">⛏ Ores &amp; alloys/.test(H) && /aria-label="Stores"/.test(H));
+  check('2a. the inventory is "Stores", with an Ores & alloys tab', /<div class="inv-title"><svg class="kwi kwi-inventory".*?<\/svg> Stores<\/div>/.test(H) && /data-cat="ores" onclick="invSetTab\('ores',this\)"><svg class="kwi kwi-pick".*?<\/svg> Ores &amp; alloys/.test(H) && /aria-label="Stores"/.test(H));
   check('2b. that tab shows the ores, rare materials and alloys (the old drop-down\'s list)', /_inventoryTab === 'ores'/.test(INV) && /KWStores\.oresHtml\(\)/.test(INV) && /function oresHtml\(\)/.test(ST));
   check('2c. the top bar\'s chip opens Stores on that tab (the drop-down is gone with the places)', /openInventoryModal\('ores'\)/.test(ST) && /if \(window\.KWPlaces && typeof openInventoryModal === 'function'\)/.test(ST));
   check('2d. opened straight onto ores, the items load on the first switch', /if \(cat !== 'ores' && !_invLoadedAt\) \{ loadInventory\(\); return; \}/.test(INV));

@@ -15,11 +15,12 @@ function _stageTag(c, short) {
 }
 let selectedCitizenId = null;
 
+// The drawn icon for each job (names from js/icons.js).
 const ROLE_ICONS = {
-  farmer: '🌾', woodcutter: '🪓', fisher: '🎣', miner: '⛏',
-  crafter: '🔨', scout: '🗺', soldier: '⚔️', idle: '💤',
-  tavernkeep: '🍺', merchant: '⚖️', shopkeeper: '🏪',
-  forager: '🍄', archer: '🏹', porter: '🎒', wizard: '🔮', hearthkeeper: '🔥',
+  farmer: 'food', woodcutter: 'axe', fisher: 'rod', miner: 'pick',
+  crafter: 'hammer', scout: 'map', soldier: 'battles', idle: 'sleep',
+  tavernkeep: 'tankard', merchant: 'market', shopkeeper: 'shop',
+  forager: 'mushroom', archer: 'bow', porter: 'inventory', wizard: 'orb', hearthkeeper: 'fire',
 };
 const TRAIT_ICONS = {
   strong:'strong', quick:'energy', hardy:'clan', genius:'quill', charming:'spark',
@@ -243,19 +244,19 @@ function renderCitizensList() {
     const isOnDiplo  = !!(window._diploEnvoyIds && window._diploEnvoyIds.has(c.id));
     const isTrading  = !!(c.trade && c.trade.on_road);
     const atOutpost  = !!c.outpost;
-    const roleIcon   = isOnQuest ? '⚔️' : isOnDiplo ? '📨' : isScouting ? '🗺' : isTrading ? '🐾' : atOutpost ? '👷' : (isChild ? '🍼' : (ROLE_ICONS[c.role] || '💤'));
+    const roleIcon   = kwi(isOnQuest ? 'battles' : isOnDiplo ? 'letter' : isScouting ? 'map' : isTrading ? 'paw' : atOutpost ? 'spade' : (isChild ? 'child' : (ROLE_ICONS[c.role] || 'sleep')));
     const roleLabel  = isOnQuest ? 'On Quest' : isOnDiplo ? 'Diplomat' : isScouting ? 'Scouting' : isTrading ? 'Trading' : atOutpost ? 'At ' + c.outpost.name : (isChild ? 'Child' : (window.KWCareers ? KWCareers.roleLabel(c.role) : (c.role.charAt(0).toUpperCase() + c.role.slice(1))))
       + (!isChild && window.KWCareers ? ' ' + KWCareers.listBadge(c) : '');
-    const houseIcon  = c.house_id ? '🏡' : '<span style="opacity:.35">🚶</span>';
-    const partnerIcon = c.partner_id ? ' <span style="font-size:9px;color:#e090a0">💕</span>' : '';
+    const houseIcon  = c.house_id ? kwi('home') : '<span style="opacity:.35">' + kwi('walk') + '</span>';
+    const partnerIcon = c.partner_id ? ' <span style="font-size:9px;color:#e090a0">' + kwi('bond') + '</span>' : '';
     // Famine ladder badge — hunger_state comes from the server
     // (routes/citizens.js); fall back to raw hunger thresholds if absent.
     const _hv = c.life?.hunger ?? 0;
     const hungerState = c.hunger_state || (_hv >= 90 ? 'starving' : _hv >= 70 ? 'hungry' : 'fed');
     const hungerBadge = hungerState === 'starving'
-      ? ' <span class="crf-hunger-badge crf-starving" title="Starving — health draining">🥣</span>'
+      ? ' <span class="crf-hunger-badge crf-starving" title="Starving — health draining">' + kwi('meal') + '</span>'
       : hungerState === 'hungry'
-      ? ' <span class="crf-hunger-badge" title="Hungry">🥣</span>'
+      ? ' <span class="crf-hunger-badge" title="Hungry">' + kwi('meal') + '</span>'
       : '';
 
     const away = citizenAway(c);
@@ -295,15 +296,15 @@ function renderCitizensList() {
       + '</div>'
       + '<div class="crf-bars">'
       + '<div class="crf-bar-row" title="Health ' + health + '%">'
-      + '<span class="crf-bar-label">❤️</span>'
+      + '<span class="crf-bar-label">' + kwi('heart') + '</span>'
       + '<div class="crf-bar-track"><div class="crf-bar-fill" style="width:' + health + '%;background:' + healthColor + '"></div></div>'
       + '</div>'
       + '<div class="crf-bar-row" title="Happiness ' + happiness + '%">'
-      + '<span class="crf-bar-label">😊</span>'
+      + '<span class="crf-bar-label">' + kwi('happy') + '</span>'
       + '<div class="crf-bar-track"><div class="crf-bar-fill" style="width:' + happiness + '%;background:' + happyColor + '"></div></div>'
       + '</div>'
       + '<div class="crf-bar-row" title="Energy ' + energy + '%">'
-      + '<span class="crf-bar-label">⚡</span>'
+      + '<span class="crf-bar-label">' + kwi('energy') + '</span>'
       + '<div class="crf-bar-track"><div class="crf-bar-fill" style="width:' + energy + '%;background:' + energyColor + '"></div></div>'
       + '</div>'
       + '</div>'
@@ -882,7 +883,7 @@ function _apprenticeHtml(c) {
   const classes = defs ? Object.values(defs.classes).filter(k => k.assignable && (!KWCareers.featureOn || KWCareers.featureOn(k) || k.key === a.class_key)) : [];
   const label = k => (window.KWCareers ? `${KWCareers.roleIcon(k)} ${KWCareers.roleLabel(k)}` : k);
   const tradeOpts = (a.class_key ? '' : '<option value="" selected disabled>Choose a trade…</option>')
-    + classes.map(k => `<option value="${esc(k.key)}"${k.key === a.class_key ? ' selected' : ''}>${esc(k.icon)} ${esc(k.label)}</option>`).join('');
+    + classes.map(k => `<option value="${esc(k.key)}"${k.key === a.class_key ? ' selected' : ''}>${esc(k.label)}</option>`).join('');
   // Possible mentors: living adults working that trade.
   const mentors = (typeof citizensData !== 'undefined' ? citizensData : [])
     .filter(m => m.role === a.class_key && (m.stage === 'adult' || m.stage === 'elder'));
@@ -1042,7 +1043,7 @@ function _populateAcRoleFilter() {
   const roles = [...new Set((citizensData||[]).map(c => c.role).filter(Boolean))].sort();
   sel.innerHTML = '<option value="">All roles</option>' +
     roles.map(r => '<option value="' + r + '"' + (allCitizensRoleFilter === r ? ' selected' : '') + '>' +
-      (ROLE_ICONS[r] || '') + ' ' + r + '</option>').join('');
+      r + '</option>').join('');
 }
 
 function renderAllCitizens(sortKey, sortDir, filter) {
@@ -1108,21 +1109,21 @@ function renderAllCitizens(sortKey, sortDir, filter) {
     const hc = health>60?'#4CAF50':health>30?'#FF9800':'#F44336';
     const happiness = c.happiness_computed ?? c.life?.happiness ?? 70;
     const happy_c = happiness>70?'#8ecf7e':happiness>45?'#e8c76a':'#e07a6a';
-    const houseIcon = c.house_id ? '🏡' : '<span style="opacity:.35">—</span>';
+    const houseIcon = c.house_id ? kwi('home') : '<span style="opacity:.35">—</span>';
     const partnerName = c.partner_id
-      ? (citizensData.find(p => p.id === c.partner_id)?.name?.split(' ')[0] || '💕')
+      ? (citizensData.find(p => p.id === c.partner_id)?.name?.split(' ')[0] || kwi('bond'))
       : '<span style="opacity:.3">—</span>';
 
     // Role cell — no dropdown for children or citizens on quests
     const away = citizenAway(c);   // (before the role cell, which reads it)
     const roleCell = isChild(c)
-      ? '<td class="ac-role-child">🍼 Child</td>'
+      ? '<td class="ac-role-child">' + kwi('child') + ' Child</td>'
       : away
         ? '<td class="ac-role-child ac-role-away">' + away.label + '</td>'
       : c.trade
-        ? '<td class="ac-role-child">' + (c.trade.on_road ? (c.trade.porter ? '🧺 Porter' : '🐾 Trading') : c.trade.shop ? '🏪 Shopkeeper' : '⚖️ Merchant') + '</td>'
+        ? '<td class="ac-role-child">' + (c.trade.on_road ? (c.trade.porter ? kwi('basket') + ' Porter' : kwi('paw') + ' Trading') : c.trade.shop ? kwi('shop') + ' Shopkeeper' : kwi('market') + ' Merchant') + '</td>'
         : '<td><select class="ac-role-select" onchange="updateCitizenRole(' + c.id + ', this.value)" onclick="event.stopPropagation()">' +
-          ((window.KWCareers && KWCareers.roleOptionsHtml(c)) || getAvailableRoles().map(r => '<option value="' + r + '"' + (c.role===r?' selected':'') + '>' + (ROLE_ICONS[r]||'?') + ' ' + r + '</option>').join('')) +
+          ((window.KWCareers && KWCareers.roleOptionsHtml(c)) || getAvailableRoles().map(r => '<option value="' + r + '"' + (c.role===r?' selected':'') + '>' + r + '</option>').join('')) +
           '</select></td>';
 
     return '<tr class="ac-row' + (isChild(c) ? ' ac-row--child' : '') + (away ? ' ac-row--away' : '') + '" id="ac-row-' + c.id + '"' + (away ? ' title="' + away.label.replace(/"/g, '') + ' — not in the settlement"' : '') + ' onclick="openCitizenProfile(' + c.id + ')" style="cursor:pointer">'

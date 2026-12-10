@@ -4,6 +4,7 @@
 // times them and decides every outcome (lib/moments_scene.js there).
 //   node verify/scene_events_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;

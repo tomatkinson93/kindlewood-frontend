@@ -4,11 +4,11 @@
 // ══════════════════════════════════════════════
 
 const TRUST_LEVELS = [
-  { min: 0,  max: 0,   status: 'unknown',       label: 'Unknown',    color: '#888888',  icon: '❓' },
-  { min: 1,  max: 20,  status: 'contacted',     label: 'Contacted',  color: '#8ecf7e',  icon: '📨' },
-  { min: 21, max: 40,  status: 'familiar',      label: 'Familiar',   color: '#5ec4b0',  icon: '🤝' },
-  { min: 41, max: 70,  status: 'friendly',      label: 'Friendly',   color: '#4a90d9',  icon: '💙' },
-  { min: 71, max: 100, status: 'allied',        label: 'Allied',     color: '#c678dd',  icon: '⭐' },
+  { min: 0,  max: 0,   status: 'unknown',       label: 'Unknown',    color: '#888888',  icon: 'ask' },
+  { min: 1,  max: 20,  status: 'contacted',     label: 'Contacted',  color: '#8ecf7e',  icon: 'letter' },
+  { min: 21, max: 40,  status: 'familiar',      label: 'Familiar',   color: '#5ec4b0',  icon: 'bond' },
+  { min: 41, max: 70,  status: 'friendly',      label: 'Friendly',   color: '#4a90d9',  icon: 'heart' },
+  { min: 71, max: 100, status: 'allied',        label: 'Allied',     color: '#c678dd',  icon: 'star' },
 ];
 
 function getTrustLevel(trust) {
@@ -83,10 +83,10 @@ async function renderDiplomacyPanel(npc, tile) {
 
   // Hostile — same treatment as before; no modal, just a warning card.
   if (npc.disposition === 'hostile') {
-    sub.innerHTML = '<span style="color:#e05050;font-size:11px">💀 Hostile — No Diplomacy</span>';
+    sub.innerHTML = '<span style="color:#e05050;font-size:11px">' + kwi('skull') + ' Hostile — No Diplomacy</span>';
     body.innerHTML = `
       <div class="diplo-hostile-warning">
-        <div class="diplo-hostile-title">⚠️ The Withered</div>
+        <div class="diplo-hostile-title">${kwi('warn')} The Withered</div>
         <div class="diplo-hostile-desc">These creatures cannot be reasoned with. Approach only with force.</div>
       </div>`;
     return;
@@ -94,7 +94,7 @@ async function renderDiplomacyPanel(npc, tile) {
 
   if (!npcId) {
     sub.innerHTML = '';
-    body.innerHTML = '<div class="diplo-loading" style="color:#e07a6a">⚠️ NPC data not loaded yet.<br><small style="opacity:.6">Try clicking 🌍 Seed NPC Settlements in Dev Tools → World.</small></div>';
+    body.innerHTML = '<div class="diplo-loading" style="color:#e07a6a">' + kwi('warn') + ' NPC data not loaded yet.<br><small style="opacity:.6">Try clicking ' + kwi('globe') + ' Seed NPC Settlements in Dev Tools → World.</small></div>';
     return;
   }
 
@@ -107,7 +107,7 @@ async function renderDiplomacyPanel(npc, tile) {
     data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Server error ' + res.status);
   } catch(e) {
-    body.innerHTML = '<div class="diplo-loading" style="color:#e07a6a">⚠️ Could not load diplomacy data.<br><small style="opacity:.6">' + (e.message || '') + '</small></div>';
+    body.innerHTML = '<div class="diplo-loading" style="color:#e07a6a">' + kwi('warn') + ' Could not load diplomacy data.<br><small style="opacity:.6">' + (e.message || '') + '</small></div>';
     return;
   }
 
@@ -120,7 +120,7 @@ async function renderDiplomacyPanel(npc, tile) {
   const status = rel?.status || 'unknown';
 
   // ── Status pip (sub-header) ─────────────────────────────────────────────
-  sub.innerHTML = `<span style="color:${level.color};font-size:11px">${level.icon} ${level.label} · ${npc.tier}</span>`;
+  sub.innerHTML = `<span style="color:${level.color};font-size:11px">${kwi(level.icon)} ${level.label} · ${npc.tier}</span>`;
 
   // ── Inline status banner ────────────────────────────────────────────────
   // What the player most wants to know at a glance:
@@ -131,7 +131,7 @@ async function renderDiplomacyPanel(npc, tile) {
   if (status === 'unknown') {
     statusBanner = `
       <div class="diplo-side-status diplo-side-status-fresh">
-        <span class="diplo-side-status-icon">📨</span>
+        <span class="diplo-side-status-icon">${kwi('letter')}</span>
         <span class="diplo-side-status-text">No contact yet — send an envoy to open relations.</span>
       </div>`;
   } else if (status === 'contact_sent' || rel?.pending_action) {
@@ -144,7 +144,7 @@ async function renderDiplomacyPanel(npc, tile) {
                                                     'on a goodwill mission';
     statusBanner = `
       <div class="diplo-side-status diplo-side-status-flight" id="diplo-side-status-${npcId}" data-eta="${eta}">
-        <span class="diplo-side-status-icon">🧑</span>
+        <span class="diplo-side-status-icon">${kwi('person')}</span>
         <span class="diplo-side-status-text">
           <b>${courier}</b> is ${action}.<br>
           <span class="diplo-side-status-eta" id="diplo-side-eta-${npcId}">Arrives in ${formatDurationShort(remaining)}</span>
@@ -156,7 +156,7 @@ async function renderDiplomacyPanel(npc, tile) {
     statusBanner = `
       <div class="diplo-side-status diplo-side-status-idle">
         <div class="diplo-side-trust-row">
-          <span class="diplo-trust-icon">${level.icon}</span>
+          <span class="diplo-trust-icon">${kwi(level.icon)}</span>
           <div class="diplo-trust-bar-wrap">
             <div class="diplo-trust-bar" style="width:${trust}%;background:${level.color}"></div>
           </div>
@@ -166,9 +166,9 @@ async function renderDiplomacyPanel(npc, tile) {
   }
 
   // CTA button — primary action of the panel now.
-  const ctaLabel = status === 'unknown' ? '📨 Open Diplomacy'
-                 : (status === 'contact_sent' || rel?.pending_action) ? '🤝 View Mission'
-                 : '🤝 Open Diplomacy';
+  const ctaLabel = status === 'unknown' ? kwi('letter') + ' Open Diplomacy'
+                 : (status === 'contact_sent' || rel?.pending_action) ? kwi('bond') + ' View Mission'
+                 : kwi('bond') + ' Open Diplomacy';
 
   body.innerHTML = `
     <div class="diplo-side-desc">${npc.description || ''}</div>
@@ -192,7 +192,7 @@ function _startSideEnvoyTicker(npcId) {
     }
     const eta = new Date(wrap.dataset.eta);
     const remaining = Math.max(0, Math.ceil((eta - Date.now()) / 1000));
-    etaEl.textContent = remaining > 0 ? 'Arrives in ' + formatDurationShort(remaining) : '🎉 Arrived!';
+    etaEl.innerHTML = remaining > 0 ? 'Arrives in ' + formatDurationShort(remaining) : kwi('cheer') + ' Arrived!';
     if (remaining === 0) {
       clearInterval(_sideEnvoyTickers[npcId]);
       delete _sideEnvoyTickers[npcId];
@@ -227,7 +227,7 @@ async function openDiplomacyModal(npcId) {
     }
   }
   if (!npc) {
-    body.innerHTML = '<div class="diplo-loading" style="color:#e07a6a">⚠️ NPC data unavailable. Click the tile on the map and reopen.</div>';
+    body.innerHTML = '<div class="diplo-loading" style="color:#e07a6a">' + kwi('warn') + ' NPC data unavailable. Click the tile on the map and reopen.</div>';
     return;
   }
 
@@ -248,7 +248,7 @@ async function openDiplomacyModal(npcId) {
       _loadAndRenderNpcQuests(npcId);
     }
   } catch(e) {
-    body.innerHTML = '<div class="diplo-loading" style="color:#e07a6a">⚠️ Could not load diplomacy data.<br><small style="opacity:.6">' + (e.message || '') + '</small></div>';
+    body.innerHTML = '<div class="diplo-loading" style="color:#e07a6a">' + kwi('warn') + ' Could not load diplomacy data.<br><small style="opacity:.6">' + (e.message || '') + '</small></div>';
     console.error('Diplomacy modal error:', e);
   }
 }
@@ -281,12 +281,12 @@ function _renderDiplomacyModalBody(data, npc, npcId, trust, level, status, rel) 
 
   // Header
   if (title) title.textContent = npc.name;
-  if (sub) sub.innerHTML = `<span style="color:${level.color}">${level.icon} ${level.label}</span> · ${npc.tier} · ${npc.species || ''}`;
+  if (sub) sub.innerHTML = `<span style="color:${level.color}">${kwi(level.icon)} ${level.label}</span> · ${npc.tier} · ${npc.species || ''}`;
 
   // Trust bar
   const trustBarHtml = `
     <div class="diplo-trust-row">
-      <span class="diplo-trust-icon">${level.icon}</span>
+      <span class="diplo-trust-icon">${kwi(level.icon)}</span>
       <div class="diplo-trust-bar-wrap">
         <div class="diplo-trust-bar" style="width:${trust}%;background:${level.color}"></div>
       </div>
@@ -297,7 +297,7 @@ function _renderDiplomacyModalBody(data, npc, npcId, trust, level, status, rel) 
   const milestonesHtml = TRUST_LEVELS.slice(1).map(l => {
     const reached = trust >= l.min;
     return `<div class="diplo-milestone ${reached ? 'reached' : ''}">
-      <span>${l.icon}</span><span>${l.label}</span>
+      <span>${kwi(l.icon)}</span><span>${l.label}</span>
       <span class="diplo-milestone-unlock">${_trustUnlockText(l.status)}</span>
     </div>`;
   }).join('');
@@ -315,7 +315,7 @@ function _renderDiplomacyModalBody(data, npc, npcId, trust, level, status, rel) 
         </select>
       </div>
       <button class="diplo-contact-btn" data-npcid="${npcId}" onclick="diplomacySendContact(this.dataset.npcid)">
-        📨 Send Envoy · ~${travelMins}m journey
+        ${kwi('letter')} Send Envoy · ~${travelMins}m journey
       </button>`;
 
   } else if (status === 'contact_sent') {
@@ -369,7 +369,7 @@ function _renderDiplomacyModalBody(data, npc, npcId, trust, level, status, rel) 
         ${trustBarHtml}
       </div>
       <div class="diplo-milestones">${milestonesHtml}</div>
-      ${data.decay_warning ? `<div class="diplo-decay ${data.decay_warning.decaying ? 'decaying' : ''}">🍂 ${data.decay_warning.text}</div>` : ''}
+      ${data.decay_warning ? `<div class="diplo-decay ${data.decay_warning.decaying ? 'decaying' : ''}">${kwi('leaffall')} ${data.decay_warning.text}</div>` : ''}
     </div>
     ${_tributeHtml(npcId, data.tribute)}
     ${_teachingHtml(npcId, data.teaching)}
@@ -383,14 +383,14 @@ function _teachingHtml(npcId, t) {
   if (!t || !t.ability) return '';
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const what = `<div class="diplo-lore-what"><b>${esc(t.ability.icon || '')} ${esc(t.ability.name)}</b> ${esc(t.ability.says || '')}</div>`;
-  if (!t.allied) return `<div class="dm-section diplo-lore"><div class="diplo-action-label">🏡 Village lore</div>${what}<div class="diplo-lore-note">At Allied trust (${esc(t.needs_trust)}) this village will teach it to one of your citizens.</div></div>`;
+  if (!t.allied) return `<div class="dm-section diplo-lore"><div class="diplo-action-label">${kwi('home')} Village lore</div>${what}<div class="diplo-lore-note">At Allied trust (${esc(t.needs_trust)}) this village will teach it to one of your citizens.</div></div>`;
   const people = (typeof citizensData !== 'undefined' && Array.isArray(citizensData) ? citizensData : []).filter(c => (c.life_stage || 'adult') !== 'child' && !c.dungeon);
   const when = t.next_at ? new Date(t.next_at) : null;
   const act = !t.available
-    ? `<span class="diplo-tribute-done">✓ Taught one of yours${when ? `. They will teach again on ${esc(when.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}` : ''}.</span>`
+    ? `<span class="diplo-tribute-done">${kwi('check')} Taught one of yours${when ? `. They will teach again on ${esc(when.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' }))}` : ''}.</span>`
     : `<select class="diplo-lore-pick" data-lore-pick="${npcId}" aria-label="Who is taught"><option value="">Who is taught?</option>${people.map(c => `<option value="${Number(c.id)}">${esc(c.name)}</option>`).join('')}</select>`
       + `<button class="diplo-btn" data-lore-teach="${npcId}" onclick="diplomacyTeachLore(${npcId}, this)">Teach (${esc(t.fee)} wealth)</button>`;
-  return `<div class="dm-section diplo-lore"><div class="diplo-action-label">🏡 Village lore</div>${what}`
+  return `<div class="dm-section diplo-lore"><div class="diplo-action-label">${kwi('home')} Village lore</div>${what}`
     + `<div class="diplo-lore-note">Theirs for life, in every battle. A citizen carries one piece of village lore; a village teaches one of yours every ${esc(t.every_days)} days.</div>`
     + `<div class="diplo-tribute-row">${act}</div></div>`;
 }
@@ -417,11 +417,11 @@ function _tributeHtml(npcId, t) {
   const icon = r => (window.KWResources && KWResources.icon) ? KWResources.icon(r) : '';
   const bundle = Object.entries(t.bundle || {}).map(([r, v]) => `${icon(r)} ${v}`).join(' · ');
   return `<div class="dm-section diplo-tribute">
-      <div class="diplo-action-label">⭐ Allied tribute</div>
+      <div class="diplo-action-label">${kwi('star')} Allied tribute</div>
       <div class="diplo-tribute-row"><span>Today: ${bundle}</span>
         ${t.available
           ? `<button class="diplo-btn" data-tribute="${npcId}" onclick="diplomacyCollectTribute(${npcId}, this)">Collect</button>`
-          : '<span class="diplo-tribute-done">✓ Collected — more tomorrow</span>'}
+          : '<span class="diplo-tribute-done">' + kwi('check') + ' Collected — more tomorrow</span>'}
       </div>
     </div>`;
 }
@@ -454,7 +454,7 @@ function _buildEnvoyEnRouteHtml({ npcId, npc, title, subtitle, sentAt, arrivesAt
   return `
     <div class="diplo-en-route">
       <div class="diplo-en-route-header">
-        <span class="diplo-walker-icon">🧑</span>
+        <span class="diplo-walker-icon">${kwi('person')}</span>
         <div class="diplo-en-route-info">
           <div class="diplo-en-route-title">${title}</div>
           <div class="diplo-en-route-subtitle">${subtitle}</div>
@@ -462,12 +462,12 @@ function _buildEnvoyEnRouteHtml({ npcId, npc, title, subtitle, sentAt, arrivesAt
       </div>
       <div class="diplo-trail-wrap">
         <div class="diplo-trail">
-          <span class="diplo-trail-start">🏘</span>
+          <span class="diplo-trail-start">${kwi('village')}</span>
           <div class="diplo-trail-line">
             <div class="diplo-trail-dots"></div>
-            <div class="diplo-trail-walker" id="diplo-walker-${npcId}" style="left:${pct}%">🧑</div>
+            <div class="diplo-trail-walker" id="diplo-walker-${npcId}" style="left:${pct}%">${kwi('person')}</div>
           </div>
-          <span class="diplo-trail-end">🏡</span>
+          <span class="diplo-trail-end">${kwi('home')}</span>
         </div>
       </div>
       <div class="diplo-eta-row">
@@ -489,7 +489,7 @@ function _buildIdleActionsHtml({ npcId, npc, rel, data, trust, level, giftTiers,
   if (data.gift_available_at) {
     const ms = new Date(data.gift_available_at).getTime() - Date.now();
     const hrs = Math.max(0, Math.ceil(ms / 3600000));
-    giftCooldownHtml = `<span class="diplo-cooldown-pip" id="diplo-gift-cd-${npcId}" data-eta="${data.gift_available_at}">⏳ Next gift in ${hrs}h</span>`;
+    giftCooldownHtml = `<span class="diplo-cooldown-pip" id="diplo-gift-cd-${npcId}" data-eta="${data.gift_available_at}">${kwi('hourglass')} Next gift in ${hrs}h</span>`;
     setTimeout(() => _tickGiftCooldown(npcId), 60000);
   }
 
@@ -506,7 +506,7 @@ function _buildIdleActionsHtml({ npcId, npc, rel, data, trust, level, giftTiers,
   const goodwillBlock = `
     <div class="diplo-action-block">
       <div class="diplo-action-block-header">
-        <span class="diplo-action-block-title">🤝 Goodwill Envoy</span>
+        <span class="diplo-action-block-title">${kwi('bond')} Goodwill Envoy</span>
         <span class="diplo-action-block-cap">cap +${goodwillCap}</span>
       </div>
       <div class="diplo-action-block-desc">Send a citizen to spend time with ${npc.name}. Higher charisma → more trust gained, up to +${goodwillCap}.</div>
@@ -535,9 +535,9 @@ function _buildIdleActionsHtml({ npcId, npc, rel, data, trust, level, giftTiers,
               ${disabled ? 'disabled' : ''}
               onclick="_diploSelectGiftTier('${npcId}','${t.key}')"
               title="${reason}">
-        <div class="diplo-gift-tile-icon">${t.icon}</div>
+        <div class="diplo-gift-tile-icon">${KWIcon.rich(t.icon)}</div>
         <div class="diplo-gift-tile-label">${t.label}</div>
-        <div class="diplo-gift-tile-cost">🪙 ${t.gold}</div>
+        <div class="diplo-gift-tile-cost">${kwi('wealth')} ${t.gold}</div>
         <div class="diplo-gift-tile-gain">+${t.trust_gain} trust</div>
       </button>`;
   }).join('');
@@ -545,7 +545,7 @@ function _buildIdleActionsHtml({ npcId, npc, rel, data, trust, level, giftTiers,
   const giftBlock = `
     <div class="diplo-action-block">
       <div class="diplo-action-block-header">
-        <span class="diplo-action-block-title">🎁 Send a Gift</span>
+        <span class="diplo-action-block-title">${kwi('gift')} Send a Gift</span>
         ${giftCooldownHtml || '<span class="diplo-action-block-cap">once per day</span>'}
       </div>
       <div class="diplo-action-block-desc">Have a citizen carry gold to ${npc.name}. The bigger the gift, the warmer the welcome.</div>
@@ -568,7 +568,7 @@ function _buildIdleActionsHtml({ npcId, npc, rel, data, trust, level, giftTiers,
     questsBlock = `
       <div class="diplo-action-block diplo-quests-block" id="diplo-quests-block-${npcId}">
         <div class="diplo-action-block-header">
-          <span class="diplo-action-block-title">📜 Quests from ${npc.name}</span>
+          <span class="diplo-action-block-title">${kwi('quests')} Quests from ${npc.name}</span>
           <span class="diplo-action-block-cap">${level.label}</span>
         </div>
         <div class="diplo-quests-list" id="diplo-quests-list-${npcId}">
@@ -580,7 +580,7 @@ function _buildIdleActionsHtml({ npcId, npc, rel, data, trust, level, giftTiers,
     questsBlock = `
       <div class="diplo-action-block diplo-quests-locked">
         <div class="diplo-action-block-header">
-          <span class="diplo-action-block-title">🔒 Quests</span>
+          <span class="diplo-action-block-title">${kwi('lock')} Quests</span>
           <span class="diplo-action-block-cap">Friendly required</span>
         </div>
         <div class="diplo-action-block-desc">Reach <b>Friendly</b> with ${npc.name} to unlock quests they offer. <span style="opacity:.7">${need} more trust needed.</span></div>
@@ -593,7 +593,7 @@ function _buildIdleActionsHtml({ npcId, npc, rel, data, trust, level, giftTiers,
 function _trustUnlockText(status) {
   const map = {
     contacted: 'Unlocks: Goodwill, Gifts',
-    familiar:  'Better gift returns · 🏪 Trades at your Market',
+    familiar:  'Better gift returns · Trades at your Market',
     friendly:  'Unlocks: NPC Quests · Market trades ×1.5, 5% better prices',
     allied:    'Unlocks: a daily tribute · their militia guards your outposts nearby · fighting cards · Market trades ×2, 10% better prices',
   };
@@ -658,8 +658,8 @@ function _diploSelectGiftTier(npcId, tierKey) {
   const t = tiers.find(x => x.key === tierKey);
   const preview = document.getElementById('diplo-gift-preview-' + npcId);
   if (preview && t) {
-    preview.innerHTML = '<span style="color:#e8c76a">' + t.icon + ' ' + t.label + '</span>'
-      + ' · <span>🪙 ' + t.gold + '</span>'
+    preview.innerHTML = '<span style="color:#e8c76a">' + KWIcon.rich(t.icon) + ' ' + t.label + '</span>'
+      + ' · <span>' + kwi('wealth') + ' ' + t.gold + '</span>'
       + ' · <span style="color:#8ecf7e">+' + t.trust_gain + ' trust</span>';
   }
 
@@ -686,7 +686,7 @@ async function diplomacySendContact(npcId) {
     const data = await res.json();
     if (!res.ok) {
       showToastNotification('⚠️ ' + (data.error || 'Failed'), 'default');
-      if (btn) { btn.textContent = '📨 Send Envoy'; btn.disabled = false; }
+      if (btn) { btn.innerHTML = kwi('letter') + ' Send Envoy'; btn.disabled = false; }
       return;
     }
     showToastNotification(data.citizen_name + ' sets out for ' + data.npc_name + '!', 'expedition_complete');
@@ -820,7 +820,7 @@ function _startDiploTravelTimer(npcId, eta, _ignored, kind) {
                    : s > 60   ? Math.floor(s/60) + 'm ' + (s%60) + 's'
                    : s + 's';
 
-    etaEl.textContent    = remaining > 0 ? 'Arrives in ' + fmt(remaining) : '🎉 Arrived!';
+    etaEl.innerHTML      = remaining > 0 ? 'Arrives in ' + fmt(remaining) : kwi('cheer') + ' Arrived!';
     if (pctEl)    pctEl.textContent    = pct + '%';
     if (barEl)    barEl.style.width    = pct + '%';
     if (walkerEl) walkerEl.style.left  = Math.min(pct, 92) + '%';
@@ -882,7 +882,7 @@ function _renderNpcQuests(npcId, data) {
   // Active runs first (in progress / ready to collect)
   const activeHtml = active.map(run => {
     const title = run.def_title || run.quest_id;
-    const icon = run.def_icon || '📜';
+    const icon = run.def_icon ? KWIcon.rich(run.def_icon) : kwi('quests');
     const partyNames = (run.party_members || []).map(m => m.name).join(', ') || run.citizen_name || '';
     const status = run.status;
     const eta = run.completes_at ? new Date(run.completes_at) : null;
@@ -894,7 +894,7 @@ function _renderNpcQuests(npcId, data) {
           <div class="diplo-quest-icon">${icon}</div>
           <div class="diplo-quest-info">
             <div class="diplo-quest-title">${title}</div>
-            <div class="diplo-quest-meta">⏳ ${formatDurationShort(remaining)} · ${partyNames}</div>
+            <div class="diplo-quest-meta">${kwi('hourglass')} ${formatDurationShort(remaining)} · ${partyNames}</div>
           </div>
           <div class="diplo-quest-status diplo-quest-status-active">Underway</div>
         </div>`;
@@ -905,7 +905,7 @@ function _renderNpcQuests(npcId, data) {
           <div class="diplo-quest-icon">${icon}</div>
           <div class="diplo-quest-info">
             <div class="diplo-quest-title">${title}</div>
-            <div class="diplo-quest-meta">${status === 'completed' ? '🎉 Returned triumphant' : '😔 Returned defeated'}</div>
+            <div class="diplo-quest-meta">${status === 'completed' ? kwi('cheer') + ' Returned triumphant' : kwi('sad') + ' Returned defeated'}</div>
           </div>
           <button class="diplo-quest-collect-btn" onclick="_diploCollectNpcQuest(${run.id}, '${npcId}')">Collect</button>
         </div>`;
@@ -922,18 +922,18 @@ function _renderNpcQuests(npcId, data) {
       ? requires.map(r => (r.role_label || r.skill_key)).join(' · ')
       : (q.skill_key || 'general');
     const rewardLabel = isParty
-      ? (q.reward_label || ('+🪙' + (q.rewards?.wealth || 0)))
-      : ('+🪙' + (q.reward_gold || 0));
+      ? (q.reward_label ? KWIcon.rich(q.reward_label) : '+' + kwi('wealth') + (q.rewards?.wealth || 0))
+      : ('+' + kwi('wealth') + (q.reward_gold || 0));
     return `
       <div class="diplo-quest-item">
-        <div class="diplo-quest-icon">${q.icon || '📜'}</div>
+        <div class="diplo-quest-icon">${q.icon ? KWIcon.rich(q.icon) : kwi('quests')}</div>
         <div class="diplo-quest-info">
           <div class="diplo-quest-title">${q.title}</div>
           <div class="diplo-quest-desc">${q.description || ''}</div>
           <div class="diplo-quest-meta">
-            <span class="diplo-quest-tag">${isParty ? '👥 Party' : '🗡 Solo'}</span>
-            <span class="diplo-quest-tag">🎯 ${skillLabel}</span>
-            <span class="diplo-quest-tag">⏱ ${formatDurationShort(q.duration_s)}</span>
+            <span class="diplo-quest-tag">${isParty ? kwi('people') + ' Party' : kwi('sword') + ' Solo'}</span>
+            <span class="diplo-quest-tag">${kwi('target')} ${skillLabel}</span>
+            <span class="diplo-quest-tag">${kwi('clock')} ${formatDurationShort(q.duration_s)}</span>
             <span class="diplo-quest-tag diplo-quest-tag-gold">${rewardLabel}</span>
           </div>
         </div>
@@ -1013,6 +1013,6 @@ function _tickGiftCooldown(npcId) {
     return;
   }
   const hrs = Math.max(0, Math.ceil(ms / 3600000));
-  el.textContent = '⏳ Next gift in ' + hrs + 'h';
+  el.innerHTML = kwi('hourglass') + ' Next gift in ' + hrs + 'h';
   setTimeout(() => _tickGiftCooldown(npcId), 60000);
 }

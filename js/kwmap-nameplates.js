@@ -3,7 +3,7 @@
 //
 //  Drawn on the uifx canvas every frame (above terrain, trees and weather),
 //  so they stay crisp and are never hidden by map content:
-//    • a name plate: tier badge (★ on your own settlement) + name, edged in
+//    • a name plate: tier badge (on your own settlement) + name, edged in
 //      the relationship colour (yours / clanmate / other player / NPC /
 //      hostile / kingdom)
 //    • above it, when the owner is in a clan, a clan tag in the clan's
@@ -22,7 +22,7 @@
 (function (global) {
   'use strict';
 
-  const TIER_ICON = { camp: '⛺', village: '🏡', town: '🏘️', city: '🏰' };
+  const TIER_ICON = { camp: 'tent', village: 'home', town: 'village', city: 'tower' };
   const EDGE = {
     own: '#e8c76a', clan: null /* clan primary */, player: '#b9a88a',
     npc: '#6fbf8f', hostile: '#c0463a', kingdom: '#e8c24a',
@@ -93,12 +93,10 @@
     ctx.textAlign = 'center';
     withSpacing(ctx, 0);
     if (kind === 'own') {
-      ctx.font = `700 15px ${FONT}`; ctx.fillStyle = '#f4c95d';
-      ctx.fillText('★', bx, by + 1);
+      KWIcon.paint(ctx, 'star', bx, by, 18, '#f4c95d');
     } else {
-      const icon = kind === 'hostile' ? '💀' : kind === 'kingdom' ? '👑' : (TIER_ICON[s.tier] || '🏘️');
-      ctx.font = `13px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-      ctx.fillText(icon, bx, by + 1);
+      const icon = kind === 'hostile' ? 'skull' : kind === 'kingdom' ? 'crown' : (TIER_ICON[s.tier] || 'village');
+      KWIcon.paint(ctx, icon, bx, by, 17);
     }
 
     // Clan tag above the plate

@@ -105,8 +105,8 @@
       act = `<span class="kwgd-wait">${left > 0 ? 'back in ' + (left >= 90 ? Math.ceil(left / 60) + ' min' : left + ' s') : 'any moment now'}</span>`;
     }
     const fin = g.finish && g.finish.left > 0 && (g.finish.sites || []).length
-      ? `<button type="button" class="kwgd-act kwgd-finish" data-kwgd="finish" data-site="${g.finish.sites[0].id}" title="${g.finish.left} left during the tour">⏩ Finish now</button>` : '';
-    return `<span class="kwgd-face" aria-hidden="true">${EMOJI[g.elder.species] || '🍂'}</span>`
+      ? `<button type="button" class="kwgd-act kwgd-finish" data-kwgd="finish" data-site="${g.finish.sites[0].id}" title="${g.finish.left} left during the tour">${kwi('play')} Finish now</button>` : '';
+    return `<span class="kwgd-face" aria-hidden="true">${EMOJI[g.elder.species] || kwi('leaffall')}</span>`
       + `<span class="kwgd-words"><b>${esc(g.elder.name)}</b><span class="kwgd-hint">${esc(b.hint || 'Listen')}</span></span>`
       + act + fin
       + ((b.say || []).length ? `<button type="button" class="kwgd-small" data-kwgd="again" aria-label="Hear that again" title="Hear that again">↺</button>` : '')

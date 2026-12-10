@@ -13,7 +13,7 @@
 //  or a schematic studied from the inventory: KWCrafting.study(invId)).
 //  "List at my stall when done" (per station, remembered): each finished
 //  piece goes on a stall at its market price + the chosen markup.
-//  Dev Tools: the 🛠 Recipes tab (loadRecipeAdmin).
+//  Dev Tools: the Recipes tab (loadRecipeAdmin).
 // ══════════════════════════════════════════════════════════════════════════
 (function (global) {
   'use strict';
@@ -22,9 +22,9 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = (m, t) => { if (typeof global.showBuildToast === 'function') global.showBuildToast(m, t || 'success'); };
   const byId = id => document.getElementById(id);
-  const RES_ICON = { food: '🍞', timber: '🪵', stone: '🪨', metal: '⛓️', wealth: '🪙' };
+  const RES_ICON = { food: kwi('food'), timber: kwi('timber'), stone: kwi('stone'), metal: kwi('metal'), wealth: kwi('wealth') };
   const QCOL = { basic: '#b8b0a0', sturdy: '#8fbf7a', fine: '#6aa8e0', superior: '#b77ff0', legendary: '#f4a83a' };
-  const STATIONS = { smithy: '⚒️', jeweller: '💍', workshop: '🪚', smelter: '🔥' };
+  const STATIONS = { smithy: 'anvil', jeweller: 'gem', workshop: 'hammer', smelter: 'fire' };   // icon names (js/icons.js)
 
   async function call(method, path, body) {
     const res = await global.apiFetch(path, body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method });
@@ -85,7 +85,7 @@
     if (!m.crafted_by && !m.quality) return '';
     const q = m.quality && m.quality !== 'basic' && M() ? `<span class="cf-q" style="color:${QCOL[m.quality] || '#ccc'}">${esc(M().QUALITY_LABEL[m.quality] || m.quality)}</span>` : '';
     const by = m.crafted_by ? `<span class="cf-mark">made by ${esc(m.crafted_by.name)}${m.crafted_by.settlement_name ? ' of ' + esc(m.crafted_by.settlement_name) : ''}</span>` : '';
-    const extra = (m.named ? ' <span class="cf-tag">✨ named</span>' : '') + (m.guardian ? ' <span class="cf-tag" title="Saves its wearer from death once, then breaks">🛡 Guardian</span>' : '');
+    const extra = (m.named ? ' <span class="cf-tag">' + kwi('spark') + ' named</span>' : '') + (m.guardian ? ' <span class="cf-tag" title="Saves its wearer from death once, then breaks">' + kwi('clan') + ' Guardian</span>' : '');
     return `<div class="cf-markline">${q}${q && by ? ' · ' : ''}${by}${extra}</div>`;
   }
   const qualityColour = q => QCOL[q] || null;
@@ -111,7 +111,7 @@
     o.className = 'cf-overlay';
     o.innerHTML = `<div class="cf-panel" role="dialog" aria-modal="true" aria-labelledby="cf-title">
         <header class="cf-head"><div><h2 id="cf-title"></h2><div class="cf-sub" id="cf-sub"></div></div>
-          <button type="button" class="cr-x" data-cf="close" aria-label="Close">✕</button></header>
+          <button type="button" class="cr-x" data-cf="close" aria-label="Close">${kwi('close')}</button></header>
         <div class="cf-body" id="cf-body"></div>
       </div>`;
     document.body.appendChild(o);
@@ -135,7 +135,7 @@
     _book = false;
     _helpOpen = firstVisitHelp();
     o.classList.add('open');
-    byId('cf-title').textContent = `${STATIONS[station]} Workshop`;
+    byId('cf-title').innerHTML = `${kwi(STATIONS[station])} Workshop`;
     byId('cf-sub').textContent = 'Loading…';
     byId('cf-body').innerHTML = '<div class="cr-muted cf-pad">Lighting the lamps…</div>';
     try { if (global.KWCareers) await global.KWCareers.loadDefs(); } catch (_) {}
@@ -166,7 +166,7 @@
 
   function render() {
     const st = _st;
-    byId('cf-title').textContent = `${STATIONS[st.station]} ${st.label}`;
+    byId('cf-title').innerHTML = `${kwi(STATIONS[st.station])} ${esc(st.label)}`;
     const used = st.crafters.length;
     byId('cf-sub').innerHTML = st.level
       ? `Level ${st.level} · <b>${used}</b> / ${st.slots} ${esc(st.class_label)}${st.slots === 1 ? '' : 's'} at work`
@@ -203,7 +203,7 @@
   function helpHtml(st) {
     if (st.station === 'smelter') return `<details class="cf-help"${_helpOpen ? ' open' : ''}><summary>ⓘ How the Smelter works</summary><ul>
       <li><b>Places:</b> one Smelter per building level (${st.slots} now). Upgrade the Smelter for more furnaces.</li>
-      <li><b>Alloys:</b> copper and tin make bronze; iron and coal make steel, once your Library learns how. They go straight into your ⛏ Stores.</li>
+      <li><b>Alloys:</b> copper and tin make bronze; iron and coal make steel, once your Library learns how. They go straight into your ${kwi('pick')} Stores.</li>
       <li><b>Queue:</b> up to ${st.max_queue} batches each. Ore is taken when you queue and comes back exactly if you cancel.</li>
       <li><b>Perks:</b> faster work, and a chance the ore goes further. At level 10 a Smelter becomes a Bronzesmith or a Steelmaker, with bigger batches.</li>
     </ul></details>`;
@@ -211,8 +211,8 @@
       <li><b>Places:</b> one ${esc(st.class_label)} per building level (${st.slots} now). Upgrade the ${esc(st.label)} for more.</li>
       <li><b>Queue:</b> up to ${st.max_queue} pieces each. Materials are taken when you queue and come back exactly if you cancel. Work carries on while you're away.</li>
       <li><b>Quality:</b> the coloured bar shows the real chances. Higher level, a better ${esc((global.KWCareers && global.KWCareers.defs() && (global.KWCareers.defs().classes[st.class_key] || {}).primary) || 'main')} stat, perks, a good tool and a bigger workshop all help. Legendary needs level 15.</li>
-      <li><b>🏪 When done:</b> finished equipment can go straight onto one of your stalls at its recent market price (plus your markup). If no stall can take it, it waits in your stores.</li>
-      <li><b>📜 Recipes to learn:</b> some recipes must be learned by the town first. A crafter may work one out while working, or study a schematic (villages, quests and expeditions turn them up) from your inventory.</li>
+      <li><b>${kwi('shop')} When done:</b> finished equipment can go straight onto one of your stalls at its recent market price (plus your markup). If no stall can take it, it waits in your stores.</li>
+      <li><b>${kwi('quests')} Recipes to learn:</b> some recipes must be learned by the town first. A crafter may work one out while working, or study a schematic (villages, quests and expeditions turn them up) from your inventory.</li>
     </ul></details>`;
   }
 
@@ -222,7 +222,7 @@
         <span class="cf-c-name">${esc(c.name)}</span>
         <span class="cf-c-sub">Lv ${c.level}${c.spec ? ' · ' + esc(specLabel(c.spec)) : ''}</span>
         <span class="cf-c-q" title="Jobs queued">${'●'.repeat(c.queued)}${'○'.repeat(Math.max(0, _st.max_queue - c.queued))}</span>
-        ${c.named_ready ? '<span class="cf-c-named" title="May name a blade this week">✨</span>' : ''}
+        ${c.named_ready ? '<span class="cf-c-named" title="May name a blade this week">' + kwi('spark') + '</span>' : ''}
       </button>`).join('');
   }
 
@@ -243,22 +243,22 @@
     const p = active && t1 > t0 ? Math.min(1, Math.max(0, (Date.now() - t0) / (t1 - t0))) : 0;
     const tpl = recipeOf(j.recipe_key);
     return `<div class="cf-job${active ? ' active' : ''}" data-job="${j.id}">
-      <span class="cf-job-icon">${tpl && tpl.output ? tpl.output.icon : '🔨'}</span>
-      <div class="cf-job-main"><div>${esc(j.options && j.options.named ? `“${j.options.named}”` : j.name)}${active ? '' : ' <span class="cr-muted">— waiting</span>'}${j.options && j.options.list ? ` <span class="cf-tag" title="Goes on a stall when it's done">🏪 ${esc(markupLabel(j.options.list.markup))}</span>` : ''}</div>
+      <span class="cf-job-icon">${tpl && tpl.output ? tpl.output.icon : kwi('hammer')}</span>
+      <div class="cf-job-main"><div>${esc(j.options && j.options.named ? `“${j.options.named}”` : j.name)}${active ? '' : ' <span class="cr-muted">— waiting</span>'}${j.options && j.options.list ? ` <span class="cf-tag" title="Goes on a stall when it's done">${kwi('shop')} ${esc(markupLabel(j.options.list.markup))}</span>` : ''}</div>
         ${active ? `<div class="cf-bar"><div class="cf-bar-fill" style="width:${Math.round(p * 100)}%"></div></div>
           <div class="cf-left cr-muted" data-left="${t1}">${fmtTime((t1 - Date.now()) / 1000)} left</div>` : ''}</div>
-      <button type="button" class="cr-btn cf-cancel" data-cf="cancel" data-id="${j.id}" title="Cancel — materials come back" aria-label="Cancel — materials come back">✕</button>
+      <button type="button" class="cr-btn cf-cancel" data-cf="cancel" data-id="${j.id}" title="Cancel — materials come back" aria-label="Cancel — materials come back">${kwi('close')}</button>
     </div>`;
   }
   function doneRow(j) {
-    if (j.status === 'ruined') return `<div class="cf-job done"><span class="cf-job-icon">💥</span><div class="cf-job-main">${esc(j.name)} <span class="cr-muted">— ruined</span></div></div>`;
+    if (j.status === 'ruined') return `<div class="cf-job done"><span class="cf-job-icon">${kwi('burst')}</span><div class="cf-job-main">${esc(j.name)} <span class="cr-muted">— ruined</span></div></div>`;
     const r = j.result || {};
-    return `<div class="cf-job done"><span class="cf-job-icon">${esc(r.icon || '📦')}</span>
+    return `<div class="cf-job done"><span class="cf-job-icon">${(r.icon ? esc(r.icon) : kwi('crate'))}</span>
       <div class="cf-job-main"><span style="color:${QCOL[j.quality] || 'inherit'}">${esc(r.name || j.name)}</span>
       ${j.xp ? `<span class="cr-muted"> · +${Math.round(j.xp)} XP</span>` : ''}
-      ${j.listed ? `<div class="cf-sub2">🏪 On a stall at ${esc(j.listed.price)} gold</div>` : ''}
+      ${j.listed ? `<div class="cf-sub2">${kwi('shop')} On a stall at ${esc(j.listed.price)} gold</div>` : ''}
       ${j.list_failed ? `<div class="cf-sub2 cf-warn">Kept in the stores — ${esc(j.list_failed)}</div>` : ''}
-      ${j.discovered ? `<div class="cf-sub2">💡 Worked out how to make ${esc(j.discovered)}!</div>` : ''}</div></div>`;
+      ${j.discovered ? `<div class="cf-sub2">${kwi('bulb')} Worked out how to make ${esc(j.discovered)}!</div>` : ''}</div></div>`;
   }
   const recipeOf = key => _st.recipes.find(r => r.recipe_key === key);
 
@@ -277,12 +277,12 @@
     const shut = _st.recipes.filter(r => c.can[r.recipe_key] && !onlyUnknown(r));
     const lc = listChoice(_st.station);
     el.innerHTML = `<div class="cf-h">Make <span class="cf-make-ctl">
-        <button type="button" class="cr-btn cf-book-btn" data-cf="book" aria-pressed="false">📖 Recipe book</button>
-        ${_station === 'smelter' ? '' : `<label class="cf-list-l" title="Finished equipment goes straight onto one of your stalls">🏪 <select id="cf-list" aria-label="When a piece is done">
+        <button type="button" class="cr-btn cf-book-btn" data-cf="book" aria-pressed="false">${kwi('book')} Recipe book</button>
+        ${_station === 'smelter' ? '' : `<label class="cf-list-l" title="Finished equipment goes straight onto one of your stalls">${kwi('shop')} <select id="cf-list" aria-label="When a piece is done">
           ${LIST_OPTS.map(([v, l]) => `<option value="${v}" ${v === lc ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}
         <label class="cf-qty-l">× <input id="cf-qty" data-cf-qty type="number" min="1" max="${_st.max_queue}" value="${qty}" aria-label="How many"></label></span></div>
       <div class="cf-list">${open.map(r => recipeCard(r, c, qty, room)).join('')}</div>
-      ${toLearn.length ? `<details class="cf-locked cf-learn" open><summary>📜 Still to learn (${toLearn.length}) — study a schematic, or a crafter may work one out</summary>
+      ${toLearn.length ? `<details class="cf-locked cf-learn" open><summary>${kwi('quests')} Still to learn (${toLearn.length}) — study a schematic, or a crafter may work one out</summary>
         <div class="cf-list">${toLearn.map(r => recipeCard(r, c, qty, room)).join('')}</div></details>` : ''}
       ${shut.length ? `<details class="cf-locked"><summary>Not yet (${shut.length})</summary><div class="cf-list">${shut.map(r => recipeCard(r, c, qty, room)).join('')}</div></details>` : ''}`;
   }
@@ -297,16 +297,16 @@
     const dis = why || short || room < qty;
     const title = why || (short ? 'Not enough materials' : room < qty ? `${c.name} can queue ${room} more` : '');
     return `<div class="cf-recipe${why ? ' locked' : ''}" data-recipe="${esc(r.recipe_key)}">
-      <div class="cf-r-head"><span class="cf-r-icon">${esc(t.icon || '📦')}</span>
+      <div class="cf-r-head"><span class="cf-r-icon">${(t.icon ? esc(t.icon) : kwi('crate'))}</span>
         <div class="cf-r-title"><div class="cf-r-name">${esc(r.name)}${r.output_qty > 1 ? ` ×${r.output_qty}` : ''}</div>
-          <div class="cf-r-sub">${esc(t.resource ? 'Into your stores' : bonusText(t) || (t.equip_slot ? '' : 'Material'))}${r.spec ? ` · <span class="cf-tag">${esc(specLabel(r.spec))}</span>` : ''}${r.hidden && r.known ? ' · <span class="cf-tag" title="Your town learned this one">📜 learned</span>' : ''}</div></div>
-        <div class="cf-r-time" title="Time per piece">⏱ ${fmtTime(secondsFor(c.bench, r))}</div></div>
+          <div class="cf-r-sub">${esc(t.resource ? 'Into your stores' : bonusText(t) || (t.equip_slot ? '' : 'Material'))}${r.spec ? ` · <span class="cf-tag">${esc(specLabel(r.spec))}</span>` : ''}${r.hidden && r.known ? ' · <span class="cf-tag" title="Your town learned this one">' + kwi('quests') + ' learned</span>' : ''}</div></div>
+        <div class="cf-r-time" title="Time per piece">${kwi('clock')} ${fmtTime(secondsFor(c.bench, r))}</div></div>
       <div class="cf-needs">${n.map(x => x.unknown
         ? `<span class="cf-need res-unknown" title="Not yet discovered">?? ×${x.need}</span>`
         : `<span class="cf-need${x.short ? ' short' : ''}" title="${esc(x.label)}: have ${x.have}">${x.icon} ${x.need}<small>/${x.have}</small></span>`).join('') || '<span class="cr-muted">Free</span>'}</div>
       ${odds && !why ? oddsBar(odds) : ''}
-      ${why ? `<div class="cf-why">🔒 ${esc(why)}</div>` : `<div class="cf-r-act">
-        ${canName ? `<input class="cf-name" data-name-for="${esc(r.recipe_key)}" maxlength="40" placeholder="✨ Name it (once a week)" aria-label="Name this blade">` : ''}
+      ${why ? `<div class="cf-why">${kwi('lock')} ${esc(why)}</div>` : `<div class="cf-r-act">
+        ${canName ? `<input class="cf-name" data-name-for="${esc(r.recipe_key)}" maxlength="40" placeholder="Name it (once a week)" aria-label="Name this blade">` : ''}
         <button type="button" class="cr-btn cr-btn-primary" data-cf="craft" data-key="${esc(r.recipe_key)}" ${dis ? 'disabled' : ''} title="${esc(title)}">Craft${qty > 1 ? ' ' + qty : ''}</button></div>`}
     </div>`;
   }
@@ -332,18 +332,18 @@
       // Missing, known materials: one "Find on Market" each.
       const finds = n.filter(x => x.short && !x.unknown).map(x => {
         const isRes = !!(global.KWResources && global.KWResources.isResource(x.key));
-        return `<button type="button" class="cr-btn cf-find" data-cf="find" ${isRes ? `data-res="${esc(x.key)}"` : `data-item="${esc(x.key)}" data-name="${esc(x.label)}"`} title="Open the Market's Buy tab for ${esc(x.label)}">🔍 ${esc(x.label)}</button>`;
+        return `<button type="button" class="cr-btn cf-find" data-cf="find" ${isRes ? `data-res="${esc(x.key)}"` : `data-item="${esc(x.key)}" data-name="${esc(x.label)}"`} title="Open the Market's Buy tab for ${esc(x.label)}">${kwi('inspect')} ${esc(x.label)}</button>`;
       }).join('');
       return `<div class="cf-book-row${makers.length ? '' : ' locked'}">
-        <div class="cf-book-name"><span class="cf-r-icon">${esc(t.icon || '📦')}</span><div><b>${esc(r.name)}</b>${r.output_qty > 1 ? ` ×${r.output_qty}` : ''}
-          <div class="cf-r-sub">Lv ${r.min_level}${r.spec ? ' · ' + esc(specLabel(r.spec)) : ''}${r.hidden ? (r.known ? ' · 📜 learned' : ' · 📜 to learn') : ''}</div></div></div>
+        <div class="cf-book-name"><span class="cf-r-icon">${(t.icon ? esc(t.icon) : kwi('crate'))}</span><div><b>${esc(r.name)}</b>${r.output_qty > 1 ? ` ×${r.output_qty}` : ''}
+          <div class="cf-r-sub">Lv ${r.min_level}${r.spec ? ' · ' + esc(specLabel(r.spec)) : ''}${r.hidden ? (r.known ? ' · ' + kwi('quests') + ' learned' : ' · ' + kwi('quests') + ' to learn') : ''}</div></div></div>
         <div class="cf-needs">${chips}</div>
-        <div class="cf-book-who">${makers.length ? '✅ ' + esc(makers.join(', ')) : '🔒 ' + esc(bookReason(r))}</div>
+        <div class="cf-book-who">${makers.length ? kwi('check') + ' ' + esc(makers.join(', ')) : kwi('lock') + ' ' + esc(bookReason(r))}</div>
         ${finds ? `<div class="cf-book-find">Missing: ${finds}</div>` : ''}
       </div>`;
     }).join('');
-    return `<div class="cf-h">📖 Recipe book · ${_st.recipes.length} recipes
-        ${hasCrafter ? '<button type="button" class="cr-btn cf-book-btn" data-cf="book" aria-pressed="true">🔨 Back to making</button>' : ''}</div>
+    return `<div class="cf-h">${kwi('book')} Recipe book · ${_st.recipes.length} recipes
+        ${hasCrafter ? '<button type="button" class="cr-btn cf-book-btn" data-cf="book" aria-pressed="true">' + kwi('hammer') + ' Back to making</button>' : ''}</div>
       <div class="cf-book">${rows}</div>`;
   }
 
@@ -467,16 +467,16 @@
       // Research projects for the recipe form — admins only; players never get the full tree.
       if (RA_CHOICES.research.length < 2) RA_CHOICES.research = [''].concat((await call('GET', '/api/research/admin/defs')).projects.map(p => p.key));
     }
-    catch (e) { el.innerHTML = `<div class="ra-err">⚠️ ${esc(e.message)}</div>`; return; }
+    catch (e) { el.innerHTML = `<div class="ra-err">${kwi('warn')} ${esc(e.message)}</div>`; return; }
     const groups = {};
     _ra.forEach(r => (groups[r.class_key] = groups[r.class_key] || []).push(r));
     // Same building blocks as the Items tab (qa-row / qa-btn in main.css).
     el.innerHTML = Object.entries(groups).map(([k, rs]) => `<div class="qa-section-label">${esc(k)} (${rs.length})</div>${rs.map(r => `
       <div class="qa-row${r.archived ? ' qa-archived' : ''}">
-        <span class="qa-row-icon">${r.discovery === 'hidden' ? '📜' : '🔨'}</span>
+        <span class="qa-row-icon">${r.discovery === 'hidden' ? kwi('quests') : kwi('hammer')}</span>
         <span class="qa-row-title" title="${esc(r.recipe_key)}">${esc(r.name)}</span>
         <span class="ra-meta">Lv${r.min_level}${r.spec ? ' · ' + esc(r.spec) : ''} · ${fmtTime(r.base_seconds)} · ${r.base_xp}xp${r.archived ? ' · archived' : ''}</span>
-        <div class="qa-row-btns"><button type="button" class="qa-btn ra-edit" title="Edit" onclick="KWCrafting.editRecipe('${esc(r.recipe_key)}')" aria-label="Edit">✏</button></div>
+        <div class="qa-row-btns"><button type="button" class="qa-btn ra-edit" title="Edit" onclick="KWCrafting.editRecipe('${esc(r.recipe_key)}')" aria-label="Edit">${kwi('pencil')}</button></div>
       </div>`).join('')}`).join('');
   }
   const RA_CHOICES = {
@@ -496,7 +496,7 @@
       : `<input class="ce-input" data-ra="${k}" type="${RA_NUM.includes(k) ? 'number' : 'text'}" value="${val(k)}">`}</div>`;
     wrap.innerHTML = `<div class="qa-form">
       <div class="qa-form-header">${key ? 'Edit: ' + esc(r.name) : '＋ New Recipe'}
-        <button type="button" onclick="document.getElementById('ra-form-wrap').style.display='none'" style="margin-left:auto;background:none;border:none;color:rgba(192,221,151,.5);cursor:pointer;font-size:14px" aria-label="Close">✕</button></div>
+        <button type="button" onclick="document.getElementById('ra-form-wrap').style.display='none'" style="margin-left:auto;background:none;border:none;color:rgba(192,221,151,.5);cursor:pointer;font-size:14px" aria-label="Close">${kwi('close')}</button></div>
       <div class="ce-grid">
         ${key ? `<div class="ce-field"><label>recipe key</label><input class="ce-input" value="${esc(key)}" readonly></div>` : `<div class="ce-field"><label>recipe key</label><input class="ce-input" data-ra="recipe_key" placeholder="iron_dagger"></div>`}
         ${RA_FIELDS.map(field).join('')}
@@ -504,10 +504,10 @@
       <div class="ce-field" style="margin-top:6px"><label>inputs (JSON) — {"resources":{"metal":8,"steel":2},"items":[{"item_key":"iron_ore","qty":1}]}</label>
         <textarea class="ce-input" data-ra="inputs" rows="3">${esc(JSON.stringify(r.inputs || {}))}</textarea></div>
       <div class="ra-btns">
-        <button type="button" class="qa-btn ra-btn" onclick="KWCrafting.saveRecipe(${key ? `'${esc(key)}'` : 'null'})">💾 Save</button>
+        <button type="button" class="qa-btn ra-btn" onclick="KWCrafting.saveRecipe(${key ? `'${esc(key)}'` : 'null'})">${kwi('save')} Save</button>
         ${key && !r.archived ? `<button type="button" class="qa-btn ra-btn" onclick="KWCrafting.archiveRecipe('${esc(key)}')">🗄 Archive</button>` : ''}
-        ${key && r.archived ? `<button type="button" class="qa-btn ra-btn" onclick="KWCrafting.unarchiveRecipe('${esc(key)}')">♻ Restore</button>` : ''}
-        ${key && r.discovery === 'hidden' ? `<button type="button" class="qa-btn ra-btn" onclick="KWCrafting.teachRecipe('${esc(key)}')">📜 Teach my town</button>` : ''}
+        ${key && r.archived ? `<button type="button" class="qa-btn ra-btn" onclick="KWCrafting.unarchiveRecipe('${esc(key)}')">${kwi('refresh')} Restore</button>` : ''}
+        ${key && r.discovery === 'hidden' ? `<button type="button" class="qa-btn ra-btn" onclick="KWCrafting.teachRecipe('${esc(key)}')">${kwi('quests')} Teach my town</button>` : ''}
       </div></div>`;
   }
   async function saveRecipe(key) {

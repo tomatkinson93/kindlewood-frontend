@@ -97,5 +97,39 @@ console.log('5. Tints');
   check('5d. a place can strengthen or mute the tint with --kwi-wash; the cream menu buttons use a stronger one', /\.kw-w \{ fill-opacity: var\(--kwi-wash, 0\.5\); \}/.test(read('css/main.css')) && /#settlement-view \.kwv-rb-i \{ --kwi-wash: 0\.72; \}/.test(read('css/home-scene.css')));
 }
 
+console.log('6. The wider pass: screens and controls');
+{
+  const NEW = ['crate', 'crown', 'lock', 'unlock', 'leaf', 'leaffall', 'horn', 'village', 'mountain', 'clock', 'gift', 'water', 'sound', 'mute', 'target', 'dice', 'snow', 'burst', 'globe', 'flask',
+    'chain', 'fog', 'cloud', 'sun', 'bug', 'trash', 'gem', 'bulb', 'pause', 'play', 'calendar', 'rod', 'star-o', 'palette', 'ruin', 'menu', 'save', 'refresh', 'bed', 'cart', 'ban', 'chest', 'picture',
+    'wind', 'plus', 'minus', 'clipboard', 'town', 'moon0', 'moon1', 'moon2', 'moon3', 'moon4', 'moon5', 'moon6', 'moon7', 'crest'];
+  check('6a. the sprite has the icons the wider pass added, eight moons among them', symbols.length >= 160 && NEW.every(n => have.has(n)), NEW.filter(n => !have.has(n)).join(' '));
+  // Every icon a script names outright: kwi('x'), KWIcon.html('x'), KWIcon.paint(ctx, 'x') and a sprite link.
+  const lost = [];
+  let asked = 0;
+  for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js'))) {
+    const src = read('js/' + f);
+    const names = [...src.matchAll(/\bkwi\('([a-z][a-z0-9-]*)'/g), ...src.matchAll(/KWIcon\.(?:html|paint)\((?:ctx, )?'([a-z][a-z0-9-]*)'/g), ...src.matchAll(/kw-i-([a-z][a-z0-9-]*)"/g)].map(m => m[1]);
+    asked += names.length;
+    for (const n of names) if (!have.has(n)) lost.push(f + ':' + n);
+  }
+  check('6b. every icon a script names outright is in the sprite', asked > 900 && lost.length === 0, lost.length ? 'missing: ' + lost.join(' ') : asked + ' uses');
+  const CLEAN = ['arrival.js', 'audio.js', 'career-tree.js', 'chat-hub.js', 'dialog.js', 'famine.js', 'hud-clock.js', 'inventory.js', 'journeys.js', 'kwmap-dungeons.js', 'kwmap-iso.js', 'kwmap-nameplates.js',
+    'kwmap-raid.js', 'kwmap-topdown.js', 'kwmap-travel.js', 'leaderboard.js', 'mobile-shell.js', 'resources.js', 'say.js', 'stores.js', 'village-requests.js'];
+  const dirty = CLEAN.filter(f => PICTURE.test(code('js/' + f)));
+  check('6c. the top bar clock, the phone bars, chat, dialogs, Stores, Rankings and the map markers hold no picture characters', dirty.length === 0, dirty.join(' '));
+  const M = read('js/main.js'), B = read('js/buildings.js'), DG = read('js/dialog.js');
+  check('6d. toasts and dialogs are written through rich(): escaped text, known pictures drawn', /const body = KWIcon\.rich\(message\);/.test(M) && /toast\.querySelector\('\.toast-msg'\)\.innerHTML = body;/.test(M)
+    && /toast\.innerHTML = KWIcon\.rich\(msg\);/.test(B) && /const rich = t => global\.KWIcon \? global\.KWIcon\.rich\(t\) : esc\(t\);/.test(DG));
+  const w = {}; w.window = w; vm.createContext(w); vm.runInContext(IJ, w);
+  check('6e. kwi is the short name for html(); paint() draws nothing and says so where there is no page', w.kwi === w.KWIcon.html && w.kwi('crown') === w.KWIcon.html('crown') && w.KWIcon.paint({}, 'crown', 0, 0, 16) === false);
+  check('6f. the map draws its markers from the sprite', /KWIcon\.paint\(ctx, 'crown'/.test(read('js/kwmap-topdown.js')) && /KWIcon\.paint\(ctx, 'skull'/.test(read('js/kwmap-dungeons.js')) && /KWIcon\.paint\(ctx, 'tent'/.test(read('js/kwmap-raid.js'))
+    && /KWIcon\.paint\(ctx, icon, bx, by, 17\)/.test(read('js/kwmap-nameplates.js')) && !/fillText\('[^a-zA-Z0-9']/.test(read('js/kwmap-topdown.js')));
+  const body = n => (H.match(new RegExp('<symbol id="kw-i-' + n + '"[^>]*>(.*?)</symbol>')) || ['', ''])[1];
+  const hue = (n, c) => new RegExp('class="kw-w" fill="' + c + '"').test(body(n));
+  check('6g. the new icons are tinted to match: a gold crown and sun, a green leaf, blue water and gem, a red gift, a violet flask', hue('crown', '#f0b93f') && hue('sun', '#f0b93f') && hue('leaf', '#7fbf5a')
+    && hue('water', '#62a6de') && hue('gem', '#62a6de') && hue('gift', '#e2604d') && hue('flask', '#a98be0'));
+  check('6h. first, second and third place are one medal in three colours', /\.kw-medal-1 \{ color: #f0b93f; \}/.test(read('css/main.css')) && /kwi\('praise', 'kw-medal-' \+ n\)/.test(read('js/leaderboard.js')));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

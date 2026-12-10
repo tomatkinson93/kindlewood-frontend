@@ -77,8 +77,8 @@
     host.innerHTML = `<ul class="kwp-list">${list.map(x => {
       const p = odds(o.base, x.skill);
       return `<li><button type="button" class="kwp-btn${x.chosen ? ' on' : ''}" data-kwp-id="${esc(x.id)}"${(x.busy || x.taken) && !x.chosen ? ' disabled' : ''}>
-        <span class="kwp-check">${x.chosen ? '✓' : ''}</span>
-        <span class="kwp-name">${starred(x.id) ? '<span class="kwp-star" title="Starred">★</span> ' : ''}${esc(x.name)}</span>
+        <span class="kwp-check">${x.chosen ? kwi('check') : ''}</span>
+        <span class="kwp-name">${starred(x.id) ? '<span class="kwp-star" title="Starred">' + kwi('star') + '</span> ' : ''}${esc(x.name)}</span>
         <span class="kwp-meta">${x.why ? esc(x.why) : `${esc(o.skillLabel)} ${x.skill}`}</span>
         ${x.why ? '' : o.base == null
           ? `<span class="kwp-skill" title="${esc(o.skillLabel)} skill">${x.skill}</span>`
@@ -138,9 +138,9 @@
       const on = chosen.includes(String(p.id)), r = roleOf(p);
       return `<div class="kwcrew-row${on ? ' is-on' : ''}${p.starred ? ' is-starred' : ''}">`
         + `<button type="button" class="kwcrew-pick" data-crew-id="${esc(p.id)}" aria-pressed="${on}"${!on && full ? ' disabled' : ''}>`
-        + `<span class="kwcrew-check" aria-hidden="true">${on ? '✔' : ''}</span><b class="kwcrew-name">${esc(p.name)}</b>`
+        + `<span class="kwcrew-check" aria-hidden="true">${on ? kwi('check') : ''}</span><b class="kwcrew-name">${esc(p.name)}</b>`
         + `<span class="kwcrew-class">${esc(classIcon(r))} ${esc(classLabel(r))}</span><span class="kwcrew-level" title="Level in their trade">Lv ${levelOf(p)}</span></button>`
-        + `<button type="button" class="kwcrew-star" data-crew-star="${esc(p.id)}" aria-pressed="${!!p.starred}" aria-label="${p.starred ? 'Take the star from' : 'Star'} ${esc(p.name)}" title="${p.starred ? 'Starred: always listed first' : 'Star them: always listed first'}">${p.starred ? '★' : '☆'}</button>`
+        + `<button type="button" class="kwcrew-star" data-crew-star="${esc(p.id)}" aria-pressed="${!!p.starred}" aria-label="${p.starred ? 'Take the star from' : 'Star'} ${esc(p.name)}" title="${p.starred ? 'Starred: always listed first' : 'Star them: always listed first'}">${p.starred ? kwi('star') : kwi('star-o')}</button>`
         + `</div>`;
     }).join('');
   }
@@ -151,16 +151,16 @@
     const classes = Object.keys(counts).sort((a, b) => (FIGHTERS.includes(b) ? 1 : 0) - (FIGHTERS.includes(a) ? 1 : 0) || counts[b] - counts[a] || classLabel(a).localeCompare(classLabel(b)));
     const chip = (key, label, n) => `<button type="button" class="kwcrew-chip${(v.cls || '') === key ? ' is-on' : ''}" data-crew-cls="${esc(key)}" aria-pressed="${(v.cls || '') === key}">${label} <i>${n}</i></button>`;
     return `<div class="kwcrew">`
-      + `<div class="kwcrew-tools"><label class="kwcrew-search"><span aria-hidden="true">🔍</span><input type="search" data-crew-q placeholder="Search by name" aria-label="Search citizens by name" value="${esc(v.q || '')}" autocomplete="off"></label>`
+      + `<div class="kwcrew-tools"><label class="kwcrew-search"><span aria-hidden="true">${kwi('inspect')}</span><input type="search" data-crew-q placeholder="Search by name" aria-label="Search citizens by name" value="${esc(v.q || '')}" autocomplete="off"></label>`
       + `<div class="kwcrew-sort" role="group" aria-label="Order"><span>Order</span>`
       + `<button type="button" class="kwcrew-chip${v.sort === 'name' ? '' : ' is-on'}" data-crew-sort="level" aria-pressed="${v.sort !== 'name'}">Level</button>`
       + `<button type="button" class="kwcrew-chip${v.sort === 'name' ? ' is-on' : ''}" data-crew-sort="name" aria-pressed="${v.sort === 'name'}">Name</button></div></div>`
       + `<div class="kwcrew-classes" role="group" aria-label="Show only one class">`
-      + chip('', 'Everyone', all.length) + (fighters ? chip('fighters', '⚔️ Fighters', fighters) : '')
+      + chip('', 'Everyone', all.length) + (fighters ? chip('fighters', kwi('battles') + ' Fighters', fighters) : '')
       + classes.map(k => chip(k, `${esc(classIcon(k))} ${esc(classLabel(k))}`, counts[k])).join('')
       + `</div>`
       + `<div class="kwcrew-list" data-crew-list>${listHtml(all, who, v, max)}</div>`
-      + `<p class="kwcrew-note">★ Starred citizens are always listed first, here and wherever citizens are picked.</p>`
+      + `<p class="kwcrew-note">${kwi('star')} Starred citizens are always listed first, here and wherever citizens are picked.</p>`
       + `</div>`;
   }
   async function setStar(id, on) {

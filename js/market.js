@@ -22,7 +22,7 @@
   'use strict';
 
   const esc = s => (typeof global.escHtml === 'function' ? global.escHtml(s) : String(s ?? ''));
-  // Resource icons are the game's own images: 🪵 🪨 🪙 are newer emoji that
+  // Resource icons are the game's own images: are newer emoji that
   // Windows 10 can't draw (they show as boxes). RES_TXT is for places that
   // can't hold an <img> (select options, toasts) — older, safe emoji only.
   const RES_SRC = { food: '/assets/foodicon.png', timber: '/assets/woodicon.png', stone: '/assets/stoneicon.png',
@@ -46,9 +46,9 @@
   // Buy tab category buttons. Item categories match the server's
   // categoryOf(): equipment slot first, then the item category.
   const CATS = [
-    ['', '✳️', 'All'], ['resources', resImg('timber', 'mk-ico-lg'), 'Resources'], ['weapon', '⚔️', 'Weapons'], ['armour', '🛡️', 'Armour'],
-    ['tool', '🔨', 'Tools'], ['trinket', '💍', 'Trinkets'], ['fish', '🐟', 'Fish'], ['food', '🍖', 'Food'],
-    ['material', resImg('stone', 'mk-ico-lg'), 'Materials'], ['misc', '📦', 'Misc'],   // Misc includes trophies
+    ['', kwi('spark'), 'All'], ['resources', resImg('timber', 'mk-ico-lg'), 'Resources'], ['weapon', kwi('sword'), 'Weapons'], ['armour', kwi('clan'), 'Armour'],
+    ['tool', kwi('hammer'), 'Tools'], ['trinket', kwi('gem'), 'Trinkets'], ['fish', kwi('fish'), 'Fish'], ['food', kwi('meal'), 'Food'],
+    ['material', resImg('stone', 'mk-ico-lg'), 'Materials'], ['misc', kwi('crate'), 'Misc'],   // Misc includes trophies
   ];
   const SORTS = [
     ['distance', 'Nearest'], ['unit_price', 'Price per unit'],
@@ -139,11 +139,11 @@
   const now = () => Date.now() + state.clockSkew;
   const resChip = (res, n) => `<span class="mk-res">${RES_ICON[res] || ''} ${fmt(n)} ${esc((RES_LABEL[res] || res).toLowerCase())}</span>`;
   const gold = n => `<span class="mk-gold">${COIN} ${fmt(n)}</span>`;
-  // An order / trip's goods: resources as "🪵 100 timber", items as
-  // "🐟 10× Trout" in their rarity colour.
+  // An order / trip's goods: resources as "100 timber", items as
+  // "10× Trout" in their rarity colour.
   function goodsChip(o, n) {
     if (o.kind === 'item' && o.item) {
-      return `<span class="mk-res mk-item-chip" style="color:${rarityColor(o.item.rarity)}">${esc(o.item.icon || '📦')} ${fmt(n)}× ${esc(o.item.name)}</span>`;
+      return `<span class="mk-res mk-item-chip" style="color:${rarityColor(o.item.rarity)}">${(o.item.icon ? esc(o.item.icon) : kwi('crate'))} ${fmt(n)}× ${esc(o.item.name)}</span>`;
     }
     return resChip(o.resource, n);
   }
@@ -177,12 +177,12 @@
     el.innerHTML = `
       <div class="mk-card kw-ornate-frame" role="dialog" aria-modal="true" aria-labelledby="mk-title">
         <div class="mk-head">
-          <span class="mk-head-icon" aria-hidden="true">⚖️</span>
+          <span class="mk-head-icon" aria-hidden="true">${kwi('market')}</span>
           <div class="mk-head-text">
             <div class="mk-title" id="mk-title">Market</div>
             <div class="mk-sub" id="mk-sub"></div>
           </div>
-          <button class="mk-close" type="button" aria-label="Close">✕</button>
+          <button class="mk-close" type="button" aria-label="Close">${kwi('close')}</button>
         </div>
         <div class="mk-tabs" id="mk-tabs"></div>
         <div class="mk-body" id="mk-body"></div>
@@ -190,7 +190,7 @@
         <div class="mk-sheet-wrap" id="mk-sheet-wrap"></div>
       </div>`;
     // No backdrop-click close: a stray click mid-order would lose the form.
-    // Only ✕ (and Escape, outside form fields) closes the panel.
+    // Only (and Escape, outside form fields) closes the panel.
     el.querySelector('.mk-close').addEventListener('click', closeMarket);
     el.addEventListener('click', onAction);
     el.addEventListener('mousemove', onChartHover);
@@ -573,11 +573,11 @@
     const what = e.item
       ? `<b style="color:${rarityColor(e.item.rarity)}">${fmt(e.qty)}× ${esc(e.item.name)}</b>`
       : `<b>${fmt(e.qty)} ${esc((RES_LABEL[e.resource] || e.resource || '').toLowerCase())}</b>`;
-    const icon = e.item ? esc(e.item.icon || '📦') : (RES_ICON[e.resource] || '•');
+    const icon = e.item ? (e.item.icon ? esc(e.item.icon) : kwi('crate')) : (RES_ICON[e.resource] || '•');
     const verb = e.side === 'sold' ? (e.kind === 'ironhaven' ? 'Sold to' : 'Sold to') : 'Bought from';
-    const status = e.status === 'settled' ? '<span class="mk-st ok">✓ settled</span>'
+    const status = e.status === 'settled' ? '<span class="mk-st ok">' + kwi('check') + ' settled</span>'
       : e.status === 'returned' ? '<span class="mk-st ret">↩ stall sold out — gold returned</span>'
-      : `<span class="mk-st road">⏳ ${e.side === 'sold' ? 'gold on the road' : 'goods on the road'}</span>`;
+      : `<span class="mk-st road">${kwi('hourglass')} ${e.side === 'sold' ? 'gold on the road' : 'goods on the road'}</span>`;
     const money = e.status === 'returned' ? '<span class="mk-muted">0</span>'
       : `<span class="mk-net ${e.net >= 0 ? 'in' : 'out'}">${e.net >= 0 ? '+' : '−'}${fmt(Math.abs(e.net))}</span>`;
     const mark = e.item && global.KWCrafting ? global.KWCrafting.markHtml(e.item.metadata) : '';
@@ -595,8 +595,8 @@
 
   function ledgerHtml() {
     const views = `<div class="mk-seg" role="tablist" aria-label="Ledger view">
-      <button type="button" role="tab" aria-selected="${state.ledgerView !== 'prices'}" class="${state.ledgerView !== 'prices' ? 'on' : ''}" data-act="ledger-view" data-view="receipts">🧾 Receipts</button>
-      <button type="button" role="tab" aria-selected="${state.ledgerView === 'prices'}" class="${state.ledgerView === 'prices' ? 'on' : ''}" data-act="ledger-view" data-view="prices">📈 Prices</button></div>`;
+      <button type="button" role="tab" aria-selected="${state.ledgerView !== 'prices'}" class="${state.ledgerView !== 'prices' ? 'on' : ''}" data-act="ledger-view" data-view="receipts">${kwi('quests')} Receipts</button>
+      <button type="button" role="tab" aria-selected="${state.ledgerView === 'prices'}" class="${state.ledgerView === 'prices' ? 'on' : ''}" data-act="ledger-view" data-view="prices">${kwi('stats')} Prices</button></div>`;
     return views + ledgerHelpHtml() + (state.ledgerView === 'prices' ? pricesViewHtml() : receiptsHtml());
   }
 
@@ -630,7 +630,7 @@
         ${tile('Earned', fmt(wk.in))}${tile('Spent', fmt(wk.out))}${tile('Fees paid', fmt(wk.fees))}
         ${tile('Net', `${wk.net < 0 ? '−' : '+'}${fmt(Math.abs(wk.net))}`)}${tile('Deals', fmt(wk.n))}
       </div>
-      ${wk.pending ? `<div class="mk-muted mk-small">⏳ ${fmt(wk.pending)} gold of this is still on the road home.</div>` : ''}
+      ${wk.pending ? `<div class="mk-muted mk-small">${kwi('hourglass')} ${fmt(wk.pending)} gold of this is still on the road home.</div>` : ''}
       ${anyWeeks ? `<div class="mk-h">Net gold, last ${L.weeks.length} weeks <span class="mk-key"><i style="background:${CH.inn}"></i>earned <i style="background:${CH.out}"></i>spent</span></div>
         <div class="mk-chart-box" id="mk-net-chart"></div>
         <details class="mk-table-view"><summary>Show as a table</summary><table><thead><tr><th>Week of</th><th>Earned</th><th>Spent</th><th>Fees</th><th>Net</th><th>Deals</th></tr></thead><tbody>
@@ -662,7 +662,7 @@
       const ch = m.change == null ? '<span class="mk-muted">new</span>'
         : Math.abs(m.change) < 0.03 ? '<span class="mk-muted">steady</span>'
         : `<span class="mk-pd ${m.change < 0 ? 'below' : 'above'}">${m.change < 0 ? '▼' : '▲'} ${Math.round(Math.abs(m.change) * 100)}%</span>`;
-      const icon = m.type === 'resource' ? RES_ICON[m.id] || '' : esc(m.icon || '📦');
+      const icon = m.type === 'resource' ? RES_ICON[m.id] || '' : (m.icon ? esc(m.icon) : kwi('crate'));
       return `<li><button type="button" class="mk-mover ${sel && sel.key === m.key ? 'on' : ''}" data-act="price-pick" data-key="${esc(m.key)}" data-name="${esc(m.name || '')}">
         <span class="mk-mover-n">${icon} ${esc(goodLabel(m.key, m.name))}</span>
         <span class="mk-mover-p">${price2(m.avg)}</span><span class="mk-mover-c">${ch}</span>
@@ -687,13 +687,13 @@
     const st = state.status;
     if (!st) return;
     const sub = byId('mk-sub');
-    const tabsHtml = tabs => tabs.map(([k, label]) =>
-      `<button type="button" class="mk-tab ${state.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${label}</button>`).join('');
+    const tabsHtml = tabs => tabs.map(([k, icon, label]) =>
+      `<button type="button" class="mk-tab ${state.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${kwi(icon)} ${label}</button>`).join('');
     if (!st.unlocked) {
       // Ironhaven needs no Market: anyone can send a porter.
       byId('mk-title').textContent = 'Market';
       sub.textContent = 'Trade goods with settlements you know';
-      byId('mk-tabs').innerHTML = tabsHtml([['buy', '⚖️ Market'], ['shops', '🏪 Shops'], ['ironhaven', '🏰 Ironhaven']]);
+      byId('mk-tabs').innerHTML = tabsHtml([['buy', 'market', 'Market'], ['shops', 'shop', 'Shops'], ['ironhaven', 'tower', 'Ironhaven']]);
       byId('mk-body').innerHTML = state.tab === 'ironhaven' ? ironhavenHtml() : state.tab === 'shops' ? shopsHtml() : lockedHtml(st);
       tickCountdowns();
       return;
@@ -702,7 +702,7 @@
     sub.innerHTML = `${st.mods.merchants} merchant${st.mods.merchants === 1 ? '' : 's'} · carries ${fmt(st.mods.carryWeight)} per trip · ${Math.round(st.mods.feeRate * 100)}% fee
       <button type="button" class="mk-info" data-act="info" aria-label="How your Market grows" aria-describedby="mk-pop">ⓘ</button>`;
     byId('mk-pop').innerHTML = `<div class="mk-pop-title">Your Market · Level ${st.mods.marketLevel}</div>${levelTableHtml(st, st.mods.marketLevel)}`;
-    byId('mk-tabs').innerHTML = tabsHtml([['buy', '🛒 Buy'], ['sell', '📦 Sell'], ['wanted', '📮 Wanted'], ['caravans', '🐾 Caravans'], ['shops', '🏪 Shops'], ['ironhaven', '🏰 Ironhaven'], ['ledger', '📒 Ledger']]);
+    byId('mk-tabs').innerHTML = tabsHtml([['buy', 'cart', 'Buy'], ['sell', 'crate', 'Sell'], ['wanted', 'letter', 'Wanted'], ['caravans', 'paw', 'Caravans'], ['shops', 'shop', 'Shops'], ['ironhaven', 'tower', 'Ironhaven'], ['ledger', 'quests', 'Ledger']]);
     const body = byId('mk-body');
     body.innerHTML = state.tab === 'buy' ? buyHtml() : state.tab === 'sell' ? sellHtml()
       : state.tab === 'ironhaven' ? ironhavenHtml() : state.tab === 'shops' ? shopsHtml()
@@ -744,14 +744,14 @@
     const TIERS = ['camp', 'village', 'town', 'city'];
     const tierOk = TIERS.indexOf(st.tier || 'camp') >= TIERS.indexOf(b.minTier || 'camp');
     const reqRows = [
-      `<div class="mk-req ${tierOk ? 'ok' : 'no'}"><span>${tierOk ? '✓' : '✗'}</span> Settlement level: ${b.minTier && b.minTier !== 'camp' ? esc(TIER_LABEL(b.minTier)) + ' or higher' : 'any (Camp or higher)'}</div>`,
-      ...b.requires.map(r => `<div class="mk-req ${r.built ? 'ok' : 'no'}"><span>${r.built ? '✓' : '✗'}</span> Requires a ${esc(r.label)}</div>`),
-      `<div class="mk-req ${short ? 'no' : 'ok'}"><span>${short ? '✗' : '✓'}</span> Resources <span class="mk-chips">${costChips}</span></div>`,
+      `<div class="mk-req ${tierOk ? 'ok' : 'no'}"><span>${tierOk ? kwi('check') : kwi('close')}</span> Settlement level: ${b.minTier && b.minTier !== 'camp' ? esc(TIER_LABEL(b.minTier)) + ' or higher' : 'any (Camp or higher)'}</div>`,
+      ...b.requires.map(r => `<div class="mk-req ${r.built ? 'ok' : 'no'}"><span>${r.built ? kwi('check') : kwi('close')}</span> Requires a ${esc(r.label)}</div>`),
+      `<div class="mk-req ${short ? 'no' : 'ok'}"><span>${short ? kwi('close') : kwi('check')}</span> Resources <span class="mk-chips">${costChips}</span></div>`,
     ].join('');
     const img = b.imgFile ? `<img class="mk-lock-img" src="/assets/images/buildings/${esc(b.imgFile)}" alt="" onerror="this.remove()">` : '';
     return `
       <div class="mk-lock">
-        ${img || `<div class="mk-lock-icon">${esc(b.icon || '⚖️')}</div>`}
+        ${img || `<div class="mk-lock-icon">${(b.icon ? esc(b.icon) : kwi('market'))}</div>`}
         <h3>Build a Market to start trading</h3>
         <p class="mk-muted">${esc(b.desc)}</p>
         <p class="mk-muted">Merchants from your town carry goods to buyers and bring the gold home — the farther the town, the longer the road. You can trade with towns you have both discovered, and with your clanmates.</p>
@@ -759,7 +759,7 @@
       <div class="mk-sec">
         <h3>What it takes</h3>
         ${reqRows}
-        <button type="button" class="mk-btn mk-btn-primary mk-wide" data-act="build-market">⚖️ Build a Market${short ? ' — gather resources first' : ''}</button>
+        <button type="button" class="mk-btn mk-btn-primary mk-wide" data-act="build-market">${kwi('market')} Build a Market${short ? ' — gather resources first' : ''}</button>
       </div>
       <div class="mk-sec">
         <h3>How it grows</h3>
@@ -772,15 +772,15 @@
   function buyHtml() {
     const st = state.status;
     const resOpts = ['<option value="">All resources</option>']
-      .concat(st.tradeable.map(r => `<option value="${r}" ${state.resource === r ? 'selected' : ''}>${RES_TXT[r]} ${RES_LABEL[r]}</option>`)).join('');
+      .concat(st.tradeable.map(r => `<option value="${r}" ${state.resource === r ? 'selected' : ''}>${RES_LABEL[r]}</option>`)).join('');
     const cats = CATS.map(([k, icon, label]) =>
       `<button type="button" class="mk-cat ${!state.itemKey && state.cat === k ? 'on' : ''}" data-act="cat" data-cat="${k}" title="${label}">
         <span class="mk-cat-icon">${icon}</span><span class="mk-cat-label">${label}</span></button>`).join('');
     const itemChip = state.itemKey
-      ? `<div class="mk-filter-chip">Showing ${esc(state.itemName)} <button type="button" data-act="clear-item" aria-label="Show all items">✕</button></div>` : '';
+      ? `<div class="mk-filter-chip">Showing ${esc(state.itemName)} <button type="button" data-act="clear-item" aria-label="Show all items">${kwi('close')}</button></div>` : '';
     const sortOpts = SORTS.map(([k, l]) => `<option value="${k}" ${state.sort === k ? 'selected' : ''}>${l}</option>`).join('');
     const sellerChip = state.seller
-      ? `<div class="mk-filter-chip">Only ${esc(state.seller.name)} <button type="button" data-act="clear-seller" aria-label="Show all towns">✕</button></div>`
+      ? `<div class="mk-filter-chip">Only ${esc(state.seller.name)} <button type="button" data-act="clear-seller" aria-label="Show all towns">${kwi('close')}</button></div>`
       : '';
     const wealth = liveResources().wealth ?? st.resources.wealth;
     const list = (state.orders || []);
@@ -792,7 +792,7 @@
         ? `<button type="button" class="mk-btn" disabled>On the road</button>`
         : `<button type="button" class="mk-btn mk-btn-primary" data-act="buy" data-id="${o.id}" ${afford ? '' : 'disabled title="Not enough gold"'}>Buy lot</button>`;
       const eta = o.paused
-        ? `<span class="mk-paused">⏸ Paused — merchant back in <span data-until="${esc(o.next_free_at)}">…</span></span>`
+        ? `<span class="mk-paused">${kwi('pause')} Paused — merchant back in <span data-until="${esc(o.next_free_at)}">…</span></span>`
         : `<span>Arrives in ~${dur(o.eta_seconds)}</span>`;
       return `<li class="mk-order ${o.paused ? 'paused' : ''}">
         <div class="mk-order-main">
@@ -816,7 +816,7 @@
       : 'No sell orders from towns you know. Scout further, or join a clan — clanmates can always trade.'}</li>`;
     return `
       <div class="mk-search">
-        <input type="search" id="mk-search" class="mk-search-input" placeholder="🔍 Search items — type 3 letters, e.g. “iro”"
+        <input type="search" id="mk-search" class="mk-search-input" placeholder="Search items — type 3 letters, e.g. “iro”"
           value="${esc(state.itemName)}" autocomplete="off" spellcheck="false" data-act="search"
           role="combobox" aria-expanded="false" aria-controls="mk-suggest" aria-autocomplete="list">
         <ul class="mk-suggest" id="mk-suggest" role="listbox"></ul>
@@ -838,7 +838,7 @@
   function stallRowHtml(o, wealth) {
     const it = o.item || {};
     return `<li class="mk-order mk-stall">
-      <div class="mk-stall-icon">${esc(it.icon || '📦')}</div>
+      <div class="mk-stall-icon">${(it.icon ? esc(it.icon) : kwi('crate'))}</div>
       <div class="mk-order-main">
         <div class="mk-order-line"><b style="color:${rarityColor(it.rarity)}">${esc(it.name)}</b>
           <span class="mk-for">·</span> ${gold(o.unit_price)} <span class="mk-for">each</span>
@@ -852,7 +852,7 @@
         </div>
       </div>
       <div class="mk-order-act"><button type="button" class="mk-btn mk-btn-primary" data-act="collect" data-id="${o.id}"
-        ${wealth >= o.unit_price ? '' : 'disabled title="Not enough gold"'}>🧺 Collect…</button></div>
+        ${wealth >= o.unit_price ? '' : 'disabled title="Not enough gold"'}>${kwi('basket')} Collect…</button></div>
     </li>`;
   }
 
@@ -864,7 +864,7 @@
     const wealth = liveResources().wealth ?? state.status.resources.wealth;
     const max = Math.max(1, Math.min(o.porter_max, Math.floor(wealth / o.unit_price) || 1));
     sheet(`
-      <h3>Collect ${esc(it.icon || '📦')} ${esc(it.name)} from ${esc(o.seller.name)}</h3>
+      <h3>Collect ${(it.icon ? esc(it.icon) : kwi('crate'))} ${esc(it.name)} from ${esc(o.seller.name)}</h3>
       <div class="mk-collect">
         <label class="mk-field"><span>How many <em class="mk-muted">(up to ${fmt(max)})</em></span>
           <input type="number" id="mk-collect-qty" min="1" max="${max}" value="1" data-act="collect-qty"></label>
@@ -880,7 +880,7 @@
       <p class="mk-muted mk-small">Your gold is held while the porter walks there; the seller is paid when they arrive, and the items are yours when they're home. The items are set aside for you meanwhile.</p>
       <div class="mk-sheet-actions">
         <button type="button" class="mk-btn" data-act="sheet-close">Cancel</button>
-        <button type="button" class="mk-btn mk-btn-primary" data-act="collect-confirm" data-id="${o.id}" ${free.length ? '' : 'disabled'}>🧺 Send porter</button>
+        <button type="button" class="mk-btn mk-btn-primary" data-act="collect-confirm" data-id="${o.id}" ${free.length ? '' : 'disabled'}>${kwi('basket')} Send porter</button>
       </div>`);
   }
 
@@ -903,7 +903,7 @@
 
   function openBuySheet(order) {
     sheet(`
-      <h3>Buy ${order.kind === 'item' && order.item ? esc(order.item.icon || '📦') : RES_ICON[order.resource]} ${esc(goodsName(order, order.next_lot_qty))}?</h3>
+      <h3>Buy ${order.kind === 'item' && order.item ? (order.item.icon ? esc(order.item.icon) : kwi('crate')) : RES_ICON[order.resource]} ${esc(goodsName(order, order.next_lot_qty))}?</h3>
       <div class="mk-sum">
         <div><span>From</span><b>${esc(order.seller.name)}</b></div>
         <div><span>You pay now</span><b>${gold(order.next_lot_price)}</b></div>
@@ -983,7 +983,7 @@
     const isItem = d.mode === 'item';
     const spec = goodsSpec();
     const resOpts = knownTradeable(st).map(r =>
-      `<option value="${r}" ${d.resource === r ? 'selected' : ''}>${RES_TXT[r]} ${RES_LABEL[r]} (have ${fmt(have[r] ?? st.resources[r])})</option>`).join('');
+      `<option value="${r}" ${d.resource === r ? 'selected' : ''}>${RES_LABEL[r]} (have ${fmt(have[r] ?? st.resources[r])})</option>`).join('');
     const maxLot = spec.maxLot;
     const free = mods.merchants - st.merchantsAssigned;
     const atOrderCap = st.activeOrders >= mods.maxOrders;
@@ -1016,7 +1016,7 @@
         ${blocked}
         <div class="mk-mode" role="tablist">
           <button type="button" class="${isItem ? '' : 'on'}" data-act="sell-mode" data-mode="resource">${resImg('timber')} Resources</button>
-          <button type="button" class="${isItem ? 'on' : ''}" data-act="sell-mode" data-mode="item">🎒 Items</button>
+          <button type="button" class="${isItem ? 'on' : ''}" data-act="sell-mode" data-mode="item">${kwi('inventory')} Items</button>
         </div>
         ${goods}
         <label class="mk-field"><span>Total to sell${isItem && spec.it ? ` <em class="mk-muted">(have ${fmt(spec.have)})</em>` : ''}</span>
@@ -1029,7 +1029,7 @@
         <div class="mk-field"><span>Merchants <em class="mk-muted">(${Math.max(0, free)} slot${free === 1 ? '' : 's'} free — more merchants means fewer pauses)</em></span>
           <div class="mk-cands">${cands}</div></div>
         <p class="mk-muted mk-small">Goods leave your ${isItem ? 'inventory' : 'stores'} when you list them and come back if you cancel or the order expires (after ${Math.round(mods.expiryHours / 24)} days). Merchants stop their usual work while they trade.</p>
-        <button type="submit" class="mk-btn mk-btn-primary mk-wide" ${blocked || (isItem && !spec.it) ? 'disabled' : ''}>📦 List for sale</button>
+        <button type="submit" class="mk-btn mk-btn-primary mk-wide" ${blocked || (isItem && !spec.it) ? 'disabled' : ''}>${kwi('crate')} List for sale</button>
       </form>`;
   }
 
@@ -1047,7 +1047,7 @@
         ${full ? '<div class="mk-warn">All your stalls are full. Wait for a sale, cancel a listing, or upgrade the Market.</div>' : ''}
         <div class="mk-mode" role="tablist">
           <button type="button" data-act="sell-mode" data-mode="resource">${resImg('timber')} Resources</button>
-          <button type="button" class="on" data-act="sell-mode" data-mode="item">🎒 Items</button>
+          <button type="button" class="on" data-act="sell-mode" data-mode="item">${kwi('inventory')} Items</button>
         </div>
         <div class="mk-field"><span>Item <em class="mk-muted">(greyed items can't be traded)</em></span>${itemPickerHtml()}</div>
         <label class="mk-field"><span>How many${spec.it ? ` <em class="mk-muted">(have ${fmt(spec.have)})</em>` : ''}</span>
@@ -1066,7 +1066,7 @@
         <input type="hidden" name="lot_size" value="1">
         <div class="mk-summary" id="mk-sell-summary"></div>
         <p class="mk-muted mk-small">Listed items leave your inventory and sit on a stall. Buyers send a porter to collect; you're paid when they arrive. Unsold items come back if you cancel or after ${Math.round(st.mods.expiryHours / 24)} days.</p>
-        <button type="submit" class="mk-btn mk-btn-primary mk-wide" ${full || !spec.it ? 'disabled' : ''}>🏷️ Put on a stall</button>
+        <button type="submit" class="mk-btn mk-btn-primary mk-wide" ${full || !spec.it ? 'disabled' : ''}>${kwi('tag')} Put on a stall</button>
       </form>`;
   }
 
@@ -1187,14 +1187,14 @@
   let searchTimer = null, suggest = [], suggestAt = -1, searchSeq = 0;
   let suggestFor = 'search';   // which box: 'search' (Buy) or 'want-search' (Wanted)
   // Trophies have no button (Misc covers them) but still get an icon.
-  const CAT_ICON = { ...Object.fromEntries(CATS.map(([k, icon]) => [k, icon])), trophy: '🏆' };
+  const CAT_ICON = { ...Object.fromEntries(CATS.map(([k, icon]) => [k, icon])), trophy: kwi('rankings') };
 
   function renderSuggest() {
     const ul = byId(suggestFor === 'want-search' ? 'mk-want-suggest' : 'mk-suggest');
     const input = byId(suggestFor === 'want-search' ? 'mk-want-search' : 'mk-search');
     if (!ul) return;
     ul.innerHTML = suggest.map((it, i) => `<li role="option" class="${i === suggestAt ? 'on' : ''}" data-act="suggest" data-i="${i}"
-        aria-selected="${i === suggestAt}"><span>${esc(it.icon || '📦')}</span>
+        aria-selected="${i === suggestAt}"><span>${(it.icon ? esc(it.icon) : kwi('crate'))}</span>
         <b style="color:${rarityColor(it.rarity)}">${esc(it.name)}</b>
         <small>${CAT_ICON[it.cat] || ''} ${esc(it.cat)}</small></li>`).join('');
     ul.classList.toggle('open', suggest.length > 0);
@@ -1250,14 +1250,14 @@
   // 'buy' = the village buys (Wanted tab). Looks like a player row, badged.
   function npcRowHtml(o, side) {
     const it = o.item;
-    const icon = it ? esc(it.icon || '📦') : (RES_ICON[o.resource] || '📦');
+    const icon = it ? (it.icon ? esc(it.icon) : kwi('crate')) : (RES_ICON[o.resource] || kwi('crate'));
     const name = it ? `<b style="color:${rarityColor(it.rarity)}">${esc(it.name)}</b>` : `<b>${esc(RES_LABEL[o.resource] || o.resource)}</b>`;
     const price = o.per === 1 ? `${gold(o.price)} <span class="mk-for">each</span>` : `${gold(o.price)} <span class="mk-for">per ${o.per}</span>`;
     const canDo = side === 'sell' ? true : o.you_have > 0;
     // A village's special request: its own badge, deadline and the thanks.
     const req = o.request;
     const when = req
-      ? `<div class="mk-order-meta mk-req-meta">📣 Needed by ${esc(req.by)} — <span data-until="${esc(o.expires_at)}">…</span> left · fill it all for <b>+${req.trust} trust</b>
+      ? `<div class="mk-order-meta mk-req-meta">${kwi('horn')} Needed by ${esc(req.by)} — <span data-until="${esc(o.expires_at)}">…</span> left · fill it all for <b>+${req.trust} trust</b>
           ${side === 'buy' ? ` · <span class="${o.you_have ? 'mk-better' : ''}">you have ${fmt(o.you_have)}</span>` : ''}</div>`
       : `<div class="mk-order-meta mk-muted">Your allowance today · new orders in <span data-until="${esc(o.expires_at)}">…</span>
           ${side === 'buy' ? ` · <span class="${o.you_have ? 'mk-better' : ''}">you have ${fmt(o.you_have)}</span>` : ''}</div>`;
@@ -1270,7 +1270,7 @@
         ${when}
       </div>
       <div class="mk-order-act"><button type="button" class="mk-btn mk-btn-primary" data-act="npc-trade" data-side="${side}" data-id="${esc(o.id)}" ${canDo ? '' : 'disabled'}>
-        ${side === 'sell' ? '🧺 Buy…' : '📮 Sell…'}</button></div>
+        ${side === 'sell' ? kwi('basket') + ' Buy…' : kwi('letter') + ' Sell…'}</button></div>
     </li>`;
   }
 
@@ -1282,7 +1282,7 @@
     if (side === 'sell') max = Math.min(max, Math.floor(wealth * o.per / o.price) || 0);   // what you can afford
     else max = Math.min(max, o.you_have || 0);
     max = Math.max(1, max);
-    const what = o.item ? `${esc(o.item.icon || '📦')} ${esc(o.item.name)}` : `${RES_ICON[o.resource] || ''} ${esc((RES_LABEL[o.resource] || '').toLowerCase())}`;
+    const what = o.item ? `${(o.item.icon ? esc(o.item.icon) : kwi('crate'))} ${esc(o.item.name)}` : `${RES_ICON[o.resource] || ''} ${esc((RES_LABEL[o.resource] || '').toLowerCase())}`;
     sheet(`
       <h3>${side === 'sell' ? 'Buy' : 'Sell'} ${what} ${side === 'sell' ? 'from' : 'to'} ${esc(o.npc.name)}</h3>
       <div class="mk-collect">
@@ -1300,7 +1300,7 @@
       <div class="mk-sheet-actions">
         <button type="button" class="mk-btn" data-act="sheet-close">Cancel</button>
         <button type="button" class="mk-btn mk-btn-primary" data-act="npc-confirm" data-id="${esc(o.id)}" data-side="${side}" ${free.length ? '' : 'disabled'}>
-          ${side === 'sell' ? '🧺' : '📮'} Send porter</button>
+          ${side === 'sell' ? kwi('basket') : kwi('letter')} Send porter</button>
       </div>`);
     updateNpcSummary();
   }
@@ -1344,7 +1344,7 @@
   // ── Wanted (buy orders) ────────────────────────────────────────────────
 
   function wantWhat(w, n) {
-    return w.kind === 'item' && w.item ? `${esc(w.item.icon || '📦')} ${fmt(n)}× ${esc(w.item.name)}`
+    return w.kind === 'item' && w.item ? `${(w.item.icon ? esc(w.item.icon) : kwi('crate'))} ${fmt(n)}× ${esc(w.item.name)}`
       : `${RES_ICON[w.resource] || ''} ${fmt(n)} ${esc((RES_LABEL[w.resource] || w.resource || '').toLowerCase())}`;
   }
   function wantPrice(w) {
@@ -1360,7 +1360,7 @@
       `<button type="button" class="mk-cat ${!state.itemKey && state.cat === k ? 'on' : ''}" data-act="cat" data-cat="${k}" title="${label}">
         <span class="mk-cat-icon">${icon}</span><span class="mk-cat-label">${label}</span></button>`).join('');
     const list = (state.wants || []).map(w => w.npc ? npcRowHtml(w, 'buy') : `<li class="mk-order mk-want-row">
-        <div class="mk-stall-icon">${w.kind === 'item' ? esc((w.item && w.item.icon) || '📦') : RES_ICON[w.resource] || '📦'}</div>
+        <div class="mk-stall-icon">${w.kind === 'item' ? ((w.item && w.item.icon) ? esc((w.item && w.item.icon)) : kwi('crate')) : RES_ICON[w.resource] || kwi('crate')}</div>
         <div class="mk-order-main">
           <div class="mk-order-line"><b>${w.kind === 'item' ? esc(w.item.name) : esc(RES_LABEL[w.resource] || w.resource)}</b>
             <span class="mk-for">· wants</span> ${fmt(w.qty_open)} <span class="mk-for">· pays</span> ${wantPrice(w)}</div>
@@ -1368,7 +1368,7 @@
             <span>${w.distance} hexes away</span> · <span>${fmt(w.total_open)} gold waiting</span></div>
           <div class="mk-order-meta ${w.you_have ? 'mk-better' : 'mk-muted'}">You have ${fmt(w.you_have)}</div>
         </div>
-        <div class="mk-order-act"><button type="button" class="mk-btn mk-btn-primary" data-act="fill" data-id="${w.id}" ${w.you_have ? '' : 'disabled'}>📮 Fill…</button></div>
+        <div class="mk-order-act"><button type="button" class="mk-btn mk-btn-primary" data-act="fill" data-id="${w.id}" ${w.you_have ? '' : 'disabled'}>${kwi('letter')} Fill…</button></div>
       </li>`).join('') || '<li class="mk-empty">No wanted orders from towns you know' + (state.cat || state.itemKey ? ' in this category' : '') + '.</li>';
     const myRows = myWants.map(w => `<li class="mk-mine">
         <div class="mk-order-line">${wantWhat(w, w.qty_total)} <span class="mk-for">at</span> ${wantPrice(w)}
@@ -1377,13 +1377,13 @@
         <div class="mk-mine-act"><button type="button" class="mk-btn mk-btn-sm mk-btn-danger" data-act="cancel-want" data-id="${w.id}">Cancel</button></div>
       </li>`).join('');
     const isItem = d.kind === 'item';
-    const resOpts = knownTradeable(st).map(r => `<option value="${r}" ${d.resource === r ? 'selected' : ''}>${RES_TXT[r]} ${RES_LABEL[r]}</option>`).join('');
+    const resOpts = knownTradeable(st).map(r => `<option value="${r}" ${d.resource === r ? 'selected' : ''}>${RES_LABEL[r]}</option>`).join('');
     return `
       <div class="mk-sec">
         <h3>Post a wanted order <span class="mk-muted mk-small">${myWants.length} / ${cap}</span></h3>
         <form class="mk-form" data-form="want">
           <div class="mk-mode" role="tablist">
-            <button type="button" class="${isItem ? 'on' : ''}" data-act="want-kind" data-kind="item">🎒 An item</button>
+            <button type="button" class="${isItem ? 'on' : ''}" data-act="want-kind" data-kind="item">${kwi('inventory')} An item</button>
             <button type="button" class="${isItem ? '' : 'on'}" data-act="want-kind" data-kind="resource">${resImg('timber')} A resource</button>
           </div>
           ${isItem ? `<div class="mk-search mk-want-search">
@@ -1397,7 +1397,7 @@
             <label class="mk-field"><span>Pay ${isItem ? 'each' : 'per 100'} <em class="mk-muted">(gold)</em></span><input name="price" type="number" min="1" step="1" value="${esc(d.price)}" data-act="want-draft"></label>
           </div>
           <div class="mk-summary" id="mk-want-summary"></div>
-          <button type="submit" class="mk-btn mk-btn-primary mk-wide" ${myWants.length >= cap ? 'disabled' : ''}>📮 Post — hold the gold</button>
+          <button type="submit" class="mk-btn mk-btn-primary mk-wide" ${myWants.length >= cap ? 'disabled' : ''}>${kwi('letter')} Post — hold the gold</button>
         </form>
         ${myRows ? `<ul class="mk-list">${myRows}</ul>` : ''}
       </div>
@@ -1405,7 +1405,7 @@
         <h3>Towns want</h3>
         <div class="mk-cats" role="toolbar" aria-label="Categories">${cats}</div>
         ${state.itemKey || (state.cat === 'resources' && state.wantResource)
-          ? `<div class="mk-filter-chip">Showing ${esc(state.itemKey ? state.itemName : (RES_LABEL[state.wantResource] || state.wantResource))} <button type="button" data-act="clear-want" aria-label="Show all wanted orders">✕</button></div>` : ''}
+          ? `<div class="mk-filter-chip">Showing ${esc(state.itemKey ? state.itemName : (RES_LABEL[state.wantResource] || state.wantResource))} <button type="button" data-act="clear-want" aria-label="Show all wanted orders">${kwi('close')}</button></div>` : ''}
       <label class="mk-npc-toggle"><input type="checkbox" data-act="hide-npc" ${state.hideNpc ? 'checked' : ''}> Hide NPC traders</label>
         <ul class="mk-list">${list}</ul>
       </div>`;
@@ -1473,7 +1473,7 @@
       <p class="mk-muted mk-small">The goods leave your stores now. Your porter carries them to ${esc(w.buyer.name)} (${w.distance} hexes) and brings the gold home.</p>
       <div class="mk-sheet-actions">
         <button type="button" class="mk-btn" data-act="sheet-close">Cancel</button>
-        <button type="button" class="mk-btn mk-btn-primary" data-act="fill-confirm" data-id="${w.id}" ${free.length ? '' : 'disabled'}>📮 Send porter</button>
+        <button type="button" class="mk-btn mk-btn-primary" data-act="fill-confirm" data-id="${w.id}" ${free.length ? '' : 'disabled'}>${kwi('letter')} Send porter</button>
       </div>`);
     updateFillSummary();
   }
@@ -1511,8 +1511,8 @@
   // ── Shops ──────────────────────────────────────────────────────────────
 
   const SHOP_INFO = {
-    smithy: { icon: '⚒️', building: 'smithy' }, jeweller: { icon: '💍', building: 'jeweller' },
-    fishing_post: { icon: '🎣', building: 'fishing_post' }, market: { icon: '⚖️', building: 'market' },
+    smithy: { icon: kwi('anvil'), building: 'smithy' }, jeweller: { icon: kwi('gem'), building: 'jeweller' },
+    fishing_post: { icon: kwi('rod'), building: 'fishing_post' }, market: { icon: kwi('market'), building: 'market' },
   };
 
   function shopsHtml() {
@@ -1521,7 +1521,7 @@
     const free = (sh.candidates || []).filter(c => !c.busy);
     const orders = ((state.mine && state.mine.orders) || []).filter(o => o.kind === 'item' && o.status === 'active');
     const cards = Object.entries(sh.stalls).map(([v, st]) => {
-      const info = SHOP_INFO[v] || { icon: '🏪' };
+      const info = SHOP_INFO[v] || { icon: kwi('shop') };
       const sells = st.sells ? st.sells.map(c => `<span title="${esc(c)}">${CAT_ICON[c] || ''}</span>`).join(' ') : '<span class="mk-muted">anything</span>';
       const listings = orders.filter(o => (o.venue || 'market') === v);
       if (!st.slots) {
@@ -1567,7 +1567,7 @@
     if (!free.some(c => c.id === state.ihPorter)) state.ihPorter = free.length ? free[0].id : null;
     const porterOpts = free.map(c => `<option value="${c.id}" ${c.id === state.ihPorter ? 'selected' : ''}>${esc(c.name)} · scouting ${c.scouting}</option>`).join('');
     const days = Math.max(0, Math.ceil((new Date(ih.week_ends).getTime() - now()) / 86400e3));
-    const wants = ih.wants.length ? ih.wants.map(w => `<div class="mk-want"><span class="mk-want-icon">${esc(w.icon || '📦')}</span>
+    const wants = ih.wants.length ? ih.wants.map(w => `<div class="mk-want"><span class="mk-want-icon">${(w.icon ? esc(w.icon) : kwi('crate'))}</span>
         <div><b>${esc(w.name)}</b><div class="mk-muted mk-small">${CAT_ICON[w.cat] || ''} ${esc(w.cat)} · pays ${gold(w.unit_price)} each</div></div></div>`).join('')
       : '<div class="mk-muted">Nothing this week.</div>';
     const rows = ih.items.length ? ih.items.map(i => {
@@ -1575,7 +1575,7 @@
       const better = i.player_price && i.player_price > i.unit_price
         ? `<span class="mk-better">Players list from ${price2(i.player_price)}</span>` : '';
       return `<li class="mk-ih-row ${why ? 'off' : ''} ${i.wanted ? 'wanted' : ''} ${state.focusItem === i.id ? 'focus' : ''}" data-row="${i.id}">
-        <span class="mk-item-icon">${esc(i.icon || '📦')}</span>
+        <span class="mk-item-icon">${(i.icon ? esc(i.icon) : kwi('crate'))}</span>
         <div class="mk-ih-main">
           <div><b style="color:${rarityColor(i.rarity)}">${esc(i.name)}</b> <span class="mk-muted">×${fmt(i.quantity)}</span>
             ${i.wanted ? '<span class="mk-want-tag">Wanted ×2</span>' : ''}</div>
@@ -1589,14 +1589,14 @@
     const runRows = runs.map(r => {
       const back = r.status === 'returning';
       const from = back ? r.arrives_at : r.departs_at, to = back ? r.returns_at : r.arrives_at;
-      return `<li class="mk-trip live"><div class="mk-trip-icon">${back ? COIN : '🏰'}</div><div class="mk-trip-main">
+      return `<li class="mk-trip live"><div class="mk-trip-icon">${back ? COIN : kwi('tower')}</div><div class="mk-trip-main">
         <div>${esc(r.citizen_name || 'A porter')} ${back ? `is heading home with ${gold(r.gold)}` : `is carrying ${fmt(r.qty)}× ${esc((r.item && r.item.name) || 'goods')} to Ironhaven`}</div>
         <div class="mk-bar"><div class="mk-bar-fill" data-from="${esc(from)}" data-to="${esc(to)}"></div></div>
         <div class="mk-muted mk-small">${back ? 'Home' : 'Arrives'} in <span data-until="${esc(to)}">…</span></div></div></li>`;
     }).join('');
     return `
       <div class="mk-ih-head">
-        <div class="mk-ih-crest">🏰</div>
+        <div class="mk-ih-crest">${kwi('tower')}</div>
         <div><b>${esc(ih.ironhaven.name)}</b> buys almost anything — cheaply. It pays ${Math.round(ih.rate * 100)}% of an item's value
           (${Math.round(ih.want_rate * 100)}% for this week's wants). Other players usually pay far more.
           <div class="mk-muted mk-small">${ih.ironhaven.distance} hexes away · a porter's round trip takes about ${dur(2 * ih.ironhaven.leg_seconds)} · gold arrives when they're home.</div></div>
@@ -1649,7 +1649,7 @@
     }
     const live = !!to;
     return `<li class="mk-trip ${live ? 'live' : 'done'}">
-      <div class="mk-trip-icon">${t.direction === 'selling' ? (t.status === 'returning' ? COIN : '🐾') : (t.kind === 'item' && t.item ? esc(t.item.icon || '📦') : RES_ICON[t.resource])}</div>
+      <div class="mk-trip-icon">${t.direction === 'selling' ? (t.status === 'returning' ? COIN : kwi('paw')) : (t.kind === 'item' && t.item ? (t.item.icon ? esc(t.item.icon) : kwi('crate')) : RES_ICON[t.resource])}</div>
       <div class="mk-trip-main">
         <div>${text}</div>
         ${live ? `<div class="mk-bar"><div class="mk-bar-fill" data-from="${esc(from)}" data-to="${esc(to)}"></div></div>
@@ -1675,7 +1675,7 @@
       : `${esc(r.citizen_name || 'Your porter')} is bringing home ${what}`;
     else text = `${esc(r.citizen_name || 'Your porter')} is walking to ${esc(r.target_name)} to collect ${what}`;
     const from = back ? r.arrives_at : r.departs_at, to = back ? r.returns_at : r.arrives_at;
-    return `<li class="mk-trip live${r.id === state.newRun ? ' mk-trip-new' : ''}" data-run="${r.id}"><div class="mk-trip-icon">${r.direction === 'incoming' ? '🛒' : esc(it.icon || '🧺')}</div>
+    return `<li class="mk-trip live${r.id === state.newRun ? ' mk-trip-new' : ''}" data-run="${r.id}"><div class="mk-trip-icon">${r.direction === 'incoming' ? kwi('cart') : (it.icon ? esc(it.icon) : kwi('basket'))}</div>
       <div class="mk-trip-main"><div>${text}</div>
         <div class="mk-bar"><div class="mk-bar-fill" data-from="${esc(from)}" data-to="${esc(to)}"></div></div>
         <div class="mk-muted mk-small">${back ? 'Home' : 'Arrives'} in <span data-until="${esc(to)}">…</span> · ${r.distance} hexes</div></div></li>`;
@@ -1690,7 +1690,7 @@
       const reserved = Number(o.qty_reserved) || 0;
       const sold = o.qty_total - o.qty_escrowed;
       return `<li class="mk-mine ${active ? '' : 'closed'}">
-        <div class="mk-order-line">${esc(it.icon || '📦')} <b style="color:${rarityColor(it.rarity)}">${esc(it.name)}</b>
+        <div class="mk-order-line">${(it.icon ? esc(it.icon) : kwi('crate'))} <b style="color:${rarityColor(it.rarity)}">${esc(it.name)}</b>
           <span class="mk-for">·</span> ${gold(o.lot_price)} <span class="mk-for">each</span>
           <span class="mk-status mk-status-${o.status}">${statusLabel}</span></div>
         <div class="mk-order-meta">${fmt(o.qty_escrowed - reserved)} of ${fmt(o.qty_total)} on the stall${reserved ? ` · ${fmt(reserved)} being collected` : ''}${sold ? ` · ${fmt(sold)} sold` : ''}${active ? ` · expires in ${untilLong(o.expires_at)}` : ''}</div>
@@ -1698,8 +1698,8 @@
       </li>`;
     }
     const merchants = o.merchants.map(m => `<span class="mk-merchant ${m.on_road ? 'road' : ''}">
-        ${m.on_road ? '🐾' : '🏠'} ${esc(m.name)}${m.deceased ? ' (passed away)' : ''}
-        ${active && !m.on_road && o.merchants.length > 1 ? `<button type="button" data-act="remove-merchant" data-order="${o.id}" data-id="${m.id}" aria-label="Remove ${esc(m.name)}">✕</button>` : ''}
+        ${m.on_road ? kwi('paw') : kwi('home')} ${esc(m.name)}${m.deceased ? ' (passed away)' : ''}
+        ${active && !m.on_road && o.merchants.length > 1 ? `<button type="button" data-act="remove-merchant" data-order="${o.id}" data-id="${m.id}" aria-label="Remove ${esc(m.name)}">${kwi('close')}</button>` : ''}
       </span>`).join('') || '<span class="mk-warn-text">No merchants — nobody can buy. Add one below.</span>';
     const freeCands = candidates.filter(c => !c.busy);
     const add = active && slotsFree > 0 && freeCands.length

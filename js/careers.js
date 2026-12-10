@@ -77,7 +77,7 @@
     return opts.join('');
   }
 
-  // "⚒ Agronomist · Lv 14" with a ring for progress, a dot when points wait.
+  // "Agronomist · Lv 14" with a ring for progress, a dot when points wait.
   function badgeHtml(c) {
     const k = c.career;
     if (!k) return '';
@@ -106,10 +106,10 @@
     const rev = (c.revealed_hidden_traits || []).map(id => {
       const t = traitInfo(id) || { label: id, icon: '✦' };
       const bad = _defs && _defs.traits.aversions[id];
-      return `<div class="cp-trait cr-trait ${bad ? 'cr-bad' : 'cr-good'}"${t.desc ? ` title="${esc(t.desc)}"` : ''} tabindex="0"><span class="cp-trait-icon">${t.icon || '✦'}</span>
+      return `<div class="cp-trait cr-trait ${bad ? 'cr-bad' : 'cr-good'}"${t.desc ? ` title="${esc(t.desc)}"` : ''} tabindex="0"><span class="cp-trait-icon">${t.icon || kwi('spark')}</span>
         <div><div class="cp-trait-name">${esc(t.label)}</div><div class="cr-trait-desc">${esc(t.desc || '')}</div></div></div>`;
     }).join('');
-    const hints = (c.trait_hints || []).map(() => `<div class="cr-hint">🔎 Something about ${esc(c.name.split(' ')[0])} seems… different. Keep them at it.</div>`).join('');
+    const hints = (c.trait_hints || []).map(() => `<div class="cr-hint">${kwi('inspect')} Something about ${esc(c.name.split(' ')[0])} seems… different. Keep them at it.</div>`).join('');
     const earned = (c.earned_traits || []).map(e => {
       const cls = classOf(e.class);
       let label = e.id, icon = '🏅', q = null;
@@ -177,14 +177,14 @@
             ${rate ? ` · <span title="${esc(rate.parts.map(p => `${p.label} ×${p.mult}`).join(', ') || 'Base rate')}">${rate.perHour} XP/hr</span>` : ''}
             ${a && a.away ? ' · <em>away — the trip pays its own XP</em>' : ''}</div>
           <div class="cr-actions">
-            ${cur.fork_ready ? `<button type="button" class="cr-btn cr-btn-gold" data-cr="fork" data-class="${esc(curK)}">🌿 Choose a path</button>` : ''}
-            <button type="button" class="cr-btn cr-btn-primary" data-cr="tree" data-class="${esc(curK)}">🌳 Skill tree${cur.free_points ? ` <b class="cr-pts">${cur.free_points}</b>` : ''}</button>
-            ${cls.station && typeof global.openCrafting === 'function' ? `<button type="button" class="cr-btn" data-cr="craft" data-station="${esc(cls.station)}">🔨 Workshop</button>` : ''}
+            ${cur.fork_ready ? `<button type="button" class="cr-btn cr-btn-gold" data-cr="fork" data-class="${esc(curK)}">${kwi('leaf')} Choose a path</button>` : ''}
+            <button type="button" class="cr-btn cr-btn-primary" data-cr="tree" data-class="${esc(curK)}">${kwi('land')} Skill tree${cur.free_points ? ` <b class="cr-pts">${cur.free_points}</b>` : ''}</button>
+            ${cls.station && typeof global.openCrafting === 'function' ? `<button type="button" class="cr-btn" data-cr="craft" data-station="${esc(cls.station)}">${kwi('hammer')} Workshop</button>` : ''}
           </div>
-          ${a && a.mentor ? `<div class="cr-note">🧑‍🏫 Learning from <b>${esc(a.mentor)}</b> (+${Math.round((a.mentor_bonus || 0.2) * 100)}% XP)</div>` : ''}
-          ${a && a.apprentices ? `<div class="cr-note">🧑‍🏫 Teaching ${a.apprentices} apprentice${a.apprentices === 1 ? '' : 's'}</div>` : ''}
-          ${a && a.family_trade ? '<div class="cr-note">👪 The family trade (+10% XP)</div>' : ''}
-          ${a && a.retraining ? '<div class="cr-note">📚 Retraining — no work for a little while.</div>' : ''}
+          ${a && a.mentor ? `<div class="cr-note">${kwi('book')} Learning from <b>${esc(a.mentor)}</b> (+${Math.round((a.mentor_bonus || 0.2) * 100)}% XP)</div>` : ''}
+          ${a && a.apprentices ? `<div class="cr-note">${kwi('book')} Teaching ${a.apprentices} apprentice${a.apprentices === 1 ? '' : 's'}</div>` : ''}
+          ${a && a.family_trade ? '<div class="cr-note">' + kwi('families') + ' The family trade (+10% XP)</div>' : ''}
+          ${a && a.retraining ? '<div class="cr-note">' + kwi('book') + ' Retraining — no work for a little while.</div>' : ''}
           ${nextService ? `<div class="cr-note cr-muted">Next: ${esc(nextService.label)} after ${Math.round(nextService.h / _defs.service.hours_per_year)} years (${Math.ceil((nextService.h - cur.hours_worked) / 24)} days of work)</div>` : ''}
         </div>`;
       if (a) {
@@ -220,7 +220,7 @@
   function adminHtml(k, curK) {
     const keys = Object.keys(_defs.classes);
     const traits = [...Object.keys(_defs.traits.aptitudes), ...Object.keys(_defs.traits.aversions), ...Object.keys(_defs.traits.legacy)];
-    return `<details class="cr-admin"><summary>⚗ Dev Tools</summary>
+    return `<details class="cr-admin"><summary>${kwi('flask')} Dev Tools</summary>
       <label>Class <select id="cr-ad-class">${keys.map(x => `<option value="${x}" ${x === curK ? 'selected' : ''}>${esc(_defs.classes[x].label)}</option>`).join('')}</select></label>
       <div class="cr-ad-row">
         <label>Level <input id="cr-ad-level" type="number" min="1" max="20" value="10"></label><button type="button" class="cr-btn" data-cr="ad-level">Set level</button>
@@ -283,7 +283,7 @@
     o.className = 'cr-overlay';
     o.innerHTML = `<div class="cr-tree-panel" role="dialog" aria-modal="true" aria-labelledby="cr-tree-title">
         <header class="cr-tree-head"><div><h2 id="cr-tree-title"></h2><button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('careers')">?</button><div class="cr-tree-sub" id="cr-tree-sub"></div></div>
-          <button type="button" class="cr-x" data-cr="close" aria-label="Close">✕</button></header>
+          <button type="button" class="cr-x" data-cr="close" aria-label="Close">${kwi('close')}</button></header>
         <div class="cr-tree-body">
           <div class="cr-tree-view" id="cr-tree-view"><div class="cr-tree-canvas" id="cr-tree-canvas"></div>
             <div class="cr-tree-tools"><button type="button" data-cr="reset-view" title="Reset view" aria-label="Reset view">⟲</button></div></div>
@@ -331,8 +331,8 @@
     const foot = byId('cr-tree-foot');
     foot.innerHTML = `
       <span class="cr-legend"><i class="lg-av"></i>can learn <i class="lg-own"></i>learned <i class="lg-lock"></i>later <i class="lg-secret"></i>a hidden talent unlocks it</span>
-      ${row.fork_ready ? `<button type="button" class="cr-btn cr-btn-gold" data-cr="fork">🌿 Choose a path</button>` : ''}
-      ${row.retrain_cost ? `<button type="button" class="cr-btn" data-cr="retrain">📚 Retrain (${row.retrain_cost} gold)</button>` : ''}`;
+      ${row.fork_ready ? `<button type="button" class="cr-btn cr-btn-gold" data-cr="fork">${kwi('leaf')} Choose a path</button>` : ''}
+      ${row.retrain_cost ? `<button type="button" class="cr-btn" data-cr="retrain">${kwi('book')} Retrain (${row.retrain_cost} gold)</button>` : ''}`;
   }
 
   // Side panel: the selected perk, this rank and the next.
@@ -355,7 +355,7 @@
     const why = n.capstone ? null : M().buyBlocker(cls.tree, row, n.id, { revealed, now: Date.now() });
     const st = global.KWCareerTree.stateOf(n, row, { tree: cls.tree, revealed, now: Date.now() });
     el.innerHTML = secret
-      ? `<div class="cr-ni"><div class="cr-ni-icon">✨</div><h3>???</h3><p class="cr-muted">A secret perk. Some citizens have a hidden talent for this trade — work reveals it.</p></div>`
+      ? `<div class="cr-ni"><div class="cr-ni-icon">${kwi('spark')}</div><h3>???</h3><p class="cr-muted">A secret perk. Some citizens have a hidden talent for this trade — work reveals it.</p></div>`
       : `<div class="cr-ni"><div class="cr-ni-icon">${esc(n.icon)}</div><h3>${esc(n.name)}</h3>
         <div class="cr-muted">${n.capstone ? 'Capstone · free at level 20' : `Level ${n.tier} · rank ${rank}/${max}`}${n.branch !== 'trunk' ? ' · ' + esc((cls.fork.find(f => f.key === n.branch) || {}).label || '') : ''}</div>
         ${n.desc ? `<p>${esc(n.desc)}</p>` : ''}
@@ -365,7 +365,7 @@
         ${n.requires && n.requires.length ? `<div class="cr-muted cr-small">Needs: ${n.requires.map(r => esc((cls.tree.find(x => x.id === r) || {}).name || r)).join(', ')}</div>` : ''}
         ${n.capstone ? '' : why
           ? `<div class="cr-ni-why">${esc(st === 'closed' ? 'The other path — not this one.' : why)}</div>`
-          : `<button type="button" class="cr-btn cr-btn-primary cr-learn" data-cr="learn" data-node="${esc(n.id)}">🌱 Learn${rank ? ' next rank' : ''}</button>`}
+          : `<button type="button" class="cr-btn cr-btn-primary cr-learn" data-cr="learn" data-node="${esc(n.id)}">${kwi('sprout')} Learn${rank ? ' next rank' : ''}</button>`}
       </div>`;
   }
 
@@ -426,8 +426,8 @@
       </button>`;
     };
     m.innerHTML = `<div class="cr-fork-box" role="dialog" aria-modal="true" aria-labelledby="cr-fork-title">
-      <button type="button" class="cr-x" data-x aria-label="Close">✕</button>
-      <h2 id="cr-fork-title">🌿 ${esc(k.name)} has mastered the basics</h2>
+      <button type="button" class="cr-x" data-x aria-label="Close">${kwi('close')}</button>
+      <h2 id="cr-fork-title">${kwi('leaf')} ${esc(k.name)} has mastered the basics</h2>
       <p class="cr-muted">Choose the path their ${esc(cls.label.toLowerCase())} career takes. <b>This choice is for life</b> — the other path closes for good.</p>
       <div class="cr-paths">${cls.fork.map(card).join('')}</div>
       <div class="cr-fork-confirm" id="cr-fork-confirm"></div>
@@ -462,7 +462,7 @@
     const bad = ev.kind === 'aversion';
     m.innerHTML = `<div class="cr-scroll ${bad ? 'cr-scroll-bad' : ''}" role="dialog" aria-modal="true">
       <div class="cr-scroll-top">${bad ? 'A hard truth' : 'A hidden talent'}</div>
-      <div class="cr-scroll-icon">${esc(ev.icon || '✦')}</div>
+      <div class="cr-scroll-icon">${(ev.icon ? esc(ev.icon) : kwi('spark'))}</div>
       <h2>${esc(ev.name)} is ${bad ? '' : ''}<b>${esc(ev.label)}</b></h2>
       <p>${esc(ev.desc || '')}</p>
       <button type="button" class="cr-btn cr-btn-primary" data-x>${bad ? 'Noted' : 'Wonderful!'}</button>

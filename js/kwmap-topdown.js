@@ -735,7 +735,7 @@ KWMap.controller.registerRenderer('topdown', {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = `${Math.round(hexH * 0.42)}px serif`;
-        ctx.fillText('👑', cx, cy);
+        KWIcon.paint(ctx, 'crown', cx, cy, Math.round(hexH * 0.5));
       }
 
     } else if (sType === 'hostile') {
@@ -754,7 +754,7 @@ KWMap.controller.registerRenderer('topdown', {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = `${Math.round(hexH * 0.42)}px serif`;
-        ctx.fillText('💀', cx, cy);
+        KWIcon.paint(ctx, 'skull', cx, cy, Math.round(hexH * 0.5));
       }
 
     } else if (sType === 'npc') {
@@ -777,7 +777,7 @@ KWMap.controller.registerRenderer('topdown', {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = `${Math.round(hexH * 0.38)}px serif`;
-        ctx.fillText('🏡', cx, cy);
+        KWIcon.paint(ctx, 'home', cx, cy, Math.round(hexH * 0.46));
       }
 
     } else {
@@ -794,7 +794,7 @@ KWMap.controller.registerRenderer('topdown', {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = `${Math.round(hexH * 0.42)}px serif`;
-        ctx.fillText(s.isOwn ? '🏘' : '🏘', cx, cy);
+        KWIcon.paint(ctx, 'village', cx, cy, Math.round(hexH * 0.5));
       }
     }
 
@@ -828,7 +828,7 @@ KWMap.controller.registerRenderer('topdown', {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = `${Math.round(hexH * 0.30)}px serif`;
-      ctx.fillText((OUTPOST_ICONS[op.terrain] || '⛺'), ocx, ocy + 1);
+      KWIcon.paint(ctx, OUTPOST_ICONS[op.terrain] || 'tent', ocx, ocy, Math.round(hexH * 0.36));
     }
     ctx.restore();
   }

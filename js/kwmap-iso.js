@@ -335,10 +335,10 @@
     if (window.KWSettlements) { window.KWSettlements.draw(ctx, t, cx, cy + g.faceH * 0.22, g.hexW); return; }
     const s = t.settlement;
     const sType = s.settlement_type || (s.is_kingdom ? 'kingdom' : s.disposition === 'hostile' ? 'hostile' : (s.isOwn ? 'player' : 'npc'));
-    let fill = 'rgba(60,90,150,0.9)', ring = 'rgba(255,210,120,0.95)', glyph = '🏘';
-    if (sType === 'kingdom') { fill = 'rgba(140,100,5,0.9)'; ring = 'rgba(255,215,50,0.98)'; glyph = '👑'; }
-    else if (sType === 'hostile') { fill = 'rgba(100,8,8,0.9)'; ring = 'rgba(240,50,30,0.95)'; glyph = '💀'; }
-    else if (sType === 'npc') { fill = 'rgba(20,110,80,0.9)'; ring = 'rgba(60,220,150,0.95)'; glyph = '🏡'; }
+    let fill = 'rgba(60,90,150,0.9)', ring = 'rgba(255,210,120,0.95)', glyph = 'village';
+    if (sType === 'kingdom') { fill = 'rgba(140,100,5,0.9)'; ring = 'rgba(255,215,50,0.98)'; glyph = 'crown'; }
+    else if (sType === 'hostile') { fill = 'rgba(100,8,8,0.9)'; ring = 'rgba(240,50,30,0.95)'; glyph = 'skull'; }
+    else if (sType === 'npc') { fill = 'rgba(20,110,80,0.9)'; ring = 'rgba(60,220,150,0.95)'; glyph = 'home'; }
     const r = Math.min(g.hexW, g.faceH) * 0.72;
     const dy = -r * 0.35;                        // sit the token slightly up
     ctx.beginPath(); ctx.arc(cx, cy + dy, r, 0, Math.PI * 2);
@@ -347,7 +347,7 @@
     if (g.hexW >= 36) {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = Math.round(g.faceH * 0.72) + 'px serif';
-      ctx.fillText(glyph, cx, cy + dy);
+      KWIcon.paint(ctx, glyph, cx, cy + dy, Math.round(g.faceH * 0.84));
     }
   }
   function _drawOutpostToken(ctx, cx, cy, ctx3) {
@@ -360,10 +360,10 @@
     ctx.strokeStyle = op.mine ? 'rgba(230,190,90,0.9)' : 'rgba(150,140,120,0.6)';
     ctx.lineWidth = op.mine ? 2 : 1.4; ctx.stroke();
     if (g.hexW >= 36) {
-      const glyph = (typeof OUTPOST_ICONS !== 'undefined' && OUTPOST_ICONS[op.terrain]) || '⛺';
+      const glyph = (typeof OUTPOST_ICONS !== 'undefined' && OUTPOST_ICONS[op.terrain]) || 'tent';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = Math.round(g.faceH * 0.55) + 'px serif';
-      ctx.fillText(glyph, cx, cy + dy + 1);
+      KWIcon.paint(ctx, glyph, cx, cy + dy, Math.round(g.faceH * 0.64));
     }
   }
 

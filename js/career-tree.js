@@ -141,7 +141,7 @@
       parts.push(`<g class="ct-node ct-${st.split(' ').join(' ct-')}${n.capstone ? ' ct-cap' : ''}${opts.grow === n.id ? ' ct-grow' : ''}" data-node="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(label)}${rank ? ', rank ' + rank : ''}">
         ${st.includes('available') ? `<circle class="ct-glow" cx="${p.x}" cy="${p.y}" r="${r + 9}" fill="${pal.glow}" opacity=".35"/>` : ''}
         <path class="ct-leaf" d="${leafPath(p.x, p.y, r, n.capstone)}" fill="${fill}" stroke="${st === 'closed' ? '#2b2926' : pal.leafOwned}" stroke-width="${owned ? 3 : 2}"/>
-        <text class="ct-icon" x="${p.x}" y="${p.y + 9}" text-anchor="middle" font-size="${n.capstone ? 30 : 24}">${secret ? '✨' : esc(n.icon || '•')}</text>
+        <text class="ct-icon" x="${p.x}" y="${p.y + 9}" text-anchor="middle" font-size="${n.capstone ? 30 : 24}">${secret ? kwi('spark') : esc(n.icon || '•')}</text>
         ${pips}
         <text class="ct-label" x="${p.x}" y="${p.y - r - 8}" text-anchor="middle">${esc(label)}</text>
         <text class="ct-tier" x="${p.x + r - 2}" y="${p.y - r + 8}" text-anchor="middle">${n.tier}</text>

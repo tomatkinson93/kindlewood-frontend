@@ -13,6 +13,7 @@
 //   6. NPC village traders: badged rows in Buy / Wanted, buy and sell sheets,
 //      the "Hide NPC traders" toggle (remembered, sent as npc=0), return toast.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -141,7 +142,7 @@ const MINE = { ok: true, now: new Date().toISOString(),
     const b = env.body();
     check('2. buy list: lot, price, per-unit, amount left', /<img[^>]*woodicon\.png[^>]*> 100 timber[\s\S]*?<img[^>]*goldicon\.png[^>]*> 70/.test(b) && /0\.70 gold \/ unit/.test(b) && /250 left/.test(b));
     check('2b. seller, distance and arrival time', /Oakhollow/.test(b) && /6 hexes away/.test(b) && /Arrives in ~4m 30s/.test(b));
-    check('2c. paused order shows why and cannot be bought', /⏸ Paused — merchant back in/.test(b) && !/data-act="buy" data-id="8"/.test(b));
+    check('2c. paused order shows why and cannot be bought', /<svg class="kwi kwi-pause".*?<\/svg> Paused — merchant back in/.test(b) && !/data-act="buy" data-id="8"/.test(b));
     check('2d. sort options: distance / price per unit / amount / arrival', /value="distance"[\s\S]*value="unit_price"[\s\S]*value="amount"[\s\S]*value="eta"/.test(b));
     await env.fire('change', { dataset: { act: 'sort' }, value: 'unit_price' });
     await env.fire('click', env.btn('cat', { cat: 'resources' }));
@@ -224,7 +225,7 @@ const MINE = { ok: true, now: new Date().toISOString(),
     await tick();
     check('2i3. sends the porter for 2', picked && picked.qty === 2 && picked.citizen_id === 22 && /Birch is walking to Oakhollow to collect 2× Iron Sword — back in ~25m/.test(env.toasts.map(t => t[0]).join()) &&
       env.calls.some(c => c[1] === '/api/market/mine'));
-    check('2j. category buttons with icons, no Trophies, ten in all', ['⚔️', '🛡️', '🔨', '💍', '🐟', '🍖', '📦'].every(i => b.includes(i)) && /stoneicon\.png/.test(b) && /woodicon\.png/.test(b) && !/data-cat="trophy"/.test(b) && (b.match(/data-act="cat"/g) || []).length === 10 && /data-act="cat" data-cat="weapon"/.test(b) && !/🪵|🪨|🪙/.test(b));
+    check('2j. category buttons with icons, no Trophies, ten in all', ['sword', 'clan', 'hammer', 'gem', 'fish', 'meal', 'crate'].every(i => b.includes('<svg class="kwi kwi-' + i + '"')) && /stoneicon\.png/.test(b) && /woodicon\.png/.test(b) && !/data-cat="trophy"/.test(b) && (b.match(/data-act="cat"/g) || []).length === 10 && /data-act="cat" data-cat="weapon"/.test(b) && !/kwi-timber|kwi-stone|kwi-wealth/.test(b));
     await env.fire('click', env.btn('cat', { cat: 'weapon' }));
     const cq = env.calls.filter(c => c[1].startsWith('/api/market/orders?')).pop()[1];
     check('2j2. picking a category filters on the server', /category=weapon/.test(cq));
@@ -304,7 +305,7 @@ const MINE = { ok: true, now: new Date().toISOString(),
       '/api/market/shops': { ok: true, stalls: STALLS, candidates: MINE.candidates } });
     await env.win.openMarket({ tab: 'shops' });
     const b = env.body();
-    check('3n. Shops tab: each shop with stalls used and what it sells', /Smithy[\s\S]*?stalls <b>1 \/ 4/.test(b) && /Fishing Post[\s\S]*?🐟/.test(b));
+    check('3n. Shops tab: each shop with stalls used and what it sells', /Smithy[\s\S]*?stalls <b>1 \/ 4/.test(b) && /Fishing Post[\s\S]*?<svg class="kwi kwi-fish".*?<\/svg>/.test(b));
     check('3o. a shop with no keeper is closed and says why', /mk-shop closed[\s\S]*?Smithy[\s\S]*?Nobody is minding this shop/.test(b));
     check('3p. unbuilt shops offer a Build button', /Jeweller[\s\S]*?data-act="build-shop" data-building="jeweller"/.test(b));
     check('3q. listings show under their shop', /Smithy[\s\S]*?Iron Sword[\s\S]*?Jeweller/.test(b));
@@ -520,8 +521,8 @@ const MINE = { ok: true, now: new Date().toISOString(),
     await env.win.openMarket({ tab: 'ledger' });
     let h = env.body();
     check('7i2. Ledger help opens on the first visit and explains where prices come from', /<details class="mk-help" open>/.test(h) && /only from trades between players/.test(h) && env.store.kw_mk_ledger_help === '1');
-    check('7i. Ledger tab: this week\'s tiles', /📒 Ledger/.test(env.getEl('mk-tabs').innerHTML) && /Earned/.test(h) && /Fees paid/.test(h) && /Deals/.test(h));
-    check('7j. receipts: net after fee, who, the merchant, status', /\+67/.test(h) && /Sold to <b>Oakhollow<\/b>/.test(h) && /Ash/.test(h) && /✓ settled/.test(h));
+    check('7i. Ledger tab: this week\'s tiles', /<svg class="kwi kwi-quests".*?<\/svg> Ledger/.test(env.getEl('mk-tabs').innerHTML) && /Earned/.test(h) && /Fees paid/.test(h) && /Deals/.test(h));
+    check('7j. receipts: net after fee, who, the merchant, status', /\+67/.test(h) && /Sold to <b>Oakhollow<\/b>/.test(h) && /Ash/.test(h) && /<svg class="kwi kwi-check".*?<\/svg> settled/.test(h));
     check('7k. purchases: −gold, on the road; a failed pickup shows its gold came back', /−40/.test(h) && /goods on the road/.test(h) && /stall sold out — gold returned/.test(h));
     check('7l. 8-week chart drawn, with a table view and a key', /<svg/.test(env.getEl('mk-net-chart').innerHTML) && /Show as a table/.test(h) && /earned/.test(h) && /spent/.test(h));
     check('7m. Load older is offered while there are more', /data-act="ledger-more"/.test(h));

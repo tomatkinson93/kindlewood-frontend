@@ -4,7 +4,7 @@
 //
 //  Desktop: the old sidebar becomes a panel floating at the right of the
 //  view. It shows only what was chosen (a tile on the map, your outposts,
-//  the build list, the tier) and closes with ✕ or Escape; with nothing
+//  the build list, the tier) and closes with or Escape; with nothing
 //  chosen the map has the whole width. Its tabs and the old 11-button grid
 //  are gone: each of those lives in a place now (js/places.js).
 //  Phones keep the bottom sheet they already had (js/mobile-shell.js).

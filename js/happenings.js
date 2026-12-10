@@ -101,7 +101,7 @@
     el.innerHTML = '<span class="kw-hap-demo-icon">' + _esc(_demo.h.icon) + '</span>'
       + '<span class="kw-hap-demo-main"><span class="kw-hap-demo-title">Demo: ' + _esc(_demo.h.title) + ' <span class="kw-hap-demo-left"></span></span>'
       + _fxHtml(lines) + (lines.length ? '<span class="kw-hap-demo-note">Preview only: modifiers are not applied</span>' : '') + '</span>'
-      + '<button type="button" class="kw-hap-demo-stop" title="Stop the demo" aria-label="Stop the demo">✕</button>';
+      + '<button type="button" class="kw-hap-demo-stop" title="Stop the demo" aria-label="Stop the demo">' + kwi('close') + '</button>';
     el.querySelector('.kw-hap-demo-stop').onclick = stopDemo;
     doc.body.appendChild(el);
     const tick = () => {
@@ -132,7 +132,7 @@
 
   function _fxHtml(lines) {
     if (!lines.length) return '';
-    return '<span class="hc-hap-fx">' + lines.map(l => '<span class="hc-fx hc-fx-' + l.tone + '">' + _esc(l.text) + '</span>').join('') + '</span>';
+    return '<span class="hc-hap-fx">' + lines.map(l => '<span class="hc-fx hc-fx-' + l.tone + '">' + KWIcon.rich(l.text) + '</span>').join('') + '</span>';
   }
 
   // HTML for the HUD dial panel's events section ('' = empty): the glance —
@@ -146,7 +146,7 @@
     if (!list.length) return '';
     return list.map(u =>
       '<div class="hc-hap' + (u.active ? ' hc-hap-active' : '') + '">' +
-        '<span class="hc-hap-icon">' + _esc(u.h.icon || '🏮') + '</span>' +
+        '<span class="hc-hap-icon">' + KWIcon.rich(u.h.icon || '🏮') + '</span>' +
         '<span class="hc-hap-main"><span class="hc-hap-title">' + _esc(u.h.title) + '</span>' +
           '<span class="hc-hap-when">' + (u.active ? 'On now · ends ' + _esc(_local(u.endMs)) : 'Next · ' + _esc(_local(u.startMs))) + '</span>' +
           _fxHtml(effectLines(u.h, u.startMs)) + '</span>' +

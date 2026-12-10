@@ -147,7 +147,7 @@ function renderSeasonBadge() {
   badge.innerHTML = `
     <div class="season-badge-inner" style="--season-accent:${colors.accent}" onclick="toggleSeasonPanel()">
       <div class="season-badge-row">
-        <span class="season-emoji">${currentSeason.emoji}</span>
+        <span class="season-emoji">${KWIcon.rich(currentSeason.emoji)}</span>
         <span class="season-name">${currentSeason.name}</span>
         <span class="season-day">Yr ${currentSeason.dayNumber}</span>
       </div>
@@ -190,19 +190,19 @@ function renderSeasonPanel() {
     <div class="season-panel-inner kw-ornate-frame" onclick="event.stopPropagation()">
       <div class="sp-header">
         <div class="sp-title">
-          <span class="sp-emoji">${currentSeason.emoji}</span>
+          <span class="sp-emoji">${KWIcon.rich(currentSeason.emoji)}</span>
           <div>
             <div class="sp-season-name" style="color:${colors.accent}">${currentSeason.name}</div>
             <div class="sp-flavor">${currentSeason.flavor}</div>
           </div>
         </div>
-        <button class="sp-close" onclick="toggleSeasonPanel()" aria-label="Close">✕</button>
+        <button class="sp-close" onclick="toggleSeasonPanel()" aria-label="Close">${kwi('close')}</button>
       </div>
 
       <div class="sp-progress-section">
         <div class="sp-progress-labels">
           <span>Season progress</span>
-          <span>${remaining} until ${nextEmoji} ${nextName}</span>
+          <span>${remaining} until ${KWIcon.rich(nextEmoji)} ${nextName}</span>
         </div>
         <div class="sp-progress-track">
           <div class="sp-progress-fill" style="width:${pct}%;background:${colors.accent}"></div>
@@ -211,17 +211,17 @@ function renderSeasonPanel() {
 
       <div class="sp-two-col">
         <div class="sp-col">
-          <div class="sp-effects-label">${currentSeason.emoji} ${currentSeason.name} effects</div>
-          ${effects.map(e => `<div class="sp-effect">${e}</div>`).join('')}
+          <div class="sp-effects-label">${KWIcon.rich(currentSeason.emoji)} ${currentSeason.name} effects</div>
+          ${effects.map(e => `<div class="sp-effect">${KWIcon.rich(e)}</div>`).join('')}
         </div>
         <div class="sp-col">
-          <div class="sp-effects-label">${nextEmoji} Coming: ${nextName}</div>
-          ${NEXT_EFFECTS.map(e => `<div class="sp-effect sp-effect-next">${e}</div>`).join('')}
+          <div class="sp-effects-label">${KWIcon.rich(nextEmoji)} Coming: ${nextName}</div>
+          ${NEXT_EFFECTS.map(e => `<div class="sp-effect sp-effect-next">${KWIcon.rich(e)}</div>`).join('')}
         </div>
       </div>
 
       <div class="sp-day">
-        <span>📅 Year ${currentSeason.dayNumber}</span>
+        <span>${kwi('calendar')} Year ${currentSeason.dayNumber}</span>
         <span class="sp-day-note">${_seasonNow() >= SEASON_CUTOVER_MS
           ? '28 real hours = 1 in-game year · each season 7 hours'
           : '1 real day = 1 in-game year'}</span>

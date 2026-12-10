@@ -6,7 +6,7 @@
 //  most of it home by itself; "Send a porter" fetches the rest now. (Standing
 //  haulers and haul settings went with the outpost trim, docs/OUTPOST_TRIM.md.)
 //
-//  KWOutposts.show()           the sidebar's ⛺ Outposts tab: every outpost,
+//  KWOutposts.show()           the sidebar's Outposts tab: every outpost,
 //                              its store, crew, porters on the road
 //  KWOutposts.storeHtml(o)     the store bars (also in the outpost's tile panel)
 //  KWOutposts.haulHtml(o)      porters on the road, Send a porter
@@ -23,8 +23,11 @@
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const byId = id => document.getElementById(id);
-  const BASIC = { food: '🍎', timber: '🪵', stone: '🪨', metal: '⚙️', wealth: '🪙' };
-  const ICONS = { plains: '🌾', forest: '🪓', hills: '⛏️', mountain: '⚒️', river: '🎣', marsh: '🌿', ruins: '🏺' };
+  // Drawn icons, by name (js/icons.js).
+  const BASIC = { food: 'food', timber: 'timber', stone: 'stone', metal: 'metal', wealth: 'wealth' };
+  const ICONS = { plains: 'food', forest: 'axe', hills: 'pick', mountain: 'hammer', river: 'rod', marsh: 'leaf', ruins: 'wonder' };
+  // An outpost's own icon: the one the server sent, else the one for its land.
+  const opIcon = o => kwi(KWIcon.nameOf(o.icon) || ICONS[o.terrain] || 'tent');
   const st = { data: null, loading: false, busy: false, timer: null, poll: null };
 
   // ── Small helpers ──────────────────────────────────────────────────────
@@ -33,11 +36,11 @@
     const gd = typeof gameData !== 'undefined' ? gameData : null;
     return R ? R.knownSet((gd && gd.settlement && gd.settlement.discovered) || []) : {};
   }
-  // [icon, label] for a resource: ?? until discovered.
+  // [icon as HTML, label] for a resource: ?? until discovered.
   function resLook(res) {
     const R = global.KWResources;
-    if (BASIC[res]) return [BASIC[res], R && R.isResource(res) ? R.label(res) : res];
-    if (R && R.isResource(res)) return known()[res] ? [R.icon(res), R.label(res)] : ['??', 'Not yet discovered'];
+    if (BASIC[res]) return [kwi(BASIC[res]), R && R.isResource(res) ? R.label(res) : res];
+    if (R && R.isResource(res)) return known()[res] ? [esc(R.icon(res)), R.label(res)] : ['??', 'Not yet discovered'];
     return ['•', res];
   }
   function fmtLeft(iso, now) {
@@ -50,7 +53,7 @@
   const fmtDur = sec => (sec >= 3600 ? `${Math.floor(sec / 3600)}h ${Math.round((sec % 3600) / 60)}m` : `${Math.max(1, Math.round(sec / 60))}m`);
   function loadChips(load) {
     return Object.entries(load || {}).filter(([, v]) => v > 0)
-      .map(([r, v]) => { const [i, l] = resLook(r); return `<span class="kwop-chip" title="${esc(l)}">${esc(i)} ${Number(v)}</span>`; }).join('');
+      .map(([r, v]) => { const [i, l] = resLook(r); return `<span class="kwop-chip" title="${esc(l)}">${i} ${Number(v)}</span>`; }).join('');
   }
   // Adults at home and free (the server has the final say).
   function freeCitizens() {
@@ -74,13 +77,13 @@
       const [icon, label] = resLook(r);
       const rate = rates[r] ? `<span class="kwop-rate">${full.has(r) ? 'stopped' : '+' + (Math.round(rates[r] * 100) / 100) + '/hr'}</span>` : '';
       return `<div class="kwop-bar-row${full.has(r) ? ' full' : ''}" title="${esc(label)}">
-          <span class="kwop-bar-ic" aria-hidden="true">${esc(icon)}</span>
+          <span class="kwop-bar-ic" aria-hidden="true">${icon}</span>
           <span class="kwop-bar"><span style="width:${pct}%"></span></span>
           <span class="kwop-bar-n">${have.toLocaleString('en-GB')}<small>/${Number(s.cap).toLocaleString('en-GB')}</small></span>${rate}
         </div>`;
     }).join('');
     const warn = full.size ? `<div class="kwop-warn">Full: the share of ${[...full].map(r => esc(resLook(r)[1].toLowerCase())).join(', ')} that waits for a porter is being lost. Send one, or lay a road.</div>` : '';
-    return `<div class="kwop-store"><div class="kwop-head">📦 Store <span class="kwop-muted">${Number(s.cap)} of each</span></div>${carterHtml(o)}${rows}${warn}</div>`;
+    return `<div class="kwop-store"><div class="kwop-head">${kwi('crate')} Store <span class="kwop-muted">${Number(s.cap)} of each</span></div>${carterHtml(o)}${rows}${warn}</div>`;
   }
 
   // The carter: a share of what the outpost makes comes home by itself
@@ -93,7 +96,7 @@
     const pct = Math.round(t.share * 100);
     const more = pct >= 100 ? 'Everything comes home along the paved road.'
       : `The other ${100 - pct}% waits here for a porter. ${pct < 80 ? 'A track raises the carter\'s share to 80%, a paved road to 100%.' : 'Paving the road brings it all home.'}`;
-    return `<div class="kwop-carter">🛒 <b>A carter brings ${pct}% home by itself</b>${chips ? ` (${chips})` : ''}. <span class="kwop-muted">${more}</span></div>`;
+    return `<div class="kwop-carter">${kwi('cart')} <b>A carter brings ${pct}% home by itself</b>${chips ? ` (${chips})` : ''}. <span class="kwop-muted">${more}</span></div>`;
   }
 
   // ── Porters ────────────────────────────────────────────────────────────
@@ -101,7 +104,7 @@
     const out = h.status === 'outbound';
     const what = out ? 'On the way' : `Coming home with ${loadChips(h.load) || 'nothing'}`;
     const end = out ? h.arrives_at : h.returns_at;
-    return `<div class="kwop-haul"><span aria-hidden="true">🧺</span> <b>${esc(h.name)}</b> <span class="kwop-muted">${what}</span>
+    return `<div class="kwop-haul"><span aria-hidden="true">${kwi('basket')}</span> <b>${esc(h.name)}</b> <span class="kwop-muted">${what}</span>
       <span class="kwop-time" data-kwop-end="${esc(end)}">${fmtLeft(end, now)}</span></div>`;
   }
   function haulHtml(o, now) {
@@ -113,9 +116,9 @@
     const trip = o.trip ? `<div class="kwop-muted kwop-trip">About ${fmtDur(o.trip.leg_seconds)} each way · carries ${o.trip.carry} weight a trip</div>` : '';
     const send = free.length
       ? `<div class="kwop-pick"><select class="kwop-select" data-kwop-pick="${o.id}" aria-label="Who carries the goods"><option value="">— Choose a porter —</option>${opts}</select>
-          <button type="button" class="kwop-btn" data-kwop="haul" data-id="${o.id}"${anything ? '' : ' disabled title="Nothing stored yet"'}>🧺 Send a porter</button></div>`
+          <button type="button" class="kwop-btn" data-kwop="haul" data-id="${o.id}"${anything ? '' : ' disabled title="Nothing stored yet"'}>${kwi('basket')} Send a porter</button></div>`
       : `<div class="kwop-muted">${(typeof citizensData !== 'undefined' && citizensData.length) ? 'Everyone is busy right now.' : 'Calling the townsfolk…'}</div>`;
-    return `<div class="kwop-porters"><div class="kwop-head">🧺 Porters</div>
+    return `<div class="kwop-porters"><div class="kwop-head">${kwi('basket')} Porters</div>
         <div class="kwop-muted">A carter brings most of it home by itself. A porter fetches what's waiting, now.</div>
         ${hauls.map(h => haulRowHtml(h, now)).join('')}${send}${trip}
         <div class="kwop-reason" data-kwop-reason hidden></div></div>`;
@@ -124,26 +127,26 @@
   // ── The tab ────────────────────────────────────────────────────────────
   function cardHtml(o, now) {
     const crew = [];
-    if ((o.workers || []).length) crew.push(`👷 ${o.workers.length}/${o.worker_slots || 1}`);
-    if ((o.garrison || []).length || (o.fort && o.fort.slots)) crew.push(`🛡️ ${(o.garrison || []).length}/${(o.fort && o.fort.slots) || 0}`);
-    const notes = (o.notes || []).filter(n => n.key !== 'worker' && n.key !== 'clan_land').map(n => `<div class="kwop-warn">${n.key === 'raided' ? '🔥' : '🍂'} ${esc(n.label)}</div>`).join('');
+    if ((o.workers || []).length) crew.push(`${kwi('spade')} ${o.workers.length}/${o.worker_slots || 1}`);
+    if ((o.garrison || []).length || (o.fort && o.fort.slots)) crew.push(`${kwi('clan')} ${(o.garrison || []).length}/${(o.fort && o.fort.slots) || 0}`);
+    const notes = (o.notes || []).filter(n => n.key !== 'worker' && n.key !== 'clan_land').map(n => `<div class="kwop-warn">${n.key === 'raided' ? kwi('fire') : kwi('leaffall')} ${esc(n.label)}</div>`).join('');
     return `<article class="kwop-card" data-kwop-card="${o.id}">
         <header class="kwop-card-h">
-          <span class="kwop-card-ic" aria-hidden="true">${esc(o.icon || ICONS[o.terrain] || '⛺')}</span>
+          <span class="kwop-card-ic" aria-hidden="true">${opIcon(o)}</span>
           <div class="kwop-card-t"><b>${esc(o.name)}</b> <span class="kwop-lv">Lv ${o.level}</span>
             <div class="kwop-muted">${o.tile_q}·${o.tile_r}${crew.length ? ' · ' + crew.join(' · ') : ''}</div></div>
-          <button type="button" class="kwop-btn kwop-btn-sm" data-kwop="manage" data-id="${o.id}" aria-label="Manage ${esc(o.name)}">🏕️ Manage</button>
-          <button type="button" class="kwop-btn kwop-btn-sm" data-kwop="map" data-q="${o.tile_q}" data-r="${o.tile_r}" aria-label="Show ${esc(o.name)} on the map">📍 Map</button>
+          <button type="button" class="kwop-btn kwop-btn-sm" data-kwop="manage" data-id="${o.id}" aria-label="Manage ${esc(o.name)}">${kwi('tent')} Manage</button>
+          <button type="button" class="kwop-btn kwop-btn-sm" data-kwop="map" data-q="${o.tile_q}" data-r="${o.tile_r}" aria-label="Show ${esc(o.name)} on the map">${kwi('pin')} Map</button>
         </header>
-        ${(o.events || []).map(e => `<button type="button" class="kwop-evbadge" data-kwop="manage" data-id="${o.id}">${esc(e.icon)} ${esc(e.title)} — choose what to do</button>`).join('')}
-        ${buildingStripHtml(o)}${o.road && o.road.level ? `<span class="kwop-muted kwop-roadchip">${o.road.level >= 2 ? '🛣️ Paved road' : '🟫 Track'} to town</span>` : ''}
+        ${(o.events || []).map(e => `<button type="button" class="kwop-evbadge" data-kwop="manage" data-id="${o.id}">${KWIcon.rich(e.icon)} ${KWIcon.rich(e.title)}: choose what to do</button>`).join('')}
+        ${buildingStripHtml(o)}${o.road && o.road.level ? `<span class="kwop-muted kwop-roadchip">${kwi('road')} ${o.road.level >= 2 ? 'Paved road' : 'Track'} to town</span>` : ''}
         ${notes}${storeHtml(o)}${haulHtml(o, now)}
       </article>`;
   }
   function tabHtml(d, now) {
     if (!d) return '<div class="kwop-empty">Counting your outposts…</div>';
     const list = d.outposts || [];
-    const head = `<div class="kwop-top"><span>⛺ ${d.used}/${d.cap} outposts · range ${d.range}</span>
+    const head = `<div class="kwop-top"><span>${kwi('tent')} ${d.used}/${d.cap} outposts · range ${d.range}</span>
         <button type="button" class="kw-help-q" aria-label="How outposts work" title="How outposts work" onclick="KWHelp.open('outposts')">?</button></div>`;
     if (!list.length) return head + '<div class="kwop-empty">No outposts yet. Choose a tile near your town on the map to found one: farms, logging camps, quarries and mines fill their own stores for porters to carry home.</div>';
     return head + list.map(o => cardHtml(o, now)).join('');
@@ -271,21 +274,21 @@
 
   // ── The outpost's own window ───────────────────────────────────────────
   const M = { id: null, tab: 'overview' };
-  const TABS = [['overview', '📦 Overview'], ['buildings', '🏗️ Buildings'], ['people', '👥 People'], ['defence', '🛡️ Defence']];
+  const TABS = [['overview', 'crate', 'Overview'], ['buildings', 'hammer', 'Buildings'], ['people', 'people', 'People'], ['defence', 'clan', 'Defence']];
   function statusData() { return (typeof _outpostStatus !== 'undefined' && _outpostStatus) || st.data; }   // eslint-disable-line no-undef
   function current() { const d = statusData(); return d && M.id != null ? (d.outposts || []).find(o => o.id === M.id) || null : null; }
   function modalOpen() { const m = byId('kwop-modal'); return !!(m && m.classList.contains('open')); }
   function have() { return typeof global._liveResources === 'function' ? global._liveResources() : {}; }
   function costChips(cost) {
     const h = have();
-    return Object.entries(cost || {}).map(([r, v]) => { const [i, l] = resLook(r); return `<span class="kwop-chip${(Number(h[r]) || 0) < v ? ' short' : ''}" title="${esc(l)}">${esc(i)} ${Number(v).toLocaleString('en-GB')}</span>`; }).join('');
+    return Object.entries(cost || {}).map(([r, v]) => { const [i, l] = resLook(r); return `<span class="kwop-chip${(Number(h[r]) || 0) < v ? ' short' : ''}" title="${esc(l)}">${i} ${Number(v).toLocaleString('en-GB')}</span>`; }).join('');
   }
   // A one-line strip of what's built, for the tab's cards.
   function buildingStripHtml(o) {
     const b = o.buildings;
     if (!b) return '';
     const built = (b.built || []).map(x => `<span class="kwop-bchip${x.ready ? '' : ' building'}" title="${esc(x.name)}${x.ready ? '' : ' (going up)'}">${esc(x.icon)}</span>`).join('');
-    return `<div class="kwop-bstrip"><span class="kwop-muted">🏗️ ${b.used}/${b.slots} plots</span>${built}</div>`;
+    return `<div class="kwop-bstrip"><span class="kwop-muted">${kwi('hammer')} ${b.used}/${b.slots} plots</span>${built}</div>`;
   }
   function buildingsHtml(o, now) {
     const b = o.buildings || { slots: 0, used: 0, built: [], options: [] };
@@ -293,7 +296,7 @@
     const built = (b.built || []).map(x => `<div class="kwop-plot built${x.ready ? '' : ' building'}">
         <div class="kwop-plot-h"><span class="kwop-plot-ic" aria-hidden="true">${esc(x.icon)}</span><b>${esc(x.name)}</b></div>
         <div class="kwop-plot-d">${esc(x.desc)}</div>
-        ${x.ready ? '<div class="kwop-ok">✓ Working</div>' : `<div class="kwop-muted">Going up · <span class="kwop-time" data-kwop-end="${esc(x.ready_at)}">${fmtLeft(x.ready_at, now)}</span></div>`}
+        ${x.ready ? '<div class="kwop-ok">' + kwi('check') + ' Working</div>' : `<div class="kwop-muted">Going up · <span class="kwop-time" data-kwop-end="${esc(x.ready_at)}">${fmtLeft(x.ready_at, now)}</span></div>`}
         <button type="button" class="kwop-btn kwop-btn-sm kwop-btn-quiet" data-kwop="pulldown" data-id="${o.id}" data-key="${esc(x.key)}">Pull down</button>
       </div>`).join('');
     const empty = Array.from({ length: Math.max(0, b.slots - b.used) }, () => '<div class="kwop-plot empty"><span>Empty plot</span></div>').join('');
@@ -303,12 +306,12 @@
       return `<div class="kwop-opt${x.land ? ' land' : ''}">
           <div class="kwop-plot-h"><span class="kwop-plot-ic" aria-hidden="true">${esc(x.icon)}</span><b>${esc(x.name)}</b>${x.land ? '<span class="kwop-tag">this land</span>' : ''}</div>
           <div class="kwop-plot-d">${esc(x.desc)}</div>
-          <div class="kwop-opt-f"><span>${costChips(x.cost)}<span class="kwop-muted"> ⏳ ${fmtDur(x.hours * 3600)}</span></span>
+          <div class="kwop-opt-f"><span>${costChips(x.cost)}<span class="kwop-muted"> ${kwi('hourglass')} ${fmtDur(x.hours * 3600)}</span></span>
             <button type="button" class="kwop-btn" data-kwop="build" data-id="${o.id}" data-key="${esc(x.key)}"${why ? ` disabled title="${esc(why)}"` : ''}>Build</button></div>
         </div>`;
     }).join('');
     return `<div class="kwop-sec">
-        <div class="kwop-head">🏗️ Plots <span class="kwop-muted">${b.used} of ${b.slots} in use · one more with each outpost level</span></div>
+        <div class="kwop-head">${kwi('hammer')} Plots <span class="kwop-muted">${b.used} of ${b.slots} in use · one more with each outpost level</span></div>
         <div class="kwop-plots">${built}${empty}</div>
       </div>
       <div class="kwop-sec">
@@ -321,28 +324,28 @@
   const fn = name => (typeof global[name] === 'function' ? global[name] : null);
   function opSection(inner) { return `<div class="op-section kwop-sec">${inner}<div class="op-reason" data-op-reason style="display:none"></div></div>`; }
   function modalHtml(o, now) {
-    const notes = (o.notes || []).filter(n => n.key !== 'worker').map(n => `<div class="kwop-${n.key === 'clan_land' ? 'good' : 'warn'}">${n.key === 'raided' ? '🔥' : n.key === 'unfed' ? '🍂' : n.key === 'clan_land' ? '🛡️' : '•'} ${esc(n.label)}</div>`).join('');
-    const rates = Object.entries(o.rates || {}).map(([r, v]) => { const [i, l] = resLook(r); return `<span class="kwop-chip" title="${esc(l)}">${esc(i)} +${Math.round(v * 100) / 100}/hr</span>`; }).join('');
+    const notes = (o.notes || []).filter(n => n.key !== 'worker').map(n => `<div class="kwop-${n.key === 'clan_land' ? 'good' : 'warn'}">${n.key === 'raided' ? kwi('fire') : n.key === 'unfed' ? kwi('leaffall') : n.key === 'clan_land' ? kwi('clan') : '•'} ${esc(n.label)}</div>`).join('');
+    const rates = Object.entries(o.rates || {}).map(([r, v]) => { const [i, l] = resLook(r); return `<span class="kwop-chip" title="${esc(l)}">${i} +${Math.round(v * 100) / 100}/hr</span>`; }).join('');
     const up = fn('_outpostUpgradeHtml'), wk = fn('_outpostWorkerHtml'), df = fn('_outpostDefenceHtml'), rd = fn('_outpostRaidHtml');
     if (M.tab === 'buildings') return buildingsHtml(o, now);
     if (M.tab === 'people') {
       // Crew walking out to their post or home from it (one-way walks).
       const walks = (o.hauls || []).filter(h => h.kind === 'post' || h.kind === 'return').map(h => {
         const end = h.kind === 'post' ? h.arrives_at : h.returns_at;
-        return `<div class="kwop-haul"><span aria-hidden="true">${h.kind === 'post' ? '🚶' : '🏠'}</span> <b>${esc(h.name)}</b> <span class="kwop-muted">${h.kind === 'post' ? 'walking out to start work' : 'walking home'}</span>
+        return `<div class="kwop-haul"><span aria-hidden="true">${h.kind === 'post' ? kwi('walk') : kwi('home')}</span> <b>${esc(h.name)}</b> <span class="kwop-muted">${h.kind === 'post' ? 'walking out to start work' : 'walking home'}</span>
           <span class="kwop-time" data-kwop-end="${esc(end)}">${fmtLeft(end, now)}</span></div>`;
       }).join('');
-      return `<div class="kwop-cols"><div>${opSection(wk ? wk(o) : '')}${walks ? opSection('<div class="kwop-head">🚶 On the road</div>' + walks) : ''}</div><div>${opSection(haulHtml(o, now))}</div></div>`;
+      return `<div class="kwop-cols"><div>${opSection(wk ? wk(o) : '')}${walks ? opSection('<div class="kwop-head">' + kwi('walk') + ' On the road</div>' + walks) : ''}</div><div>${opSection(haulHtml(o, now))}</div></div>`;
     }
     if (M.tab === 'defence') return opSection((rd ? rd(o) : '') + (df ? df(o) : ''));
     return `${eventsHtml(o)}<div class="kwop-cols">
         <div>${notes}
-          <div class="kwop-sec"><div class="kwop-head">⚒️ Producing</div><div class="kwop-chips">${rates || '<span class="kwop-muted">Nothing right now.</span>'}</div>
-            <div class="kwop-muted">🍎 −${o.upkeep_food_per_hr}/hr food upkeep from the town</div></div>
+          <div class="kwop-sec"><div class="kwop-head">${kwi('hammer')} Producing</div><div class="kwop-chips">${rates || '<span class="kwop-muted">Nothing right now.</span>'}</div>
+            <div class="kwop-muted">${kwi('food')} −${o.upkeep_food_per_hr}/hr food upkeep from the town</div></div>
           <div class="kwop-sec">${storeHtml(o)}</div>
           <div class="kwop-sec">${buildingStripHtml(o)}</div>
         </div>
-        <div>${opSection('<div class="kwop-head">⬆️ Level</div>' + (up ? up(o) : ''))}
+        <div>${opSection('<div class="kwop-head">' + kwi('stats') + ' Level</div>' + (up ? up(o) : ''))}
           ${roadHtml(o, now)}
           ${opSection(`<button class="action-btn op-dismantle" data-op-dismantle="${o.id}" data-q="${o.tile_q}" data-r="${o.tile_r}">Dismantle outpost</button>
             <div class="kwop-muted">About half of what it cost comes back; its crew walk home and carry the store with them.</div>`)}
@@ -356,10 +359,10 @@
     m.id = 'kwop-modal';
     m.className = 'kwop-overlay';
     m.innerHTML = `<div class="kwop-mcard" role="dialog" aria-modal="true" aria-labelledby="kwop-mtitle">
-        <div class="kwop-mhead"><span class="kwop-mic" id="kwop-mic" aria-hidden="true">⛺</span>
+        <div class="kwop-mhead"><span class="kwop-mic" id="kwop-mic" aria-hidden="true">${kwi('tent')}</span>
           <div class="kwop-mt"><div class="kwop-mtitle" id="kwop-mtitle">Outpost</div><div class="kwop-muted" id="kwop-msub"></div></div>
           <span id="kwop-mmap"></span>
-          <button type="button" class="kwop-mclose" data-kwop="mclose" aria-label="Close">✕</button></div>
+          <button type="button" class="kwop-mclose" data-kwop="mclose" aria-label="Close">${kwi('close')}</button></div>
         <div class="kwop-mtabs" role="tablist" id="kwop-mtabs"></div>
         <div class="kwop-mbody" id="kwop-mbody"></div></div>`;
     m.addEventListener('click', e => { if (e.target === m) closeModal(); });
@@ -372,11 +375,11 @@
     const body = byId('kwop-mbody');
     if (!o) { if (statusData() && !st.loading) closeModal(); else if (body) body.innerHTML = '<div class="kwop-empty">Walking out to the outpost…</div>'; return; }
     const keep = body ? body.scrollTop : 0;
-    byId('kwop-mic').textContent = o.icon || ICONS[o.terrain] || '⛺';
+    byId('kwop-mic').innerHTML = opIcon(o);
     byId('kwop-mtitle').textContent = `${o.name} · Lv ${o.level}`;
     byId('kwop-msub').textContent = `${o.tile_q}·${o.tile_r}${o.trip ? ' · ' + fmtDur(o.trip.leg_seconds) + ' walk from town' : ''}`;
-    byId('kwop-mmap').innerHTML = `<button type="button" class="kwop-btn kwop-btn-sm" data-kwop="map" data-q="${o.tile_q}" data-r="${o.tile_r}">📍 Map</button>`;
-    byId('kwop-mtabs').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" class="kwop-mtab${M.tab === k ? ' on' : ''}" aria-selected="${M.tab === k}" data-kwop="mtab" data-tab="${k}">${l}</button>`).join('');
+    byId('kwop-mmap').innerHTML = `<button type="button" class="kwop-btn kwop-btn-sm" data-kwop="map" data-q="${o.tile_q}" data-r="${o.tile_r}">${kwi('pin')} Map</button>`;
+    byId('kwop-mtabs').innerHTML = TABS.map(([k, ic, l]) => `<button type="button" role="tab" class="kwop-mtab${M.tab === k ? ' on' : ''}" aria-selected="${M.tab === k}" data-kwop="mtab" data-tab="${k}">${kwi(ic)} ${l}</button>`).join('');
     body.innerHTML = modalHtml(o, Date.now());
     body.scrollTop = keep;
     // Worker, garrison, fort, upgrade and dismantle buttons are main.js's own.
@@ -419,7 +422,7 @@
   // ── Events, the road, a clanmate's help ────────────────────────────────
   function eventsHtml(o) {
     const inner = (o.events || []).map(e => `<div class="kwop-event">
-        <div class="kwop-event-h"><span class="kwop-plot-ic" aria-hidden="true">${esc(e.icon)}</span><b>${esc(e.title)}</b>
+        <div class="kwop-event-h"><span class="kwop-plot-ic" aria-hidden="true">${KWIcon.rich(e.icon)}</span><b>${KWIcon.rich(e.title)}</b>
           <span class="kwop-muted">decide within <span data-kwop-end="${esc(e.expires_at)}">${fmtLeft(e.expires_at)}</span></span></div>
         <p class="kwop-plot-d">${esc(e.text)}</p>
         <div class="kwop-event-opts">${e.options.map(x => `<button type="button" class="kwop-btn" data-kwop="event" data-id="${o.id}" data-eid="${e.id}" data-choice="${esc(x.key)}">${esc(x.label)}${x.hint ? ` <span class="kwop-muted">· ${esc(x.hint)}</span>` : ''}${x.key === e.fallback ? ` <span class="kwop-muted">(default)</span>` : ''}</button>`).join('')}</div>
@@ -430,13 +433,13 @@
   function roadHtml(o, now) {
     const rd = o.road;
     if (!rd) return '';
-    const cur = rd.level ? `${rd.level >= 2 ? '🛣️ Paved road' : '🟫 Track'} — trips ${Math.round((1 - rd.trip) * 100)}% faster` : 'No road yet: porters and crew pick their way across country.';
+    const cur = rd.level ? `${rd.level >= 2 ? 'Paved road' : 'Track'}: trips ${Math.round((1 - rd.trip) * 100)}% faster` : 'No road yet: porters and crew pick their way across country.';
     const going = rd.building ? `<div class="kwop-muted">${esc(rd.building.name)} going down · <span class="kwop-time" data-kwop-end="${esc(rd.building.ready_at)}">${fmtLeft(rd.building.ready_at, now)}</span></div>` : '';
     const n = rd.next;
     const next = n ? `<div class="kwop-plot-d">${esc(n.icon)} <b>${esc(n.name)}</b>: ${esc(n.desc)} (${rd.tiles} tile${rd.tiles === 1 ? '' : 's'})</div>
-        <div class="kwop-opt-f"><span>${costChips(n.cost)}<span class="kwop-muted"> ⏳ ${fmtDur(n.hours * 3600)}</span></span>
+        <div class="kwop-opt-f"><span>${costChips(n.cost)}<span class="kwop-muted"> ${kwi('hourglass')} ${fmtDur(n.hours * 3600)}</span></span>
           <button type="button" class="kwop-btn" data-kwop="road" data-id="${o.id}">${rd.level ? 'Pave it' : 'Lay a track'}</button></div>` : '';
-    return `<div class="op-section kwop-sec"><div class="kwop-head">🛣️ Road to town</div><div class="kwop-plot-d">${cur}</div>${going}${next}
+    return `<div class="op-section kwop-sec"><div class="kwop-head">${kwi('road')} Road to town</div><div class="kwop-plot-d">${cur}</div>${going}${next}
         <div class="kwop-reason" data-kwop-reason hidden></div></div>`;
   }
   // A clanmate's outpost (tile panel): send one of your porters to help.
@@ -444,10 +447,10 @@
     if (!tile || !tile.outpost || tile.outpost.mine || !tile.outpost.clanmate) return '';
     const free = freeCitizens();
     const opts = free.map(c => `<option value="${c.id}">${esc(c.name)}${isPorter(c) ? ' (Porter)' : ''}</option>`).join('');
-    return `<div class="op-section"><div class="op-title">🤝 ${esc(tile.outpost.owner)}'s outpost — a clanmate</div>
+    return `<div class="op-section"><div class="op-title">${kwi('bond')} ${esc(tile.outpost.owner)}'s outpost — a clanmate</div>
       <div class="op-worker-hint">Send one of your porters to carry its goods home to them. It counts toward your clan's hauling goal.</div>
       ${free.length ? `<div class="kwop-pick"><select class="kwop-select" data-kwop-help-pick="${tile.outpost.id}" aria-label="Who goes"><option value="">— Choose a porter —</option>${opts}</select>
-        <button type="button" class="kwop-btn" data-kwop="help" data-id="${tile.outpost.id}">🤝 Help carry</button></div>` : '<div class="op-worker-hint">Everyone is busy right now.</div>'}
+        <button type="button" class="kwop-btn" data-kwop="help" data-id="${tile.outpost.id}">${kwi('bond')} Help carry</button></div>` : '<div class="op-worker-hint">Everyone is busy right now.</div>'}
       <div class="kwop-reason" data-kwop-reason hidden></div></div>`;
   }
   // POST and refresh; `say(data)` → a toast.
@@ -502,7 +505,7 @@
       return;
     }
     if (!ev || ev.type !== 'outpost_haul_home') return;
-    const chips = Object.entries(ev.load || {}).filter(([, v]) => v > 0).map(([r, v]) => `${resLook(r)[0]} ${v}`).join(' · ');
+    const chips = Object.entries(ev.load || {}).filter(([, v]) => v > 0).map(([r, v]) => `${v} ${String(resLook(r)[1]).toLowerCase()}`).join(', ');
     if (!ev.standing && typeof global.showToastNotification === 'function') {
       const c = (typeof citizensData !== 'undefined' && citizensData || []).find(x => x.id === ev.citizen_id);
       global.showToastNotification(`🧺 ${c ? c.name : 'Your porter'} is home${chips ? ' with ' + chips : ', empty-handed'}.`, 'outpost');

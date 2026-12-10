@@ -428,7 +428,7 @@ const LobbySystem = (() => {
       const cls = 'courtier-card' + (isSeated ? ' seated' : (full ? ' disabled' : ''));
       const onclick = (!isSeated && !full) ? ` onclick="LobbySystem.pickCourtier('${_pickerCode}','${_esc(name)}')"` : '';
       const removeBtn = isSeated
-        ? `<button class="courtier-remove" title="Remove from the table" onclick="event.stopPropagation();LobbySystem.unpickCourtier('${_pickerCode}','${_esc(name)}')" aria-label="Remove from the table">✕</button>` : '';
+        ? `<button class="courtier-remove" title="Remove from the table" onclick="event.stopPropagation();LobbySystem.unpickCourtier('${_pickerCode}','${_esc(name)}')" aria-label="Remove from the table">${kwi('close')}</button>` : '';
       const footer = isSeated ? `<div class="courtier-status seated">Already at the table</div>`
         : full ? `<div class="courtier-status">Table is full</div>`
                : `<div class="courtier-status add">+ Seat this courtier</div>`;
@@ -446,7 +446,7 @@ const LobbySystem = (() => {
     }).join('');
 
     m.innerHTML = `<div class="courtier-picker-shell">
-        <button class="lobby-x" onclick="LobbySystem.closeCourtierPicker()" aria-label="Close">✕</button>
+        <button class="lobby-x" onclick="LobbySystem.closeCourtierPicker()" aria-label="Close">${kwi('close')}</button>
         <div class="courtier-picker-title">Select a Courtier</div>
         <div class="courtier-picker-sub">Seat an AI rival — each plays a different game.</div>
         <div class="courtier-grid">${cards}</div>
@@ -476,7 +476,7 @@ const LobbySystem = (() => {
   }
   function _flash(text) {
     const el = document.createElement('div');
-    el.className = 'lobby-flash'; el.textContent = text;
+    el.className = 'lobby-flash'; el.innerHTML = KWIcon.rich(text);
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 1800);
   }

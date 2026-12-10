@@ -2,7 +2,7 @@
 //  KWRaids — Withered raids, client side (server: lib/raids.js,
 //  routes/raids.js, lib/defences.js).
 //
-//    onSettlement(s)  the red 🔥 countdown chip in the top bar while a raid
+//    onSettlement(s)  the red countdown chip in the top bar while a raid
 //                     is on its way (s.raid), ticking every second; the map
 //                     trail (js/kwmap-raid.js) reads the same state
 //    openSheet()      the raid sheet: target, where from, scouted strength
@@ -20,7 +20,7 @@
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const toast = (m, t) => { if (typeof global.showToastNotification === 'function') global.showToastNotification(m, t || 'raid'); };
   const n = v => Number(v || 0).toLocaleString();
-  const RES = { food: '🍎', timber: '🪵', stone: '🪨', metal: '⚙️', wealth: '🪙' };
+  const RES = { food: kwi('food'), timber: kwi('timber'), stone: kwi('stone'), metal: kwi('metal'), wealth: kwi('wealth') };
   const st = { raid: null, info: null, timer: null, calls: [] };
 
   // "3:42:10" (or "42:10" under an hour).
@@ -44,7 +44,7 @@
     if (r && !r.resolved_at) {
       el.hidden = false;
       el.className = 'raid-chip' + (Date.parse(r.arrives_at) - Date.now() < 3600e3 ? ' soon' : '');
-      el.innerHTML = `🔥 <span class="raid-chip-label">Raid</span> <b class="raid-chip-clock">${clock(r.arrives_at)}</b>`;
+      el.innerHTML = `${kwi('fire')} <span class="raid-chip-label">Raid</span> <b class="raid-chip-clock">${clock(r.arrives_at)}</b>`;
       el.title = `Raiders from ${r.from} strike ${r.target} in ${left(r.arrives_at)} — tap for your defences.`;
     } else {
       el.hidden = true;
@@ -83,16 +83,16 @@
   function defenceRows(d) {
     if (!d) return '';
     const rows = [
-      [d.kind === 'outpost' ? '🏯 Fort' : '🧱 Walls', d.kind === 'outpost' ? d.fort : d.walls],
-      [d.kind === 'outpost' ? '🛡️ Garrison' : '🗼 Watchtower', d.kind === 'outpost' ? d.garrison : d.watch],
-      ['🤝 Clan land', (d.clan || 0) + (d.land || 0)],
-      ['⭐ Allied militia', d.militia],
-      ['🛡 Clan boons', d.town],
-      ['📯 Reinforcements', d.reinforcements],
+      [d.kind === 'outpost' ? kwi('tower') + ' Fort' : kwi('stone') + ' Walls', d.kind === 'outpost' ? d.fort : d.walls],
+      [d.kind === 'outpost' ? kwi('clan') + ' Garrison' : kwi('tower') + ' Watchtower', d.kind === 'outpost' ? d.garrison : d.watch],
+      [kwi('bond') + ' Clan land', (d.clan || 0) + (d.land || 0)],
+      [kwi('star') + ' Allied militia', d.militia],
+      [kwi('clan') + ' Clan boons', d.town],
+      [kwi('horn') + ' Reinforcements', d.reinforcements],
     ].filter(([, v]) => v > 0);
     const list = rows.map(([k, v]) => `<li><span>${k}</span><b>${n(v)}</b></li>`).join('') || '<li class="raid-none"><span>Nothing stands in their way.</span></li>';
     const rf = (d.reinforcement_list || []).map(c => esc(c.name)).join(', ');
-    return list + (rf ? `<li class="raid-rf"><span>📯 Holding with you: ${rf}</span></li>` : '');
+    return list + (rf ? `<li class="raid-rf"><span>${kwi('horn')} Holding with you: ${rf}</span></li>` : '');
   }
 
   function sheetHtml() {
@@ -100,9 +100,9 @@
     const r = i.active || st.raid;
     const d = i.defence;
     const t = i.tribute || {};
-    const full = i.full_raid ? Object.entries(i.full_raid).filter(([, v]) => v > 0).map(([k, v]) => `${RES[k] || k} ${n(v)}`).join(' · ') : '';
+    const full = i.full_raid ? Object.entries(i.full_raid).filter(([, v]) => v > 0).map(([k, v]) => `${RES[k] || esc(k)} ${n(v)}`).join(' · ') : '';
     if (!r) {
-      return `<div class="raid-sheet-head"><b>🛡 Your defences</b><button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('raids')">?</button><button class="raid-x" onclick="KWRaids.closeSheet()" aria-label="Close">✕</button></div>
+      return `<div class="raid-sheet-head"><b>${kwi('clan')} Your defences</b><button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('raids')">?</button><button class="raid-x" onclick="KWRaids.closeSheet()" aria-label="Close">${kwi('close')}</button></div>
         <p class="raid-muted">No raid is coming.${t.peace_until ? ` The Withered are paid — peace until ${esc(new Date(t.peace_until).toLocaleString())}.` : ''}</p>
         <ul class="raid-def">${defenceRows(d)}</ul>`;
     }
@@ -112,7 +112,7 @@
       : total >= r.strength_max ? '<div class="raid-verdict good">Your defences should hold.</div>'
       : total >= r.strength_min ? '<div class="raid-verdict mid">It could go either way.</div>'
       : '<div class="raid-verdict bad">They are likely to break through.</div>';
-    return `<div class="raid-sheet-head"><b>🔥 Raiders coming</b><button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('raids')">?</button><button class="raid-x" onclick="KWRaids.closeSheet()" aria-label="Close">✕</button></div>
+    return `<div class="raid-sheet-head"><b>${kwi('fire')} Raiders coming</b><button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('raids')">?</button><button class="raid-x" onclick="KWRaids.closeSheet()" aria-label="Close">${kwi('close')}</button></div>
       <div class="raid-count"><span>They strike ${esc(r.target)} in</span><b id="raid-sheet-clock">${clock(r.arrives_at)}</b></div>
       <p class="raid-muted">From ${esc(r.from)}. Scouts put their strength at <b>${n(r.strength_min)}–${n(r.strength_max)}</b>.</p>
       <div class="raid-vs"><div><small>Your defence</small><b>${n(total)}</b></div><div class="raid-vs-x">vs</div><div><small>Raiders</small><b>${n(r.strength_min)}–${n(r.strength_max)}</b></div></div>
@@ -121,8 +121,8 @@
       ${full ? `<p class="raid-muted">A full raid would carry off ${full}${r.outpost_id ? ', and leave the outpost idle for 12 hours' : ''}. Anyone at the spot is hurt and sent home. The closer your defence comes to their strength, the less they take.</p>` : ''}
       ${sallyHtml(r)}
       <div class="raid-actions">
-        <button class="raid-btn" onclick="KWRaids.showOnMap()">🗺 Show on map</button>
-        ${t.cost ? `<button class="raid-btn gold" onclick="KWRaids.payTribute(this)">🪙 Pay ${n(t.cost)} to turn them back</button>` : ''}
+        <button class="raid-btn" onclick="KWRaids.showOnMap()">${kwi('map')} Show on map</button>
+        ${t.cost ? `<button class="raid-btn gold" onclick="KWRaids.payTribute(this)">${kwi('wealth')} Pay ${n(t.cost)} to turn them back</button>` : ''}
       </div>
       <p class="raid-muted raid-tip">Raise walls or an outpost fort and post Guards and Archers to defend. Allied villages nearby and clanmates on clan land help too.</p>`;
   }
@@ -134,11 +134,11 @@
   }
   function sallyHtml(r) {
     if (r.sally === 'lost') return '<div class="raid-verdict bad">Your sally was driven back — they come on stronger.</div>';
-    if (r.sally === 'fighting') return `<div class="raid-verdict mid">Your sally party waits to fight. <button class="raid-btn" onclick="KWRaids.fightSally(${r.sally_run_id})">⚔️ Fight now</button></div>`;
+    if (r.sally === 'fighting') return `<div class="raid-verdict mid">Your sally party waits to fight. <button class="raid-btn" onclick="KWRaids.fightSally(${r.sally_run_id})">${kwi('battles')} Fight now</button></div>`;
     const people = adults().sort((a, b) => ((b.role === 'soldier' || b.role === 'archer') - (a.role === 'soldier' || a.role === 'archer')));
     if (!people.length) return '';
     const opts = people.map(c => `<option value="${c.id}">${esc(c.name)}${c.role === 'soldier' ? ' (Guard)' : c.role === 'archer' ? ' (Archer)' : ''}</option>`).join('');
-    return `<div class="raid-sally"><div><b>⚔️ Sally out</b> <span class="raid-muted">— meet them in battle before they strike. Win and the raid is broken; lose and they come on angrier.</span></div>
+    return `<div class="raid-sally"><div><b>${kwi('battles')} Sally out</b> <span class="raid-muted">— meet them in battle before they strike. Win and the raid is broken; lose and they come on angrier.</span></div>
       <div class="call-pick">${[0, 1, 2].map(i => `<select data-sally="${i}"><option value="">${i ? '— and —' : '— Who goes? —'}</option>${opts}</select>`).join('')}
       <button class="raid-btn gold" onclick="KWRaids.sally(${r.id}, this)">Sally out</button></div></div>`;
   }
@@ -216,7 +216,7 @@
     const others = (st.calls || []).filter(c => !c.mine);
     if (others.length) {
       el.hidden = false;
-      el.innerHTML = `📯 <span class="raid-chip-label">Call to arms</span>${others.length > 1 ? ` <b>${others.length}</b>` : ''}`;
+      el.innerHTML = `${kwi('horn')} <span class="raid-chip-label">Call to arms</span>${others.length > 1 ? ` <b>${others.length}</b>` : ''}`;
       el.title = others.map(c => `${c.town}: ${c.target} in ${left(c.arrives_at)}`).join('\n');
     } else { el.hidden = true; el.innerHTML = ''; }
   }
@@ -244,7 +244,7 @@
         ${guards.length ? `<div class="call-pick"><select data-call-select="${c.raid_id}"><option value="">— Send a Guard or Archer —</option>${opts}</select><button class="raid-btn gold" onclick="KWRaids.reinforce(${c.raid_id}, this)">Send</button></div>`
           : '<div class="raid-muted">You have no Guards or Archers free.</div>'}
       </div>`).join('') : '<p class="raid-muted">No clanmate needs help right now.</p>';
-    return `<div class="raid-sheet-head"><b>📯 Call to arms</b><button class="raid-x" onclick="KWRaids.closeCalls()" aria-label="Close">✕</button></div>
+    return `<div class="raid-sheet-head"><b>${kwi('horn')} Call to arms</b><button class="raid-x" onclick="KWRaids.closeCalls()" aria-label="Close">${kwi('close')}</button></div>
       <p class="raid-muted">Clanmates' spots on clan land are under threat. Defenders you send hold the spot until the raid ends, then come home — hurt, if it falls.</p>${body}`;
   }
   function renderCalls() { const el = document.getElementById('call-sheet'); if (el) el.querySelector('.raid-sheet-card').innerHTML = callsHtml(); }

@@ -12,6 +12,7 @@
 //   4. "Don't show me this again" turns the setting off.
 //   5. Wiring: script tag, loadGame hook, General settings tab + switch.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 const check = (name, ok, extra) => {
@@ -112,11 +113,11 @@ const tick = () => new Promise(r => setTimeout(r, 0));
     const world = bodyOf('world');
     check('3d. world tab: the season trail is listed', /Autumn[\s\S]*Winter/.test(world));
     check('3d2. the year is marked where it turns: Year 694 · Autumn → Winter → Year 695 · Spring',
-          (world.match(/ar-year/g) || []).length === 2 && /Year 694<\/span><span class="ar-season"[^>]*>🍂 Autumn[\s\S]*Winter[\s\S]*Year 695<\/span><span class="ar-season"[^>]*>🌸 Spring/.test(world));
+          (world.match(/ar-year/g) || []).length === 2 && /Year 694<\/span><span class="ar-season"[^>]*><svg class="kwi kwi-leaffall".*?<\/svg> Autumn[\s\S]*Winter[\s\S]*Year 695<\/span><span class="ar-season"[^>]*><svg class="kwi kwi-flower".*?<\/svg> Spring/.test(world));
     check('3e. HTML in event text is escaped (other news → world tab)', !/<img/.test(world) && /&lt;img/.test(world));
     check('3g. an empty tab says nothing happened', /ar-empty[\s\S]*Nothing happened among|No injuries/.test(bodyOf('hardship')) && /No quests finished/.test(bodyOf('quests').replace(/data-action[\s\S]*?<\/div>/, '')));
     const tabs = m.querySelector('.ar-tabs').innerHTML;
-    check('3h. tab badges count each group; empty tabs dimmed', /data-tab="citizens"[^>]*>🏡<span class="ar-tab-label"> Citizens<\/span> <span class="ar-tab-n">1<\/span>/.test(tabs) && /ar-tab-none" data-tab="hardship"/.test(tabs));
+    check('3h. tab badges count each group; empty tabs dimmed', /data-tab="citizens"[^>]*><svg class="kwi kwi-home".*?<\/svg><span class="ar-tab-label"> Citizens<\/span> <span class="ar-tab-n">1<\/span>/.test(tabs) && /ar-tab-none" data-tab="hardship"/.test(tabs));
     check('3f. away duration in the header', /away 9h/.test(m.querySelector('.ar-away').textContent));
     m.querySelector('.ar-dont-box').checked = true;
     env.win.KWAwayReport.close();

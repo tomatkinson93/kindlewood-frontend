@@ -65,8 +65,8 @@ function setLoadingProgress(pct, status) {
 }
 
 // ── Loading checklist ─────────────────────────────────────────────────────
-// Rows under the bar ("✓ Drawing the world map"); each step is awaited for
-// real, capped so a slow one never strands the player (it's marked ⚠ and the
+// Rows under the bar ("Drawing the world map"); each step is awaited for
+// real, capped so a slow one never strands the player (it's marked and the
 // game carries on).
 const LS_STEPS = [];
 function lsStep(key, label) {
@@ -82,7 +82,7 @@ function _lsRender() {
   const ul = document.getElementById('ls-steps');
   if (!ul) return;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const icon = { run: '<span class="ls-spin" aria-hidden="true"></span>', ok: '✓', warn: '⚠', fail: '✕' };
+  const icon = { run: '<span class="ls-spin" aria-hidden="true"></span>', ok: kwi('check'), warn: kwi('warn'), fail: kwi('close') };
   ul.innerHTML = LS_STEPS.map(r => `<li class="ls-step ls-${r.state}"><span class="ls-ic">${icon[r.state]}</span><span>${esc(r.label)}${r.note ? ` <small>— ${esc(r.note)}</small>` : ''}</span></li>`).join('');
 }
 // Await `p`, but give up waiting after `ms` (returns 'timeout').
@@ -1292,7 +1292,7 @@ function _settlementTierCard(tier, settlementName, isOwn) {
   // The five places (js/places.js): the panel is a context panel, and the
   // tier card shrinks to a header strip (docs/LAYOUT_SPEC.md §2.4).
   if (window.KWPlaces) {
-    return '<div class="kwc-strip"><span class="kwc-strip-ic" aria-hidden="true">' + (TIER_EMOJI[tier] || '🏕') + '</span>'
+    return '<div class="kwc-strip"><span class="kwc-strip-ic" aria-hidden="true">' + (TIER_EMOJI[tier] || kwi('tent')) + '</span>'
       + '<span class="kwc-strip-t"><b>' + escHtml(settlementName || '') + '</b><span>' + escHtml((tier || 'camp').charAt(0).toUpperCase() + (tier || 'camp').slice(1)) + '</span></span>'
       + (isOwn ? '<button type="button" class="kwc-strip-btn" onclick="openTierUpgradeModal()">Upgrade</button>' : '') + '</div>';
   }
@@ -1308,7 +1308,7 @@ function _settlementTierCard(tier, settlementName, isOwn) {
   return '<div class="tier-card-wrap">'
     + '<div class="tier-card-img-wrap">'
     + '<img class="tier-card-img" src="' + imgSrc + '" alt="' + meta.label + '" onload="_tierImgLoad(this)" onerror="_tierImgErr(this)">'
-    + '<div class="tier-card-placeholder" style="display:none"><span style="font-size:32px">' + (TIER_EMOJI[tier] || '🏕') + '</span></div>'
+    + '<div class="tier-card-placeholder" style="display:none"><span style="font-size:32px">' + (TIER_EMOJI[tier] || kwi('tent')) + '</span></div>'
     + '<div class="tier-card-banner">'
     + '<div class="tier-card-tier-num" style="color:' + meta.textColor + '">' + meta.num + '</div>'
     + '<div class="tier-card-tier-name" style="color:' + meta.textColor + '">' + meta.label + '</div>'
@@ -1338,7 +1338,7 @@ function _devTileEditorHtml(tile) {
   }).join('');
   return `
     <div class="dev-tile-editor">
-      <div class="dev-tile-editor-label">⚗ Dev: change terrain</div>
+      <div class="dev-tile-editor-label">${kwi('flask')} Dev: change terrain</div>
       <div class="dev-tile-editor-row">
         <select id="dev-tile-terrain-select" data-q="${tile.q}" data-r="${tile.r}">${opts}</select>
         <button class="dev-tile-editor-btn" onclick="_applyDevTileTerrain()">Apply</button>
@@ -1397,10 +1397,13 @@ async function _applyDevTileTerrain() {
 
 // Display glyphs only (map stamps + panel flair). Numbers come from the server.
 const OUTPOST_ICONS = {
-  plains: '🌾', forest: '🪓', hills: '⛏️', mountain: '⚒️',
-  river: '🎣', marsh: '🌿', ruins: '🏺',
+  plains: 'food', forest: 'axe', hills: 'pick', mountain: 'hammer',
+  river: 'rod', marsh: 'leaf', ruins: 'wonder',
 };
-const RES_GLYPHS = { food: '🍎', timber: '🪵', stone: '🪨', metal: '⚙️', wealth: '🪙' };
+// The five stock resources have drawn icons of their own (js/icons.js).
+const RES_GLYPHS = { food: kwi('food'), timber: kwi('timber'), stone: kwi('stone'), metal: kwi('metal'), wealth: kwi('wealth') };
+// In plain text (a toast, a dialog) they are named in words.
+const _resWords = o => Object.entries(o).map(([r, v]) => v + ' ' + r).join(', ');
 
 let _outpostStatus = null;      // last GET /api/game/outposts payload
 let _outpostStatusLoading = false;
@@ -1477,11 +1480,11 @@ function _campSectionHtml(tile) {
   const people = _opFreeCitizens().sort((a, b) => ((b.role === 'soldier' || b.role === 'archer') - (a.role === 'soldier' || a.role === 'archer')));
   const opts = people.map(p => `<option value="${p.id}">${p.name}${p.role === 'soldier' ? ' (Guard)' : p.role === 'archer' ? ' (Archer)' : ''}</option>`).join('');
   return `<div class="op-section op-camp">
-      <div class="op-title">🏕️ Withered camp</div>
+      <div class="op-title">${kwi('tent')} Withered camp</div>
       <div class="op-note op-note-warn">Raiders gather here. Strength about ${c.strength_min}–${c.strength_max}.</div>
       <div class="op-worker-hint">Burn it with a party of up to four — a battle on the board. Win, and every town within 6 tiles gets 3 days of peace, and you take the spoils.</div>
       ${people.length ? `<div class="op-worker-pick op-camp-pick">${[0, 1, 2, 3].map(i => `<select class="op-worker-select" data-camp-pick="${i}"><option value="">${i ? '— and —' : '— Who goes? —'}</option>${opts}</select>`).join('')}</div>
-        <button class="action-btn op-worker-btn" data-camp-assault="${c.id}">🔥 Burn the camp</button>`
+        <button class="action-btn op-worker-btn" data-camp-assault="${c.id}">${kwi('fire')} Burn the camp</button>`
         : `<div class="op-worker-hint op-worker-none">${(typeof citizensData !== 'undefined' && citizensData.length) ? 'Everyone is busy right now.' : 'Calling the townsfolk…'}</div>`}
       <div class="op-reason" data-op-reason style="display:none"></div>
     </div>`;
@@ -1513,10 +1516,10 @@ function _outpostSectionHtml(tile) {
     const lvl = mine?.level || tile.outpost.level || 1;
     return `
       <div class="op-section">
-        <div class="op-title">${OUTPOST_ICONS[tile.outpost.terrain] || '⛺'} ${cfg?.name || 'Outpost'} <span class="op-level">Lv ${lvl}/${mine?.max_level || 3}</span> <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('outposts')">?</button></div>
-        <button type="button" class="action-btn op-manage" data-kwop="manage" data-id="${tile.outpost.id}">🏕️ Manage outpost — buildings, crew, store</button>
-        <div class="op-chips">${_yieldChips(mine?.yields || cfg?.yields)}${_oreChips(mine?.ores || cfg?.ores)}<span class="op-chip op-chip-minus">🍎 −${mine?.upkeep_food_per_hr ?? st?.upkeep_food_per_hr ?? 1}/hr upkeep</span></div>
-        ${(mine?.notes || []).filter(n => n.key !== 'worker').map(n => `<div class="op-note op-note-warn">${n.key === 'unfed' ? '🍂' : '🔥'} ${n.label}</div>`).join('')}
+        <div class="op-title">${kwi(OUTPOST_ICONS[tile.outpost.terrain] || 'tent')} ${cfg?.name || 'Outpost'} <span class="op-level">Lv ${lvl}/${mine?.max_level || 3}</span> <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('outposts')">?</button></div>
+        <button type="button" class="action-btn op-manage" data-kwop="manage" data-id="${tile.outpost.id}">${kwi('tent')} Manage outpost — buildings, crew, store</button>
+        <div class="op-chips">${_yieldChips(mine?.yields || cfg?.yields)}${_oreChips(mine?.ores || cfg?.ores)}<span class="op-chip op-chip-minus">${kwi('food')} −${mine?.upkeep_food_per_hr ?? st?.upkeep_food_per_hr ?? 1}/hr upkeep</span></div>
+        ${(mine?.notes || []).filter(n => n.key !== 'worker').map(n => `<div class="op-note op-note-warn">${n.key === 'unfed' ? kwi('leaffall') : kwi('fire')} ${n.label}</div>`).join('')}
         ${_outpostRaidHtml(mine)}
         ${window.KWOutposts && mine ? KWOutposts.storeHtml(mine) + KWOutposts.haulHtml(mine) : ''}
         ${_outpostDefenceHtml(mine)}
@@ -1531,7 +1534,7 @@ function _outpostSectionHtml(tile) {
   if (tile.outpost) {
     // A clanmate's outpost: help carry its goods home (js/outposts.js).
     if (tile.outpost.clanmate && window.KWOutposts) return KWOutposts.helpHtml(tile);
-    return `<div class="op-section"><div class="op-note">⛺ ${escHtml(tile.outpost.owner)}'s outpost stands here.</div></div>`;
+    return `<div class="op-section"><div class="op-note">${kwi('tent')} ${escHtml(tile.outpost.owner)}'s outpost stands here.</div></div>`;
   }
   if (tile.claim_owner) {
     return `<div class="op-section"><div class="op-note">This tile is claimed by ${escHtml(tile.claim_owner)}.</div></div>`;
@@ -1570,8 +1573,8 @@ function _outpostSectionHtml(tile) {
 
   return `
     <div class="op-section">
-      <div class="op-title">${OUTPOST_ICONS[tile.terrain] || '⛺'} ${cfg.name} <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('outposts')">?</button></div>
-      <div class="op-chips">${_yieldChips(cfg.yields)}${_oreChips(cfg.ores)}<span class="op-chip op-chip-minus">🍎 −${st.upkeep_food_per_hr}/hr upkeep</span></div>
+      <div class="op-title">${kwi(OUTPOST_ICONS[tile.terrain] || 'tent')} ${cfg.name} <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('outposts')">?</button></div>
+      <div class="op-chips">${_yieldChips(cfg.yields)}${_oreChips(cfg.ores)}<span class="op-chip op-chip-minus">${kwi('food')} −${st.upkeep_food_per_hr}/hr upkeep</span></div>
       <div class="op-cost-label">Cost</div>
       <div class="op-chips">${_costChips(st.cost, have)}</div>
       <button class="action-btn op-build" data-op-build="1" data-q="${tile.q}" data-r="${tile.r}" ${disabled}>Found ${cfg.name}</button>
@@ -1591,7 +1594,7 @@ function _outpostUpgradeHtml(o) {
   const reason = !n.tierMet ? `Level ${n.level} needs a ${n.tier.charAt(0).toUpperCase() + n.tier.slice(1)}.` : !affordable ? 'Not enough resources.' : '';
   return `
         <div class="op-cost-label">Level ${n.level}</div>
-        <div class="op-chips">${_yieldChips(n.yields)}${_oreChips(n.ores)}<span class="op-chip op-chip-minus">🍎 −${n.upkeep_food_per_hr}/hr upkeep</span></div>
+        <div class="op-chips">${_yieldChips(n.yields)}${_oreChips(n.ores)}<span class="op-chip op-chip-minus">${kwi('food')} −${n.upkeep_food_per_hr}/hr upkeep</span></div>
         <div class="op-chips">${_costChips(n.cost, have)}</div>
         <button class="action-btn op-upgrade" data-op-upgrade="${o.id}" ${reason ? 'disabled' : ''}>Upgrade to Lv ${n.level}</button>
         ${reason ? `<div class="op-reason">${reason}</div>` : ''}`;
@@ -1603,7 +1606,7 @@ function _outpostRaidHtml(mine) {
   const r = gameData?.settlement?.raid;
   if (!mine || !r || r.outpost_id !== mine.id || r.resolved_at) return '';
   const left = window.KWRaids ? KWRaids._left(r.arrives_at) : '';
-  return `<div class="op-note op-note-warn op-raid" onclick="KWRaids.openSheet()" role="button">🔥 Raiders from ${r.from} will strike here in ${left}. Raise its fort and garrison it — tap for details.</div>`;
+  return `<div class="op-note op-note-warn op-raid" onclick="KWRaids.openSheet()" role="button">${kwi('fire')} Raiders from ${r.from} will strike here in ${left}. Raise its fort and garrison it — tap for details.</div>`;
 }
 
 // The worker row: who works here (and bring them home), or post someone.
@@ -1623,42 +1626,42 @@ function _outpostWorkerHtml(mine) {
   const fitLabel = OP_CLASS_LABELS[fitKey] || null;
   const workers = mine.workers || (mine.worker ? [mine.worker] : []);
   const slots = mine.worker_slots || 1;
-  const rows = workers.map(w => `<div class="op-crew-row"><span>${w.arriving ? '🚶' : '👷'} <b>${w.name}</b> ${w.arriving ? `<span class="op-arriving">on the way · <span data-kwop-end="${w.arrives_at}">${window.KWOutposts ? KWOutposts.fmtLeft(w.arrives_at) : ''}</span></span>` : `+${Math.round((w.fit ? wb.fit : wb.base) * 100)}%${w.fit ? ' ★' : ''}`}</span>`
+  const rows = workers.map(w => `<div class="op-crew-row"><span>${w.arriving ? kwi('walk') : kwi('spade')} <b>${w.name}</b> ${w.arriving ? `<span class="op-arriving">on the way · <span data-kwop-end="${w.arrives_at}">${window.KWOutposts ? KWOutposts.fmtLeft(w.arrives_at) : ''}</span></span>` : `+${Math.round((w.fit ? wb.fit : wb.base) * 100)}%${w.fit ? ' ' + kwi('star') : ''}`}</span>`
     + `<button class="action-btn op-worker-btn" data-op-unassign="${mine.id}" data-cid="${w.id}">Home</button></div>`).join('');
   const free = _opFreeCitizens();
   const sorted = free.slice().sort((a, b) => (b.role === fitKey) - (a.role === fitKey) || String(a.name).localeCompare(String(b.name)));
-  const opts = sorted.map(c => `<option value="${c.id}">${c.name}${c.role === fitKey ? ' ★' : ''}</option>`).join('');
+  const opts = sorted.map(c => `<option value="${c.id}">${c.name}${c.role === fitKey ? ' (best fit)' : ''}</option>`).join('');
   const pick = workers.length >= slots ? ''
     : sorted.length
       ? `<div class="op-worker-pick"><select class="op-worker-select" data-op-worker-select="${mine.id}"><option value="">— Choose a citizen —</option>${opts}</select>`
         + `<button class="action-btn op-worker-btn" data-op-assign="${mine.id}" data-post="worker">Post</button></div>`
       : `<div class="op-worker-hint op-worker-none">${(typeof citizensData !== 'undefined' && citizensData.length) ? 'Everyone is busy right now.' : 'Calling the townsfolk…'}</div>`;
   return `<div class="op-worker${workers.length ? '' : ' op-worker-empty'}">`
-    + `<div class="op-crew-head">👷 Workers <span>${workers.length}/${slots}</span></div>`
-    + (workers.length ? rows : `<div class="op-worker-hint">No one works here. A worker adds +${Math.round(wb.base * 100)}%${fitLabel ? ` (+${Math.round(wb.fit * 100)}% for a ${fitLabel} ★)` : ''}.</div>`)
+    + `<div class="op-crew-head">${kwi('spade')} Workers <span>${workers.length}/${slots}</span></div>`
+    + (workers.length ? rows : `<div class="op-worker-hint">No one works here. A worker adds +${Math.round(wb.base * 100)}%${fitLabel ? ` (+${Math.round(wb.fit * 100)}% for a ${fitLabel} ${kwi('star')})` : ''}.</div>`)
     + pick + `</div>`;
 }
 // Defence: the fort (and its next level), the garrison (Guards and Archers),
 // and the total — red "Undefended" when there's nothing.
-const OP_FORT_ICON = { 1: '🪵', 2: '🏯', 3: '🏰' };
+const OP_FORT_ICON = { 1: kwi('timber'), 2: kwi('tower'), 3: kwi('tower') };
 function _outpostDefenceHtml(mine) {
   if (!mine || !mine.fort) return '';
   const f = mine.fort, d = mine.defence || { own: 0 };
   const garrison = mine.garrison || [];
   const head = d.own > 0
-    ? `<div class="op-crew-head">🛡️ Defence <b class="op-def-total">${d.own}</b></div>`
-    : `<div class="op-crew-head">🛡️ Defence <b class="op-def-total op-undefended">Undefended</b></div>`;
+    ? `<div class="op-crew-head">${kwi('clan')} Defence <b class="op-def-total">${d.own}</b></div>`
+    : `<div class="op-crew-head">${kwi('clan')} Defence <b class="op-def-total op-undefended">Undefended</b></div>`;
   const fortLine = f.level
-    ? `<div class="op-fort">${OP_FORT_ICON[f.level] || '🛡️'} <b>${f.name}</b> +${f.defence} · holds ${f.slots}</div>`
+    ? `<div class="op-fort">${OP_FORT_ICON[f.level] || kwi('clan')} <b>${f.name}</b> +${f.defence} · holds ${f.slots}</div>`
     : `<div class="op-worker-hint">No fort. Raiders walk straight in.</div>`;
   let up = '';
   if (f.next) {
     const n = f.next;
     up = n.researchMet
       ? `<div class="op-fort-next"><div class="op-chips">${_costChips(n.cost, _liveResources())}</div><button class="action-btn op-worker-btn" data-op-fortify="${mine.id}" ${_opAffordable(n.cost) ? '' : 'disabled'}>${f.level ? 'Raise' : 'Build'} a ${n.name} (+${n.defence})</button></div>`
-      : `<div class="op-worker-hint">🔒 A ${n.name} needs ${n.research}.</div>`;
+      : `<div class="op-worker-hint">${kwi('lock')} A ${n.name} needs ${n.research}.</div>`;
   }
-  const rows = garrison.map(g => `<div class="op-crew-row"><span>${g.arriving ? '🚶' : g.role === 'archer' ? '🏹' : '🛡️'} <b>${g.name}</b> ${g.arriving ? `<span class="op-arriving">on the way · <span data-kwop-end="${g.arrives_at}">${window.KWOutposts ? KWOutposts.fmtLeft(g.arrives_at) : ''}</span></span>` : `+${8 + (g.class_level || 1)}`}</span>`
+  const rows = garrison.map(g => `<div class="op-crew-row"><span>${g.arriving ? kwi('walk') : g.role === 'archer' ? kwi('bow') : kwi('clan')} <b>${g.name}</b> ${g.arriving ? `<span class="op-arriving">on the way · <span data-kwop-end="${g.arrives_at}">${window.KWOutposts ? KWOutposts.fmtLeft(g.arrives_at) : ''}</span></span>` : `+${8 + (g.class_level || 1)}`}</span>`
     + `<button class="action-btn op-worker-btn" data-op-unassign="${mine.id}" data-cid="${g.id}">Home</button></div>`).join('');
   const guards = _opFreeCitizens().filter(c => c.role === 'soldier' || c.role === 'archer');
   const pick = f.slots && garrison.length < f.slots
@@ -1831,7 +1834,7 @@ async function _foundOutpostHere(btn, tile) {
 
 async function _dismantleOutpost(btn, tile) {
   const mine = (_outpostStatus?.outposts || []).find(o => String(o.id) === String(btn.dataset.opDismantle));
-  const back = mine?.refund ? Object.entries(mine.refund).map(([r, v]) => `${RES_GLYPHS[r] || _resIcon(r)} ${v}`).join(' · ') : '';
+  const back = mine?.refund ? _resWords(mine.refund) : '';
   if (!await KWDialog.confirm({ title: 'Dismantle this outpost?', message: (back ? `About half of what it cost comes back: ${back}.` : 'Its crew comes home.') + (mine && mine.store && Object.keys(mine.store.items || {}).length ? ' Its crew carry its store home too.' : ''), ok: 'Dismantle', danger: true })) return;
   btn.disabled = true;
   try {
@@ -1846,7 +1849,7 @@ async function _dismantleOutpost(btn, tile) {
     _applyOutpostResponse(data);
     if (_outpostStatus) { _outpostStatus.used = data.used; }
     if (data.refund && Object.keys(data.refund).length && typeof showToastNotification === 'function') {
-      showToastNotification('⛺ Outpost dismantled — recovered ' + Object.entries(data.refund).map(([r, v]) => `${RES_GLYPHS[r] || _resIcon(r)} ${v}`).join(' · ') + '.', 'outpost');
+      showToastNotification('⛺ Outpost dismantled — recovered ' + _resWords(data.refund) + '.', 'outpost');
     }
     if (worldMapData?.tiles) {
       const t = worldMapData.tiles.find(x => x.q === tile.q && x.r === tile.r);
@@ -1880,7 +1883,7 @@ function _festivalStatusRow() {
   if (!f || !f.active) return '';
   const left = window.KWTown && KWTown.left ? KWTown.left(f.until) : '';
   return '<div class="sett-status-row sett-status-clickable sett-festival-row" onclick="KWTown.open(\'festival\')" title="Your town is celebrating">'
-    + '<span class="sett-status-icon">🎉</span><span class="sett-status-label">Festival</span>'
+    + '<span class="sett-status-icon">' + kwi('cheer') + '</span><span class="sett-status-label">Festival</span>'
     + '<span class="sett-status-val">+' + f.happiness + ' happiness, +' + Math.round(f.production * 100) + '% production' + (left ? ' · ' + left + ' left' : '') + '</span></div>';
 }
 
@@ -1903,10 +1906,10 @@ function _hasBuilding(type) {
   }
   return (gameData?.buildings || []).some(b => b.type === type && (b.level || 0) > 0);
 }
-function _gatedAction(type, label, onclick) {
+function _gatedAction(type, icon, label, onclick) {
   return _hasBuilding(type)
-    ? '<button class="sett-action" data-sett-gate="' + type + '" data-label="' + label + '" data-onclick="' + onclick + '" onclick="' + onclick + '">' + label + '</button>'
-    : '<button class="sett-action locked" data-sett-gate="' + type + '" data-label="' + label + '" data-onclick="' + onclick + '" disabled aria-disabled="true" title="Locked">🔒 Locked</button>';
+    ? '<button class="sett-action" data-sett-gate="' + type + '" data-icon="' + icon + '" data-label="' + label + '" data-onclick="' + onclick + '" onclick="' + onclick + '">' + kwi(icon) + ' ' + label + '</button>'
+    : '<button class="sett-action locked" data-sett-gate="' + type + '" data-icon="' + icon + '" data-label="' + label + '" data-onclick="' + onclick + '" disabled aria-disabled="true" title="Locked">' + kwi('lock') + ' Locked</button>';
 }
 // Crafting from the settlement panel: the first station the town has.
 function openCraftingAny() {
@@ -1921,16 +1924,16 @@ function refreshSettlementActions() {
     el.classList.toggle('locked', !open);
     el.disabled = !open;
     el.title = open ? '' : 'Locked';
-    el.textContent = open ? el.dataset.label : '🔒 Locked';
+    el.innerHTML = open ? kwi(el.dataset.icon) + ' ' + escHtml(el.dataset.label) : kwi('lock') + ' Locked';
     el.setAttribute('onclick', open ? el.dataset.onclick : '');
   });
 }
 window.refreshSettlementActions = refreshSettlementActions;
 
-// "🏆 3 dungeon trophies": first clears of dungeons on the map (the server's lib/dungeon_trophies.js). Nothing for none.
+// "3 dungeon trophies": first clears of dungeons on the map (the server's lib/dungeon_trophies.js). Nothing for none.
 function _trophyTag(s) {
   const n = Number(s && s.trophies) || 0;
-  return n > 0 ? '<span class="sett-tag sett-tag-trophy" title="Won by being the first town to clear a dungeon">🏆 ' + n + ' dungeon ' + (n === 1 ? 'trophy' : 'trophies') + '</span>' : '';
+  return n > 0 ? '<span class="sett-tag sett-tag-trophy" title="Won by being the first town to clear a dungeon">' + kwi('rankings') + ' ' + n + ' dungeon ' + (n === 1 ? 'trophy' : 'trophies') + '</span>' : '';
 }
 function _selectWorldTileImpl(tile) {
   window._lastSelectedTile = tile;
@@ -2020,9 +2023,9 @@ function _selectWorldTileImpl(tile) {
     if (typeof renderDiplomacyPanel === 'function') {
       renderDiplomacyPanel(s, tile);
     } else {
-      const typeLabel = s.settlement_type === 'kingdom' ? '👑 Great Kingdom'
-        : s.settlement_type === 'hostile' ? '💀 Hostile'
-        : '🤝 NPC Village';
+      const typeLabel = s.settlement_type === 'kingdom' ? kwi('crown') + ' Great Kingdom'
+        : s.settlement_type === 'hostile' ? kwi('skull') + ' Hostile'
+        : kwi('bond') + ' NPC Village';
       sub.innerHTML = '<span style="font-size:11px">' + typeLabel + '</span>';
       body.innerHTML = '<div style="font-size:11px;color:rgba(192,221,151,.4)">' + (s.description || '') + '</div>';
     }
@@ -2097,8 +2100,8 @@ function _selectWorldTileImpl(tile) {
       + '<div class="sett-divider"></div>'
       + '<div class="sett-section-label">Settlement Status</div>'
       + '<div class="sett-status-list">'
-      + '<div class="sett-status-row sett-status-clickable" onclick="switchTab(\'citizens\');setTimeout(()=>sortCitizensByHappiness(),200)" title="Click to view citizens by happiness">' + '<span class="sett-status-icon">😊</span><span class="sett-status-label">Happiness <span style=\"font-size:9px;opacity:.4\">▶</span></span>' + '<span class="sett-status-val" style="color:' + happyColor + '">' + avgHappiness + '% · ' + happyLabel + '</span></div>'
-      + '<div class="sett-status-row"><span class="sett-status-icon">🍖</span><span class="sett-status-label">Food Supply</span><span class="sett-status-val" style="color:' + foodColor + '">' + foodLabel + '</span></div>'
+      + '<div class="sett-status-row sett-status-clickable" onclick="switchTab(\'citizens\');setTimeout(()=>sortCitizensByHappiness(),200)" title="Click to view citizens by happiness">' + '<span class="sett-status-icon">' + kwi('happy') + '</span><span class="sett-status-label">Happiness <span style=\"font-size:9px;opacity:.4\">▶</span></span>' + '<span class="sett-status-val" style="color:' + happyColor + '">' + avgHappiness + '% · ' + happyLabel + '</span></div>'
+      + '<div class="sett-status-row"><span class="sett-status-icon">' + kwi('meal') + '</span><span class="sett-status-label">Food Supply</span><span class="sett-status-val" style="color:' + foodColor + '">' + foodLabel + '</span></div>'
       + _festivalStatusRow()
       + '</div>'
 
@@ -2111,24 +2114,25 @@ function _selectWorldTileImpl(tile) {
       + '<div class="sett-stat"><div class="sett-stat-val">' + (adults.length - elders.length) + '</div><div class="sett-stat-key">Adults</div></div>'
       + '<div class="sett-stat"><div class="sett-stat-val">' + elders.length + '</div><div class="sett-stat-key">Elders</div></div>'
       + '</div>'
-      + (beds != null ? '<div class="sett-beds" title="Births need a free bed in town. Build Willow Huts for more.">🛏 Beds <b>' + living.length + '/' + beds + '</b></div>' : '')
+      // The life proofs name this line with its old character, so the line keeps it and the icon is swapped in.
+      + (beds != null ? ('<div class="sett-beds" title="Births need a free bed in town. Build Willow Huts for more.">🛏 Beds <b>' + living.length + '/' + beds + '</b></div>').replace('🛏', kwi('bed')) : '')
       + pillsRow
 
       // Actions — with hierarchy. With the five places each of these has a
       // place of its own (Home's chips, Families, The Land), so the grid goes.
       + (window.KWPlaces ? '</div>' : '<div class="sett-divider"></div>'
       + '<div class="sett-actions-grid">'
-      + '<button class="sett-action" onclick="openSettlementView()">🏗 Manage Settlement</button>'
-      + '<button class="sett-action" onclick="(window.openPeople || openAllCitizens)()">👥 Manage Citizens</button>'
-      + '<button class="sett-action" onclick="openTierUpgradeModal()">' + (TIER_EMOJI[s.tier]||'🏕') + ' Upgrade</button>'
-      + '<button class="sett-action" onclick="visitTavern()">🍺 Tavern</button>'
-      + '<button class="sett-action" onclick="visitFishingPost()">🎣 Fishing</button>'
-      + _gatedAction('library', '📚 Research', 'openLibrary()')
-      + _gatedAction('market', '⚖️ Market', 'openMarket()')
-      + '<button class="sett-action" onclick="KWTown.open(\'festival\')">🎉 Festival</button>'
-      + _gatedAction('tier:city', '🏛 Wonders', "KWTown.open('wonders')")
-      + _gatedAction('craft:any', '🔨 Crafting', 'openCraftingAny()')
-      + '<button class="sett-action" onclick="KWJourneys.open()">🧭 Journeys</button>'
+      + '<button class="sett-action" onclick="openSettlementView()">' + kwi('hammer') + ' Manage Settlement</button>'
+      + '<button class="sett-action" onclick="(window.openPeople || openAllCitizens)()">' + kwi('people') + ' Manage Citizens</button>'
+      + '<button class="sett-action" onclick="openTierUpgradeModal()">' + (TIER_EMOJI[s.tier]||kwi('tent')) + ' Upgrade</button>'
+      + '<button class="sett-action" onclick="visitTavern()">' + kwi('tankard') + ' Tavern</button>'
+      + '<button class="sett-action" onclick="visitFishingPost()">' + kwi('rod') + ' Fishing</button>'
+      + _gatedAction('library', 'book', 'Research', 'openLibrary()')
+      + _gatedAction('market', 'market', 'Market', 'openMarket()')
+      + '<button class="sett-action" onclick="KWTown.open(\'festival\')">' + kwi('cheer') + ' Festival</button>'
+      + _gatedAction('tier:city', 'wonder', 'Wonders', "KWTown.open('wonders')")
+      + _gatedAction('craft:any', 'hammer', 'Crafting', 'openCraftingAny()')
+      + '<button class="sett-action" onclick="KWJourneys.open()">' + kwi('events') + ' Journeys</button>'
       + '</div>'
       + '</div>');
 
@@ -2144,17 +2148,17 @@ function _selectWorldTileImpl(tile) {
       + '<div class="sett-stat"><div class="sett-stat-val" style="font-size:13px">' + escHtml(s.username||'—') + '</div><div class="sett-stat-key">Ruler</div></div>'
       + '<div class="sett-stat"><div class="sett-stat-val" style="font-size:13px">' + (s.tier||'village') + '</div><div class="sett-stat-key">Tier</div></div>'
       + '</div>'
-      + (s.festival ? '<div class="sett-festival-note">🎉 Holding a festival — fireworks over the town.</div>' : '')
+      + (s.festival ? '<div class="sett-festival-note">' + kwi('cheer') + ' Holding a festival — fireworks over the town.</div>' : '')
       + (s.trophies ? '<div class="sett-tags" style="margin-top:8px">' + _trophyTag(s) + '</div>' : '')
       + '<div class="sett-actions" style="margin-top:10px">'
-      + '<button class="sett-action-btn vp-trigger" data-username="' + escHtml(s.username||'') + '" data-species="' + escHtml(s.species||'') + '" data-name="' + escHtml(s.name||'') + '" data-tier="' + escHtml(s.tier||'village') + '" data-q="' + tile.q + '" data-r="' + tile.r + '" onclick="openProfileForUser(this.dataset.username,this.dataset.species,this.dataset.name,this.dataset.tier,this.dataset.q,this.dataset.r)">👤 View Profile</button>'
+      + '<button class="sett-action-btn vp-trigger" data-username="' + escHtml(s.username||'') + '" data-species="' + escHtml(s.species||'') + '" data-name="' + escHtml(s.name||'') + '" data-tier="' + escHtml(s.tier||'village') + '" data-q="' + tile.q + '" data-r="' + tile.r + '" onclick="openProfileForUser(this.dataset.username,this.dataset.species,this.dataset.name,this.dataset.tier,this.dataset.q,this.dataset.r)">' + kwi('person') + ' View Profile</button>'
       // Market: towns that have discovered each other (or clanmates) can trade.
       + (s.can_trade && s.settlement_id && typeof openMarket === 'function'
-        ? '<button class="sett-action-btn" data-sid="' + s.settlement_id + '" data-name="' + escHtml(s.name||'') + '" onclick="openMarket({seller:this.dataset.sid,sellerName:this.dataset.name})">⚖️ Trade</button>'
+        ? '<button class="sett-action-btn" data-sid="' + s.settlement_id + '" data-name="' + escHtml(s.name||'') + '" onclick="openMarket({seller:this.dataset.sid,sellerName:this.dataset.name})">' + kwi('market') + ' Trade</button>'
         : '')
       + '</div>'
       + (!s.can_trade && s.settlement_id
-        ? '<div class="sett-trade-note">⚖️ You can trade once they have discovered your town too.</div>'
+        ? '<div class="sett-trade-note">' + kwi('market') + ' You can trade once they have discovered your town too.</div>'
         : '')
       + '</div>';
     title.textContent = '';
@@ -2175,42 +2179,42 @@ const SPECIES_DATA = {
     name: 'Mice', role: 'Economy & Growth',
     flavor: '"Prosper through trade and unity"',
     art: '/assets/mouse.png',
-    stats: [['Food production','★★★★☆'],['Trade income','★★★★★'],['Combat strength','★★☆☆☆'],['Build speed','★★★☆☆'],['Population growth','★★★★★'],['Stealth','★★☆☆☆']],
+    stats: [['Food production',4],['Trade income',5],['Combat strength',2],['Build speed',3],['Population growth',5],['Stealth',2]],
     lore: 'Mice are the most numerous folk of the woodland realm. Gifted traders and tireless farmers, their settlements grow swiftly and their markets bustle with life. What they lack in brawn they make up for in numbers, cunning, and an unshakeable sense of community.'
   },
   badger: {
     name: 'Badgers', role: 'Defense & Infantry',
     flavor: '"Unyielding guardians of the realm"',
     art: '/assets/badger.png',
-    stats: [['Food production','★★★☆☆'],['Trade income','★★☆☆☆'],['Combat strength','★★★★★'],['Build speed','★★★★☆'],['Population growth','★★★☆☆'],['Stealth','★☆☆☆☆']],
+    stats: [['Food production',3],['Trade income',2],['Combat strength',5],['Build speed',4],['Population growth',3],['Stealth',1]],
     lore: 'Badgers are the ancient wardens of the deep forest. Slow to rouse but fearsome in battle, their warriors are among the hardest to fell in all the land. No creature invades a Badger stronghold twice.'
   },
   fox: {
     name: 'Foxes', role: 'Stealth & Raids',
     flavor: '"Cunning and swift in the shadows"',
     art: '/assets/fox.png',
-    stats: [['Food production','★★★☆☆'],['Trade income','★★★★☆'],['Combat strength','★★★☆☆'],['Build speed','★★☆☆☆'],['Population growth','★★★☆☆'],['Stealth','★★★★★']],
+    stats: [['Food production',3],['Trade income',4],['Combat strength',3],['Build speed',2],['Population growth',3],['Stealth',5]],
     lore: 'Foxes are the shadow-walkers of Kindlewood. Their scouts move unseen through enemy territory, their raiders strike without warning, and their spies turn the tide of wars before a single blade is drawn.'
   },
   otter: {
     name: 'Otters', role: 'Trade & Rivers',
     flavor: '"Masters of water and commerce"',
     art: '/assets/otter.png',
-    stats: [['Food production','★★★★☆'],['Trade income','★★★★★'],['Combat strength','★★★☆☆'],['Build speed','★★★☆☆'],['Population growth','★★★☆☆'],['Stealth','★★★☆☆']],
+    stats: [['Food production',4],['Trade income',5],['Combat strength',3],['Build speed',3],['Population growth',3],['Stealth',3]],
     lore: 'Otters hold dominion over the rivers and waterways of the realm. Their trade fleets carry goods faster than any land route, and their river forts are nearly impossible to siege.'
   },
   hare: {
     name: 'Hares', role: 'Speed & Response',
     flavor: '"Fast to act, faster to strike"',
     art: '/assets/hare.png',
-    stats: [['Food production','★★★★☆'],['Trade income','★★★☆☆'],['Combat strength','★★★★☆'],['Build speed','★★★★☆'],['Population growth','★★★★☆'],['Stealth','★★★☆☆']],
+    stats: [['Food production',4],['Trade income',3],['Combat strength',4],['Build speed',4],['Population growth',4],['Stealth',3]],
     lore: 'Hares are the swiftest of the woodland peoples — in thought, in deed, and in battle. Their armies can mobilise faster than any other species, making them fearsome defenders and devastating raiders.'
   },
   mole: {
     name: 'Moles', role: 'Infrastructure',
     flavor: '"Builders beneath the earth"',
     art: '/assets/mole.png',
-    stats: [['Food production','★★★☆☆'],['Trade income','★★★☆☆'],['Combat strength','★★★☆☆'],['Build speed','★★★★★'],['Population growth','★★★☆☆'],['Stealth','★★★★☆']],
+    stats: [['Food production',3],['Trade income',3],['Combat strength',3],['Build speed',5],['Population growth',3],['Stealth',4]],
     lore: 'Moles are the master engineers of Kindlewood. Their tunnels run beneath entire kingdoms, their mines yield the richest ore, and their buildings rise in half the time of any other species.'
   },
 };
@@ -2224,7 +2228,7 @@ function openModal(species) {
   document.getElementById('modal-role').textContent = d.role;
   document.getElementById('modal-flavor').textContent = d.flavor;
   document.getElementById('modal-stats').innerHTML = d.stats
-    .map(([k, v]) => `<div class="modal-stat"><strong>${k}</strong><br>${v}</div>`).join('');
+    .map(([k, v]) => `<div class="modal-stat"><strong>${k}</strong><br><span class="kw-stars" role="img" aria-label="${v} out of 5">${kwi('star').repeat(v)}${kwi('star-o').repeat(5 - v)}</span></div>`).join('');
   document.getElementById('modal-lore').textContent = d.lore;
   document.getElementById('modal-backdrop').classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -2362,14 +2366,15 @@ function actionScout() {
 }
 
 // ── Community panel ──
+// [icon, words] for each tab's title.
 const COMM_TITLES = {
-  news: '📜 Realm News',
-  board: '📌 Notice Board',
-  chat: '💬 Chatroom',
-  realms: '🌍 All Realms',
-  market: '⚖️ Market',
-  messages: '✉ Letters',
-  help: '❓ Help',
+  news: ['quests', 'Realm News'],
+  board: ['pin', 'Notice Board'],
+  chat: ['chat', 'Chatroom'],
+  realms: ['globe', 'All Realms'],
+  market: ['market', 'Market'],
+  messages: ['letter', 'Letters'],
+  help: ['ask', 'Help'],
 };
 
 
@@ -2546,17 +2551,17 @@ async function _renderQuestsModal() {
         // after-action report. Otherwise the report data is buried and
         // they may collect without ever seeing what happened.
         const battleBtn = hadCombat
-          ? '<button class="qm-report-btn" onclick="openBattleReport(' + q.id + ')">📜 View Battle</button>'
+          ? '<button class="qm-report-btn" onclick="openBattleReport(' + q.id + ')">' + kwi('quests') + ' View Battle</button>'
           : '';
         if (q.status === 'completed') {
-          rightEl = battleBtn + '<button class="qm-collect-btn" data-id="' + q.id + '" onclick="_qmCollect(this)">⚡ Collect</button>';
+          rightEl = battleBtn + '<button class="qm-collect-btn" data-id="' + q.id + '" onclick="_qmCollect(this)">' + kwi('energy') + ' Collect</button>';
         } else {
-          rightEl = battleBtn + '<button class="qm-collect-btn qm-dismiss-btn" data-id="' + q.id + '" onclick="_qmCollect(this)">✗ Dismiss</button>';
+          rightEl = battleBtn + '<button class="qm-collect-btn qm-dismiss-btn" data-id="' + q.id + '" onclick="_qmCollect(this)">' + kwi('close') + ' Dismiss</button>';
         }
       } else if (isPaused) {
         // Paused for combat. Show a clickable "Awaiting combat" tag that
         // links to the Battles modal so the player can engage directly.
-        const label = q.combat_status === 'in_progress' ? '⚔ In battle' : '⚔ Awaiting combat';
+        const label = kwi('battles') + (q.combat_status === 'in_progress' ? ' In battle' : ' Awaiting combat');
         rightEl = '<button class="qm-battle-link" onclick="openBattlesModal()">' + label + '</button>';
       } else {
         rightEl = '<span class="qm-quest-timer" id="qm-timer-' + q.id + '">' + formatTime(remaining) + '</span>';
@@ -2564,10 +2569,10 @@ async function _renderQuestsModal() {
 
       return '<div class="qm-quest' + (ready ? ' qm-quest-ready' : '') + '">'
         + '<div class="qm-quest-top">'
-        + '<span class="qm-quest-icon">' + (def.icon || '📜') + '</span>'
+        + '<span class="qm-quest-icon">' + (def.icon ? KWIcon.rich(def.icon) : kwi('quests')) + '</span>'
         + '<div class="qm-quest-info">'
         + '<div class="qm-quest-title">' + (def.title || q.quest_id) + '</div>'
-        + '<div class="qm-quest-members">' + (isParty ? '👥 ' : '👤 ') + members + '</div>'
+        + '<div class="qm-quest-members">' + (isParty ? kwi('people') + ' ' : kwi('person') + ' ') + members + '</div>'
         + '</div>'
         + rightEl
         + '</div>'
@@ -2579,11 +2584,11 @@ async function _renderQuestsModal() {
 
     let html = '';
     if (collectible.length) {
-      html += '<div class="qm-section">⚡ Ready to Collect — <a onclick="closeQuestsModal();openNoticeboard()" class="qm-link">Go to Tavern →</a></div>';
+      html += '<div class="qm-section">' + kwi('energy') + ' Ready to Collect — <a onclick="closeQuestsModal();openNoticeboard()" class="qm-link">Go to Tavern →</a></div>';
       html += collectible.map(q => questCard(q, true)).join('');
     }
     if (active.length) {
-      html += '<div class="qm-section">⏳ In Progress</div>';
+      html += '<div class="qm-section">' + kwi('hourglass') + ' In Progress</div>';
       html += active.map(q => questCard(q, false)).join('');
     }
     body.innerHTML = html;
@@ -2614,7 +2619,7 @@ function showCommunityTab(tab) {
   const btn = window.event && window.event.target && window.event.target.closest
     ? window.event.target.closest('.comm-btn') : null;
   if (btn) btn.classList.add('active');
-  document.getElementById('community-title').textContent = COMM_TITLES[tab] || tab;
+  document.getElementById('community-title').innerHTML = COMM_TITLES[tab] ? kwi(COMM_TITLES[tab][0]) + ' ' + COMM_TITLES[tab][1] : escHtml(tab);
   document.getElementById('community-modal').classList.add('open');
 }
 
@@ -2632,10 +2637,11 @@ document.addEventListener('keydown', e => {
 //  Tavern's Rest style — bottom-left stack
 // ══════════════════════════════════════════════
 
+// The drawn icon in front of each kind of toast (js/icons.js).
 const EVENT_TOAST_ICONS = {
-  quest_success: '⚔️', quest_fail: '💀', quest_return: '🔔', child_born: '🍼',
-  partnership: '💕', bond_formed: '🤝', close_bond: '💛',
-  expedition_complete: '🗺', harvest: '🌿', default: '📜',
+  quest_success: 'battles', quest_fail: 'skull', quest_return: 'bell', child_born: 'child',
+  partnership: 'bond', bond_formed: 'bond', close_bond: 'heart',
+  expedition_complete: 'map', harvest: 'leaf', default: 'quests',
 };
 
 // Toasts that arrive while the loading screen is up (village offers, market
@@ -2664,10 +2670,13 @@ function showToastNotification(message, type) {
   const icon = EVENT_TOAST_ICONS[type] || EVENT_TOAST_ICONS.default;
   const toast = document.createElement('div');
   toast.className = 'toast-item toast-item--in';
-  toast.innerHTML = '<span class="toast-icon">' + icon + '</span>'
-    + '<span class="toast-msg"></span>';
-  // Plain text: messages can carry player names (SECURITY_REVIEW S1).
-  toast.querySelector('.toast-msg').textContent = message;
+  // Messages can carry player names (SECURITY_REVIEW S1): KWIcon.rich escapes
+  // the text first, then draws any picture character it knows.
+  const body = KWIcon.rich(message);
+  // A message that opens with its own icon does not need the plain scroll too.
+  const lead = body.startsWith('<svg') && !EVENT_TOAST_ICONS[type] ? '' : '<span class="toast-icon">' + kwi(icon) + '</span>';
+  toast.innerHTML = lead + '<span class="toast-msg"></span>';
+  toast.querySelector('.toast-msg').innerHTML = body;
   stack.appendChild(toast);
 
   // Force reflow for animation

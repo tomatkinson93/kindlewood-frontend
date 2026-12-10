@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════
-//  KWEventsPanel — the community bar's 📅 Events button: the detailed view of
+//  KWEventsPanel — the community bar's Events button: the detailed view of
 //  timed events (Happenings). The clock HUD keeps the glance (what's on now
 //  and the next one) and links here with "See all events".
 //
@@ -7,7 +7,7 @@
 //    Now        running Happenings — effects in words, flavour, a countdown
 //               and how far through the window we are.
 //    Upcoming   the next 7 days: a day × hour strip in the player's own time
-//               plus a list with times (local + UTC), effects and 🔔 Remind me.
+//               plus a list with times (local + UTC), effects and Remind me.
 //    Seasons & Moon   the current season's real effects (SEASON_MODS, kept
 //               in step with the server) and the next four seasons; the next
 //               eight nights' moons.
@@ -20,7 +20,7 @@
   const H = 3600 * 1000, DAY = 24 * H;
   const UPCOMING_DAYS = 7, RECENT_DAYS = 3, REMIND_TICK_MS = 20 * 1000;
   const LS_REMIND = 'kw_event_reminders';
-  const TABS = [['now', '✨', 'Now'], ['upcoming', '📅', 'Upcoming'], ['seasons', '🌗', 'Seasons & Moon'], ['recent', '🕰', 'Recent']];
+  const TABS = [['now', 'spark', 'Now'], ['upcoming', 'calendar', 'Upcoming'], ['seasons', 'moon', 'Seasons & Moon'], ['recent', 'clock', 'Recent']];
   const SEASON_ORDER = ['spring', 'summer', 'autumn', 'winter'];
 
   let _tab = 'now', _timer = null, _remindTimer = null, _lastRemindCheck = null;
@@ -97,12 +97,12 @@
   function _fxHtml(w) {
     const lines = HAP() ? HAP().effectLines(w.h, w.startMs) : [];
     if (!lines.length) return '';
-    return '<div class="ev-fx">' + lines.map(l => '<span class="ev-fx-' + l.tone + '">' + _esc(l.text) + '</span>').join('') + '</div>';
+    return '<div class="ev-fx">' + lines.map(l => '<span class="ev-fx-' + l.tone + '">' + KWIcon.rich(l.text) + '</span>').join('') + '</div>';
   }
   function _remindBtn(w) {
     const on = hasReminder(w.key);
     return '<button type="button" class="ev-remind' + (on ? ' on' : '') + '" data-remind="' + _esc(w.key) + '" title="' + (on ? 'Cancel the reminder' : 'Remind me when it starts') + '">'
-      + (on ? '🔔 Reminder set' : '🔕 Remind me') + '</button>';
+      + (on ? kwi('bell') + ' Reminder set' : kwi('mute') + ' Remind me') + '</button>';
   }
   function _empty(text) { return '<div class="ar-empty">' + text + '</div>'; }
 
@@ -111,12 +111,12 @@
     if (!active.length) {
       const next = windows(ms, ms + UPCOMING_DAYS * DAY).find(w => w.startMs > ms);
       return _empty('No events are running right now.')
-        + (next ? '<div class="ev-next">Next: <b>' + _esc(next.h.icon || '🏮') + ' ' + _esc(next.h.title) + '</b> in ' + _dur(next.startMs - ms)
+        + (next ? '<div class="ev-next">Next: <b>' + KWIcon.rich(next.h.icon || '🏮') + ' ' + _esc(next.h.title) + '</b> in ' + _dur(next.startMs - ms)
           + ' (' + _esc(_when(next.startMs)) + ') <button type="button" class="ar-more" data-tab="upcoming">See the week</button></div>' : '');
     }
     return active.map(w => {
       const pct = Math.max(0, Math.min(100, Math.round((ms - w.startMs) / (w.endMs - w.startMs) * 100)));
-      return '<div class="ev-card ev-live"><div class="ev-card-head"><span class="ev-icon">' + _esc(w.h.icon || '🏮') + '</span>'
+      return '<div class="ev-card ev-live"><div class="ev-card-head"><span class="ev-icon">' + KWIcon.rich(w.h.icon || '🏮') + '</span>'
         + '<div class="ev-card-main"><div class="ev-title">' + _esc(w.h.title) + '</div>'
         + (w.h.flavour ? '<div class="ev-flavour">' + _esc(w.h.flavour) + '</div>' : '') + '</div>'
         + '<div class="ev-left">ends in<br><b>' + _dur(w.endMs - ms) + '</b></div></div>'
@@ -153,7 +153,7 @@
       const day = _localMidnight(Math.max(w.startMs, ms));
       if (day !== lastDay) { html += '<div class="qm-section">' + _esc(day === _localMidnight(ms) ? 'Today' : _dayName(day + 12 * H)) + '</div>'; lastDay = day; }
       const live = w.startMs <= ms;
-      html += '<div class="ev-row' + (live ? ' ev-live' : '') + '"><span class="ev-icon">' + _esc(w.h.icon || '🏮') + '</span>'
+      html += '<div class="ev-row' + (live ? ' ev-live' : '') + '"><span class="ev-icon">' + KWIcon.rich(w.h.icon || '🏮') + '</span>'
         + '<div class="ev-card-main"><div class="ev-title">' + _esc(w.h.title) + (live ? ' <span class="ev-badge">On now</span>' : '') + '</div>'
         + '<div class="ev-times">' + _esc(_time(w.startMs)) + ' – ' + _esc(_time(w.endMs)) + ' (' + _dur(w.endMs - w.startMs) + ') · ' + _utc(w.startMs) + '</div>'
         + _fxHtml(w) + '</div>'
@@ -165,7 +165,7 @@
 
   function _seasonEffects(id) {
     const lines = typeof root.seasonEffectLines === 'function' ? root.seasonEffectLines(id) : [];
-    return lines.length ? '<div class="ev-fx">' + lines.map(l => '<span class="ev-fx-' + (l.good ? 'good' : 'bad') + '">' + _esc(l.text) + '</span>').join('') + '</div>'
+    return lines.length ? '<div class="ev-fx">' + lines.map(l => '<span class="ev-fx-' + (l.good ? 'good' : 'bad') + '">' + KWIcon.rich(l.text) + '</span>').join('') + '</div>'
       : '<div class="ev-fx"><span class="ev-fx-neutral">No changes</span></div>';
   }
 
@@ -175,16 +175,16 @@
     if (typeof root.calcSeasonAt === 'function') {
       const cur = root.calcSeasonAt(wall);
       const pct = Math.round(cur.progress * 100);
-      html += '<div class="qm-section">🍃 This season</div>'
-        + '<div class="ev-card"><div class="ev-card-head"><span class="ev-icon">' + _esc(cur.emoji) + '</span>'
+      html += '<div class="qm-section">' + kwi('leaf') + ' This season</div>'
+        + '<div class="ev-card"><div class="ev-card-head"><span class="ev-icon">' + KWIcon.rich(cur.emoji) + '</span>'
         + '<div class="ev-card-main"><div class="ev-title">' + _esc(cur.name) + ' · Year ' + cur.year + '</div><div class="ev-flavour">' + _esc(cur.flavor) + '</div></div>'
         + '<div class="ev-left">ends in<br><b>' + _dur(cur.msRemaining) + '</b></div></div>'
         + _seasonEffects(cur.id) + '<div class="ev-bar"><span style="width:' + pct + '%"></span></div></div>'
-        + '<div class="qm-section">⏭ Coming seasons</div>';
+        + '<div class="qm-section">Coming seasons</div>';
       let t = wall + cur.msRemaining;
       for (let i = 0; i < 4; i++) {
         const s = root.calcSeasonAt(t + 1);
-        html += '<div class="ev-row"><span class="ev-icon">' + _esc(s.emoji) + '</span><div class="ev-card-main"><div class="ev-title">' + _esc(s.name) + '</div>'
+        html += '<div class="ev-row"><span class="ev-icon">' + KWIcon.rich(s.emoji) + '</span><div class="ev-card-main"><div class="ev-title">' + _esc(s.name) + '</div>'
           + '<div class="ev-times">' + _esc(_when(t)) + ' · lasts ' + _dur(s.msRemaining + 1) + '</div>' + _seasonEffects(s.id) + '</div>'
           + '<div class="ev-side"><span class="ev-in">in ' + _dur(t - wall) + '</span></div></div>';
         t += s.msRemaining + 1;
@@ -194,13 +194,13 @@
     const d = D(), now = _now();
     if (d) {
       const todayMoon = d.moonAt(now);
-      html += '<div class="qm-section">🌙 Moon</div><div class="ev-moons">';
+      html += '<div class="qm-section">' + kwi('moon') + ' Moon</div><div class="ev-moons">';
       for (let i = 0; i < 8; i++) {
         const at = now + i * DAY, m = d.moonAt(at);
-        html += '<div class="ev-moon' + (i === 0 ? ' today' : '') + '" title="' + _esc(m.name) + '"><span class="ev-moon-g">' + m.glyph + '</span>'
+        html += '<div class="ev-moon' + (i === 0 ? ' today' : '') + '" title="' + _esc(m.name) + '"><span class="ev-moon-g">' + kwi('moon' + m.index) + '</span>'
           + '<span class="ev-moon-d">' + _esc(i === 0 ? 'Today' : _dayShort(at)) + '</span></div>';
       }
-      html += '</div><div class="ev-hint">Tonight: ' + todayMoon.glyph + ' ' + _esc(todayMoon.name) + '. Some events and creatures only appear under certain moons or at night.</div>';
+      html += '</div><div class="ev-hint">Tonight: ' + kwi('moon' + todayMoon.index) + ' ' + _esc(todayMoon.name) + '. Some events and creatures only appear under certain moons or at night.</div>';
     }
     return html || _empty('Season information is not available.');
   }
@@ -208,7 +208,7 @@
   function _recentHtml(ms) {
     const list = windows(ms - RECENT_DAYS * DAY, ms).filter(w => w.endMs <= ms).reverse();
     if (!list.length) return _empty('No events in the last 3 days.');
-    return list.map(w => '<div class="ev-row ev-past"><span class="ev-icon">' + _esc(w.h.icon || '🏮') + '</span>'
+    return list.map(w => '<div class="ev-row ev-past"><span class="ev-icon">' + KWIcon.rich(w.h.icon || '🏮') + '</span>'
       + '<div class="ev-card-main"><div class="ev-title">' + _esc(w.h.title) + '</div>'
       + '<div class="ev-times">' + _esc(_when(w.startMs)) + ' – ' + _esc(_time(w.endMs)) + ' (' + _dur(w.endMs - w.startMs) + ')</div>' + _fxHtml(w) + '</div>'
       + '<div class="ev-side"><span class="ev-in">' + _dur(ms - w.endMs) + ' ago</span></div></div>').join('');
@@ -230,7 +230,7 @@
     el.querySelector('.ar-tabs').innerHTML = TABS.map(([key, icon, label]) => {
       const n = c[key];
       return '<button type="button" role="tab" class="ar-tab' + (_tab === key ? ' active' : '') + '" data-tab="' + key + '" aria-selected="' + (_tab === key) + '" title="' + label + '">'
-        + icon + '<span class="ar-tab-label"> ' + label + '</span>' + (n ? ' <span class="ar-tab-n">' + n + '</span>' : '') + '</button>';
+        + kwi(icon) + '<span class="ar-tab-label"> ' + label + '</span>' + (n ? ' <span class="ar-tab-n">' + n + '</span>' : '') + '</button>';
     }).join('');
     const body = el.querySelector('.ev-body'), top = body.scrollTop;
     body.innerHTML = _tab === 'upcoming' ? _upcomingHtml(ms) : _tab === 'seasons' ? _seasonsHtml() : _tab === 'recent' ? _recentHtml(ms) : _nowHtml(ms);
@@ -245,9 +245,9 @@
     el.className = 'qm-backdrop ev-backdrop';
     el.style.display = 'none';
     el.innerHTML = '<div class="qm-card ar-card ev-card-shell" role="dialog" aria-modal="true" aria-labelledby="ev-title">'
-      + '<div class="qm-header"><div class="ar-head"><div class="qm-title" id="ev-title">📅 Events</div>'
+      + '<div class="qm-header"><div class="ar-head"><div class="qm-title" id="ev-title">' + kwi('calendar') + ' Events</div>'
       + '<div class="ar-away">Timed events change the realm while they run. Times are shown in your local time.</div></div>'
-      + '<button type="button" class="qm-close" data-close title="Close" aria-label="Close">✕</button></div>'
+      + '<button type="button" class="qm-close" data-close title="Close" aria-label="Close">' + kwi('close') + '</button></div>'
       + '<div class="ar-tabs" role="tablist"></div><div class="qm-body ev-body"></div></div>';
     el.addEventListener('click', (ev) => {
       const t = ev.target;

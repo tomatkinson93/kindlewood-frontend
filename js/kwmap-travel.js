@@ -1,10 +1,10 @@
 // ══════════════════════════════════════════════════════════════════════════
 //  KWTravelLayer — citizen travel paths on the world map (uifx canvas)
 //
-//  Treasure-map style: a dashed ink trail marching toward an inked ✕, faint
+//  Treasure-map style: a dashed ink trail marching toward an inked , faint
 //  footprints behind the traveller, and the traveller themself — their
 //  species on a little parchment token — walking along at the real pace.
-//  Out-and-back journeys turn round at the ✕ and walk home. Caravans coming
+//  Out-and-back journeys turn round at the and walk home. Caravans coming
 //  TO you are drawn in green.
 //
 //  Data: window.KWTravel (js/travel.js). Called once per frame from
@@ -39,7 +39,7 @@
     return h >>> 0;
   }
 
-  // Resource cargo badges use the game's icon images (newer emoji like 🪵
+  // Resource cargo badges use the game's icon images (newer emoji like 
   // don't draw on Windows 10).
   const RES_SRC = { food: '/assets/foodicon.png', timber: '/assets/woodicon.png', stone: '/assets/stoneicon.png',
                     metal: '/assets/metalicon.png', wealth: '/assets/goldicon.png' };
@@ -161,7 +161,10 @@
     if (im) ctx.drawImage(im, p.x - r * 0.75, y - r * 0.75, r * 1.5, r * 1.5);
     else {
       ctx.font = `${Math.round(r * 1.05)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(j.icon || '🐾', p.x, y + 1);
+      // A known picture is drawn; anything else stays as the character sent.
+      const name = j.icon ? KWIcon.nameOf(j.icon) : 'paw';
+      if (name) KWIcon.paint(ctx, name, p.x, y, Math.round(r * 1.3));
+      else ctx.fillText(j.icon, p.x, y + 1);
     }
     // Cargo badge (caravans) or kind badge.
     const badge = j.cargo ? j.cargo.icon : j.icon;
@@ -201,7 +204,7 @@
       const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
       if (Math.max(...xs) < -margin || Math.min(...xs) > W + margin || Math.max(...ys) < -margin || Math.min(...ys) > H + margin) continue;
       drawn++;
-      // Back leg: walk the same road in reverse; the ✕ is home.
+      // Back leg: walk the same road in reverse; the is home.
       if (ph.leg === 'back') pts = pts.slice().reverse();
       const [behind, ahead, at] = splitAt(pts, ph.p);
       const ink = j.incoming ? INK_IN : INK;
@@ -218,7 +221,7 @@
         ctx.setLineDash([0.5, 7 * scale]); ctx.strokeStyle = ink; ctx.globalAlpha = 0.45; ctx.lineWidth = 3 * scale;
         polyline(ctx, behind); ctx.stroke();
       }
-      // Marching dashes ahead, toward the ✕.
+      // Marching dashes ahead, toward the .
       if (ahead.length > 1) {
         ctx.globalAlpha = 0.9;
         ctx.setLineDash([8 * scale, 6 * scale]);
@@ -228,7 +231,7 @@
       }
       ctx.restore();
 
-      // ✕ marks the spot: pulses in the last minute of the leg.
+      // marks the spot: pulses in the last minute of the leg.
       const left = T.secondsLeft(j, t);
       const pulse = left < 60 ? 1 + 0.18 * Math.sin(anim / 160) : 1;
       drawX(ctx, pts[pts.length - 1], 7 * scale * pulse, X_INK, 0.95);
@@ -265,7 +268,7 @@
     return h ? `${h}h ${m}m` : `${m}m${r ? ' ' + r + 's' : ''}`;
   }
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const OPEN_LABEL = { market: '⚖️ Open Market', quests: '📜 Open Quests', clan: '🛡️ Open Clan', outpost: '⛺ Manage outpost', dungeon: '💀 Open the dungeon' };
+  const OPEN_LABEL = { market: ['market', 'Open Market'], quests: ['quests', 'Open Quests'], clan: ['clan', 'Open Clan'], outpost: ['tent', 'Manage outpost'], dungeon: ['skull', 'Open the dungeon'] };
 
   // Live bits (refreshed every frame without rebuilding the card, so its
   // buttons stay put): leg label, progress, time left.
@@ -284,17 +287,17 @@
     const b = liveBits(j);
     const legLabel = b.legLabel, pct = b.pct, when = b.when;
     return `
-      <div class="kwt-head"><span class="kwt-icon">${esc(j.icon || '🐾')}</span>
+      <div class="kwt-head"><span class="kwt-icon">${j.icon ? KWIcon.rich(j.icon) : kwi('paw')}</span>
         <div><div class="kwt-name">${esc(j.citizen && j.citizen.name)}</div>
         <div class="kwt-kind">${esc(KIND_LABEL[j.kind] || 'Traveller')}<span class="kwt-leg">${legLabel ? ' · ' + legLabel : ''}</span>${j.incoming ? ' · coming to you' : ''}</div></div>
-        ${pinned ? '<button type="button" class="kwt-x" data-kwt="close" aria-label="Close">✕</button>' : ''}</div>
+        ${pinned ? '<button type="button" class="kwt-x" data-kwt="close" aria-label="Close">' + kwi('close') + '</button>' : ''}</div>
       <div class="kwt-title">${esc(j.title)}</div>
       ${j.detail ? `<div class="kwt-detail">${esc(j.detail)}</div>` : ''}
       <div class="kwt-bar"><div class="kwt-fill" style="width:${pct}%"></div></div>
       <div class="kwt-when">${when}</div>
       ${pinned ? `<div class="kwt-acts">
-        <button type="button" data-kwt="goto">📍 Show destination</button>
-        ${OPEN_LABEL[j.open] ? `<button type="button" data-kwt="open">${OPEN_LABEL[j.open]}</button>` : ''}
+        <button type="button" data-kwt="goto">${kwi('pin')} Show destination</button>
+        ${OPEN_LABEL[j.open] ? `<button type="button" data-kwt="open">${kwi(OPEN_LABEL[j.open][0])} ${OPEN_LABEL[j.open][1]}</button>` : ''}
       </div>` : '<div class="kwt-hint">Click for more</div>'}`;
   }
 

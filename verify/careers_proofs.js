@@ -9,6 +9,7 @@
 //      reveal card, realtime toasts.
 //   5. Wiring: script/style tags, realtime handlers, citizens.js hooks.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const SERVER = process.env.KW_SERVER_DIR || path.join(ROOT, '..', 'kindlewood-server');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');

@@ -63,6 +63,13 @@
     return n;
   }
 
+  // One drawn icon from the sprite (js/icons.js), as an element.
+  function iconEl(name) {
+    var holder = document.createElement('span');
+    holder.innerHTML = window.KWIcon ? window.KWIcon.html(name) : '';
+    return holder.firstChild || document.createTextNode('');
+  }
+
   /* ── Reading the existing nav ────────────────────────────────────────── */
 
   function labelFor(btn) {
@@ -103,13 +110,13 @@
   var EXTRAS = [
     // Places are otherwise only reachable by finding their tile on the map or
     // going through the settlement panel.
-    { group: 'Places', label: 'Tavern',  glyph: '🍺', fn: function () { window.visitTavern(); },      needs: 'visitTavern' },
-    { group: 'Places', label: 'Fishing', glyph: '🎣', fn: function () { window.visitFishingPost(); }, needs: 'visitFishingPost' },
-    { group: 'Adventure', label: 'Journeys', glyph: '🧭', fn: function () { window.KWJourneys.open(); }, needs: 'openJourneys' },
-    { group: 'Places', label: 'Outposts', glyph: '⛺', fn: function () { window.switchTab('outposts'); }, needs: 'switchTab', sheet: true },
-    { group: 'You',   label: 'Profile',    glyph: '👤', fn: function () { window.openProfile(); },           needs: 'openProfile' },
-    { group: 'You',   label: 'Settings',   glyph: '⚙',       fn: function () { window.openSettingsPopover(); },   needs: 'openSettingsPopover' },
-    { group: 'You',   label: 'Help',       glyph: '❓',       fn: function () { window.showCommunityTab('help'); },needs: 'showCommunityTab' }
+    { group: 'Places', label: 'Tavern',  glyph: 'tankard', fn: function () { window.visitTavern(); },      needs: 'visitTavern' },
+    { group: 'Places', label: 'Fishing', glyph: 'rod', fn: function () { window.visitFishingPost(); }, needs: 'visitFishingPost' },
+    { group: 'Adventure', label: 'Journeys', glyph: 'events', fn: function () { window.KWJourneys.open(); }, needs: 'openJourneys' },
+    { group: 'Places', label: 'Outposts', glyph: 'tent', fn: function () { window.switchTab('outposts'); }, needs: 'switchTab', sheet: true },
+    { group: 'You',   label: 'Profile',    glyph: 'person', fn: function () { window.openProfile(); },           needs: 'openProfile' },
+    { group: 'You',   label: 'Settings',   glyph: 'gear', fn: function () { window.openSettingsPopover(); },   needs: 'openSettingsPopover' },
+    { group: 'You',   label: 'Help',       glyph: 'ask', fn: function () { window.showCommunityTab('help'); },needs: 'showCommunityTab' }
   ];
 
   /* ── Sheets ─────────────────────────────────────────────────────────── */
@@ -201,7 +208,7 @@
       if (x.needs && typeof window[x.needs] !== 'function') return;
       buckets[x.group].push({
         label: x.label,
-        icon: document.createTextNode(x.glyph),
+        icon: iconEl(x.glyph),
         run: x.fn,
         sheet: x.sheet
       });
@@ -258,11 +265,11 @@
   /* ── Build: shell DOM ───────────────────────────────────────────────── */
 
   var TABS = [
-    { id: 'map',        glyph: '🗺', label: 'Map' },
-    { id: 'settlement', glyph: '🏛', label: 'Settlement' },
-    { id: 'citizens',   glyph: '🧍', label: 'Citizens' },
-    { id: 'battles',    glyph: '⚔',       label: 'Battles' },
-    { id: 'more',       glyph: '☰',       label: 'More' }
+    { id: 'map',        glyph: 'map', label: 'Map' },
+    { id: 'settlement', glyph: 'wonder', label: 'Settlement' },
+    { id: 'citizens',   glyph: 'people', label: 'Citizens' },
+    { id: 'battles',    glyph: 'battles', label: 'Battles' },
+    { id: 'more',       glyph: 'menu', label: 'More' }
   ];
 
   function onTab(id) {
@@ -332,7 +339,8 @@
     htxt.appendChild(el('div', 'kw-sheet-title', 'Everything'));
     htxt.appendChild(el('div', 'kw-sheet-sub', 'grouped, one tap away'));
     head.appendChild(htxt);
-    var close = el('button', 'kw-sheet-close', '✕');
+    var close = el('button', 'kw-sheet-close');
+    close.appendChild(iconEl('close'));
     close.type = 'button';
     close.setAttribute('aria-label', 'Close');
     close.addEventListener('click', function () { closeSheets(); setActiveTab('map'); });
@@ -347,10 +355,11 @@
     var fabs = el('div', 'kw-fabs');
     fabs.id = 'kw-fabs';
     [
-      { g: '🧭', t: 'Scout',  fn: 'actionScout' },
-      { g: '🏘', t: 'Centre', fn: 'centreCamera' }
+      { g: 'spyglass', t: 'Scout',  fn: 'actionScout' },
+      { g: 'home', t: 'Centre', fn: 'centreCamera' }
     ].forEach(function (f) {
-      var b = el('button', 'kw-fab', f.g);
+      var b = el('button', 'kw-fab');
+      b.appendChild(iconEl(f.g));
       b.type = 'button';
       b.title = f.t;
       b.setAttribute('aria-label', f.t);
@@ -375,7 +384,9 @@
       var b = el('button', 'kw-tab' + (t.id === 'map' ? ' on' : ''));
       b.type = 'button';
       b.setAttribute('data-tab', t.id);
-      b.appendChild(el('span', 'kw-tab-g', t.glyph));
+      var tg = el('span', 'kw-tab-g');
+      tg.appendChild(iconEl(t.glyph));
+      b.appendChild(tg);
       b.appendChild(el('span', 'kw-tab-t', t.label));
       b.appendChild(el('span', 'kw-tab-dot'));
       b.addEventListener('click', function () { onTab(t.id); });

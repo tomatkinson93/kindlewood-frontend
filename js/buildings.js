@@ -57,9 +57,9 @@ function renderBuildingsPanel() {
             ? `<button class="building-upgrade-btn" onclick="buildBuilding('${b.id}')" aria-label="Move up">↑</button>`
             : `<span class="building-maxed">MAX</span>`}
           ${b.id === 'guild_hall' && typeof openClanPanel === 'function'
-            ? `<button class="building-upgrade-btn" onclick="openClanPanel()" title="Clan" aria-label="Clan">🛡️</button>`
+            ? `<button class="building-upgrade-btn" onclick="openClanPanel()" title="Clan" aria-label="Clan">${kwi('clan')}</button>`
             : ''}
-          <button class="building-remove-btn" onclick="confirmRemoveBuilding('${b.id}','${b.label}')" title="Demolish" aria-label="Demolish">🗑</button>
+          <button class="building-remove-btn" onclick="confirmRemoveBuilding('${b.id}','${b.label}')" title="Demolish" aria-label="Demolish">${kwi('trash')}</button>
         </div>
       </div>
     `).join('');
@@ -107,9 +107,9 @@ function discountText(b) {
           <div class="building-card-info">
             <div class="building-name" style="opacity:.5">${b.label}</div>
             <div class="building-cost" style="color:rgba(192,221,151,.3)">${b.researchMet === false
-              ? `📚 Study ${b.researchLabel || 'it'} at a Library first`
+              ? `${kwi('book')} Study ${b.researchLabel || 'it'} at a Library first`
               : b.tierMet === false && b.minTier
-              ? `🔒 Requires a ${b.minTier.charAt(0).toUpperCase() + b.minTier.slice(1)} settlement`
+              ? `${kwi('lock')} Requires a ${b.minTier.charAt(0).toUpperCase() + b.minTier.slice(1)} settlement`
               : 'Requires more buildings'}</div>
           </div>
         </div>
@@ -222,7 +222,8 @@ function showBuildToast(msg, type='success') {
     toast.setAttribute('aria-live', 'polite');
     document.body.appendChild(toast);
   }
-  toast.textContent = msg;
+  // Escaped first, then any picture character it knows is drawn (js/icons.js).
+  toast.innerHTML = KWIcon.rich(msg);
   toast.className = `build-toast ${type}`;
   toast.style.opacity = '1';
   clearTimeout(toast._timeout);
@@ -336,7 +337,7 @@ async function cheatHealAllInjuries() {
   }
 }
 
-// Dev Tools are admin-only. The ⚗ button stays hidden until /api/game/time/me
+// Dev Tools are admin-only. The button stays hidden until /api/game/time/me
 // (KWClock.me()) says this user is an admin; every Dev Tools route also checks
 // requireAdmin on the server, so bypassing the UI gets a 403.
 function _kwIsAdmin() {
@@ -346,7 +347,7 @@ function _kwIsAdmin() {
 function _syncCheatButton() {
   const admin = _kwIsAdmin();
   document.querySelectorAll('.btn-cheat, .kw-admin-only').forEach(b => { b.style.display = admin ? '' : 'none'; });
-  // Admins only: fetch Dev Tools now, so ⚗ opens at once (js/dev-tools.js).
+  // Admins only: fetch Dev Tools now, so opens at once (js/dev-tools.js).
   if (admin && window.KWDevTools) KWDevTools.load().catch(() => {});
   if (!admin) document.getElementById('cheat-modal')?.classList.remove('open');
 }
@@ -626,7 +627,7 @@ async function applyCheatExtras(amount) {
   } catch (e) { console.error(e); }
 }
 
-// Dev Tools → 🍽 Famine banner: really empty the stores (the cheat floors at
+// Dev Tools → Famine banner: really empty the stores (the cheat floors at
 // 0), then show the town's real famine state from the server. Loading the
 // settlement first banks the food grown while away, so it doesn't refill.
 async function cheatEmptyFood() {
@@ -690,12 +691,12 @@ function _renderQaList() {
   const archived = _qaQuests.filter(q => q.archived);
 
   const row = q => '<div class="qa-row' + (q.archived ? ' qa-archived' : '') + '">'
-    + '<span class="qa-row-icon">' + (q.icon||'📜') + '</span>'
-    + '<span class="qa-row-type qa-type-' + q.quest_type + '">' + (q.quest_type === 'party' ? '👥' : '🗡') + '</span>'
-    + '<span class="qa-row-title">' + q.title + (q.quest_source === 'clan' ? ' <span class="qa-src-tag" title="Clan quest (min clan level ' + (q.clan_min_level || 1) + ')">🛡️ Clan L' + (q.clan_min_level || 1) + '</span>' : q.quest_source === 'settlement' ? ' <span class="qa-src-tag">🏡</span>' : '') + '</span>'
+    + '<span class="qa-row-icon">' + (q.icon||kwi('quests')) + '</span>'
+    + '<span class="qa-row-type qa-type-' + q.quest_type + '">' + (q.quest_type === 'party' ? kwi('people') : kwi('sword')) + '</span>'
+    + '<span class="qa-row-title">' + q.title + (q.quest_source === 'clan' ? ' <span class="qa-src-tag" title="Clan quest (min clan level ' + (q.clan_min_level || 1) + ')">Clan L' + (q.clan_min_level || 1) + '</span>' : q.quest_source === 'settlement' ? ' <span class="qa-src-tag">' + kwi('home') + '</span>' : '') + '</span>'
     + '<span class="qa-row-diff">' + Math.round(q.base_success*100) + '%</span>'
     + '<div class="qa-row-btns">'
-    + '<button class="qa-btn" data-id="' + q.id + '" onclick="qa_showForm(this.dataset.id)" aria-label="Edit">✏</button>'
+    + '<button class="qa-btn" data-id="' + q.id + '" onclick="qa_showForm(this.dataset.id)" aria-label="Edit">' + kwi('pencil') + '</button>'
     + (q.archived
         ? '<button class="qa-btn qa-btn-archive" data-id="' + q.id + '" onclick="qa_setArchived(this.dataset.id,false)" aria-label="Restore">↩</button>'
         : '<button class="qa-btn qa-btn-archive" data-id="' + q.id + '" onclick="qa_setArchived(this.dataset.id,true)" aria-label="Archive">🗄</button>'
@@ -737,7 +738,7 @@ function qa_showForm(id) {
   wrap.style.display = 'block';
   wrap.innerHTML = '<div class="qa-form">'
     + '<div class="qa-form-header">' + (isNew ? '＋ New Quest' : 'Edit: ' + q.title)
-    + '<button onclick="document.getElementById(\'qa-form-wrap\').style.display=\'none\'" style="margin-left:auto;background:none;border:none;color:rgba(192,221,151,.5);cursor:pointer;font-size:14px" aria-label="Close">✕</button></div>'
+    + '<button onclick="document.getElementById(\'qa-form-wrap\').style.display=\'none\'" style="margin-left:auto;background:none;border:none;color:rgba(192,221,151,.5);cursor:pointer;font-size:14px" aria-label="Close">' + kwi('close') + '</button></div>'
 
     // ── Identity ──
     + '<div class="qa-section-label">Identity</div>'
@@ -754,14 +755,14 @@ function qa_showForm(id) {
     + '<div class="ce-grid">'
     + '<div class="ce-field"><label>Source ' + tip('Where does this quest appear? Tavern = Notice Board. Settlement = given by an NPC village at a required trust level.') + '</label>'
     + '<select class="ce-input" id="qa-source" onchange="_qaToggleSourceFields()">'
-    + '<option value="tavern"' + (q?.quest_source!=='settlement'?' selected':'') + '>🍺 Tavern (Notice Board)</option>'
-    + '<option value="settlement"' + (q?.quest_source==='settlement'?' selected':'') + '>🏡 Settlement Quest</option>'
-    + '<option value="clan"' + (q?.quest_source==='clan'?' selected':'') + '>🛡️ Clan Quest (Clan panel board)</option>'
+    + '<option value="tavern"' + (q?.quest_source!=='settlement'?' selected':'') + '>Tavern (Notice Board)</option>'
+    + '<option value="settlement"' + (q?.quest_source==='settlement'?' selected':'') + '>Settlement Quest</option>'
+    + '<option value="clan"' + (q?.quest_source==='clan'?' selected':'') + '>Clan Quest (Clan panel board)</option>'
     + '</select></div>'
     + '<div class="ce-field"><label>Quest Type</label>'
     + '<select class="ce-input" id="qa-type">'
-    + '<option value="solo"' + (q?.quest_type!=='party'?' selected':'') + '>🗡 Solo</option>'
-    + '<option value="party"' + (q?.quest_type==='party'?' selected':'') + '>👥 Party</option>'
+    + '<option value="solo"' + (q?.quest_type!=='party'?' selected':'') + '>Solo</option>'
+    + '<option value="party"' + (q?.quest_type==='party'?' selected':'') + '>Party</option>'
     + '</select></div>'
     + '</div>'
     + '<div id="qa-settlement-fields" style="margin-top:6px">'
@@ -818,7 +819,7 @@ function qa_showForm(id) {
     + '</div>'
 
     // ── Combat ──
-    + '<div class="qa-section-label" style="margin-top:10px">⚔ Combat ' + tip('Optional. If chance > 0, a battle may trigger at a random point during the quest. Players choose at accept-time whether to play it or auto-resolve.') + '</div>'
+    + '<div class="qa-section-label" style="margin-top:10px">' + kwi('battles') + ' Combat ' + tip('Optional. If chance > 0, a battle may trigger at a random point during the quest. Players choose at accept-time whether to play it or auto-resolve.') + '</div>'
     + '<div class="ce-grid">'
     +   '<div class="ce-field"><label>Combat chance (0–100%) ' + tip('0 = peaceful, 50 = guard duty, 100 = always fights. Examples: Herb Picking 0%, Caravan Guard 50%, Slay the Dragon 100%.') + '</label>'
     +     '<input class="ce-input" type="number" min="0" max="100" id="qa-combat-chance" value="' + (q?.combat_chance ?? 0) + '"></div>'
@@ -833,7 +834,7 @@ function qa_showForm(id) {
     + '<div class="qa-section-label" style="margin-top:10px">Item Drops ' + tip('Items that can drop on quest success. Each drop has a % chance. e.g. 25% = roughly 1 in 4 runs.') + ' <button onclick="_qaAddDropRow()" style="margin-left:8px;padding:1px 8px;font-size:10px;background:rgba(192,221,151,.1);border:1px solid rgba(192,221,151,.2);border-radius:4px;color:rgba(192,221,151,.7);cursor:pointer">+ Add Drop</button></div>'
     + '<div id="qa-drop-rows" style="display:flex;flex-direction:column;gap:5px"></div>'
 
-    + '<button class="cheat-all-btn" style="margin-top:12px" onclick="qa_save(' + (!isNew ? ("'" + id + "'") : 'null') + ')">💾 ' + (isNew ? 'Create Quest' : 'Save Changes') + '</button>'
+    + '<button class="cheat-all-btn" style="margin-top:12px" onclick="qa_save(' + (!isNew ? ("'" + id + "'") : 'null') + ')">' + kwi('save') + ' ' + (isNew ? 'Create Quest' : 'Save Changes') + '</button>'
     + '</div>';
 
   // Toggle fields based on type/source
@@ -878,7 +879,7 @@ function _qaRenderDropRows() {
     '<div style="background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.06);border-radius:6px;padding:8px;margin-bottom:5px">'
     + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">'
     + '<span style="font-size:10px;color:rgba(192,221,151,.5)">Drop ' + (i+1) + '</span>'
-    + '<button onclick="_qaRemoveDropRow(' + i + ')" style="background:rgba(220,80,60,.15);border:1px solid rgba(220,80,60,.25);border-radius:4px;color:#e07a6a;cursor:pointer;padding:2px 8px;font-size:11px">✕ Remove</button>'
+    + '<button onclick="_qaRemoveDropRow(' + i + ')" style="background:rgba(220,80,60,.15);border:1px solid rgba(220,80,60,.25);border-radius:4px;color:#e07a6a;cursor:pointer;padding:2px 8px;font-size:11px">' + kwi('close') + ' Remove</button>'
     + '</div>'
     + '<div class="ce-grid" style="margin-bottom:6px">'
     + '<div class="ce-field"><label>Item from library</label><select class="ce-input" id="qa-drop-tmpl-' + i + '" onchange="_qaDropFromTemplate(' + i + ',this)">' + tmplOpts + '</select></div>'
@@ -961,7 +962,7 @@ function _qaRenderReqRows() {
     + '</select>'
     + '<input class="ce-input" placeholder="What they do" id="qa-req-desc-' + i + '" value="' + (r.desc||'') + '">'
     + (rows.length > 1
-        ? '<button onclick="_qaRemoveReqRow(' + i + ')" style="background:rgba(220,80,60,.15);border:1px solid rgba(220,80,60,.25);border-radius:4px;color:#e07a6a;cursor:pointer;padding:0 6px;font-size:12px;flex-shrink:0" aria-label="Close">✕</button>'
+        ? '<button onclick="_qaRemoveReqRow(' + i + ')" style="background:rgba(220,80,60,.15);border:1px solid rgba(220,80,60,.25);border-radius:4px;color:#e07a6a;cursor:pointer;padding:0 6px;font-size:12px;flex-shrink:0" aria-label="Close">' + kwi('close') + '</button>'
         : '<span style="width:26px"></span>')
     + '</div>'
   ).join('');
@@ -1224,9 +1225,9 @@ async function loadWorldInfo() {
         '<span><b>Current world</b>: ' + (cur.map_w || '?') + '×' + (cur.map_h || '?') +
         (cur.current_seed ? ' · seed <code>' + cur.current_seed + '</code>' : '') + '</span>' +
         '<span class="wi-archive">' + (arc
-          ? '📦 Archive: ' + arc.map_w + '×' + arc.map_h + (arc.seed ? ' · seed ' + arc.seed : '') +
+          ? kwi('crate') + ' Archive: ' + arc.map_w + '×' + arc.map_h + (arc.seed ? ' · seed ' + arc.seed : '') +
             ' · ' + new Date(arc.archived_at).toLocaleString()
-          : '📦 No archive') + '</span>';
+          : kwi('crate') + ' No archive') + '</span>';
     }
     // Pre-fill dims to current so "Wipe & Regenerate" defaults to same size.
     if (wIn && cur.map_w) wIn.value = cur.map_w;
@@ -1893,7 +1894,7 @@ function _qaTimeWindowFields(q) {
   const ids = (window.KWDayCycle && KWDayCycle.MOON_IDS) || ['new', 'waxing_crescent', 'first_quarter', 'waxing_gibbous', 'full', 'waning_gibbous', 'last_quarter', 'waning_crescent'];
   const glyph = i => (window.KWDayCycle && KWDayCycle.MOON_GLYPHS && KWDayCycle.MOON_GLYPHS[i]) || '●';
   const phases = [['dawn', 'Dawn'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']];
-  return '<div class="qa-section-label" style="margin-top:10px">🕯 Time window <span class="qa-tip" title="Tavern quests only: tick phases or moons to make this a time-limited quest. It then shows on every player\'s board during those times, outside the daily rotation. None ticked = a normal quest.">?</span></div>'
+  return '<div class="qa-section-label" style="margin-top:10px">' + kwi('candle') + ' Time window <span class="qa-tip" title="Tavern quests only: tick phases or moons to make this a time-limited quest. It then shows on every player\'s board during those times, outside the daily rotation. None ticked = a normal quest.">?</span></div>'
     + '<div class="qa-time-window" style="display:flex;gap:12px;flex-wrap:wrap">'
     + phases.map(([id, name]) => '<label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer"><input type="checkbox" class="qa-phase" value="' + id + '"' + (ph.indexOf(id) >= 0 ? ' checked' : '') + '> ' + name + '</label>').join('')
     + '</div>'

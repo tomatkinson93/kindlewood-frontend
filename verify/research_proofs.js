@@ -10,6 +10,7 @@
 //   5. No Library: the tree still shows, Study disabled; focus; realtime.
 //   6. Wiring: tags, realtime, settlement view, Stores link, twin file.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const SERVER_DEFS = path.join(process.env.KW_SERVER_DIR || path.join(ROOT, '..', 'kindlewood-server'), 'lib', 'research_defs.js');
@@ -137,11 +138,11 @@ console.log('4. Detail panel');
   w.KWLibrary._select('furnaces'); w.KWLibrary._render();
   let d = els['rs-detail'].innerHTML;
   check('4a. a chosen project opens its details', !els['rs-detail'].hidden && /Hotter Furnaces I/.test(d) && /Metallurgy/.test(d) && /Era II — Workings/.test(d));
-  check('4b. unlocks, prerequisites ticked, cost', /\+15% Smelter speed/.test(d) && /rs-ok">✓ 🔥 Smelting/.test(d) && /300 research points/.test(d));
+  check('4b. unlocks, prerequisites ticked, cost', /\+15% Smelter speed/.test(d) && /rs-ok"><svg class="kwi kwi-check".*?<\/svg> 🔥 Smelting/.test(d) && /300 research points/.test(d));
   check('4c. open: Study now and Add to queue', /data-rs="start" data-key="furnaces"/.test(d) && /Study now/.test(d) && /data-rs="queue" data-key="furnaces"/.test(d) && !/Finish now/.test(d));
   w.KWLibrary._select('assaying'); w.KWLibrary._render();
   d = els['rs-detail'].innerHTML;
-  check('4d. locked: why, what is missing, and queueing adds it first', /🔒 Study Shoring first\./.test(d) && /rs-miss">✗ 🪵 Shoring/.test(d) && !/data-rs="start"/.test(d) && /Add to queue<\/button>/.test(d));
+  check('4d. locked: why, what is missing, and queueing adds it first', /<svg class="kwi kwi-lock".*?<\/svg> Study Shoring first\./.test(d) && /rs-miss"><svg class="kwi kwi-close".*?<\/svg> 🪵 Shoring/.test(d) && !/data-rs="start"/.test(d) && /Add to queue<\/button>/.test(d));
   w.KWLibrary._select('bellows'); w.KWLibrary._render();
   check('4e. "adds 1 first" when a prerequisite isn\'t planned yet', /Add to queue \(adds 1 first\)/.test(els['rs-detail'].innerHTML));
   w.KWLibrary._select('shoring'); w.KWLibrary._render();
@@ -169,7 +170,7 @@ console.log('4. Detail panel');
   check('4i. no choice: no panel', els['rs-detail'].hidden === true);
   const A = makeEnv(true);
   A.w.KWLibrary.open(); A.w.KWLibrary._setState(stateWith()); A.w.KWLibrary._select('shoring'); A.w.KWLibrary._render();
-  check('4j. admins: Finish now and Reset', /⚡ Finish now/.test(A.els['rs-detail'].innerHTML) && /Reset/.test(A.els['rs-adminbar'].innerHTML) && els['rs-adminbar'].innerHTML === '');
+  check('4j. admins: Finish now and Reset', /<svg class="kwi kwi-energy".*?<\/svg> Finish now/.test(A.els['rs-detail'].innerHTML) && /Reset/.test(A.els['rs-adminbar'].innerHTML) && els['rs-adminbar'].innerHTML === '');
 }
 
 console.log('5. No Library; realtime');

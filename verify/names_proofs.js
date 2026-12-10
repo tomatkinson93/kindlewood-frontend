@@ -60,7 +60,7 @@ console.log('2. The known places');
   check('2a. outpost owner and claim owner on the tile panel', /\$\{escHtml\(tile\.outpost\.owner\)\}'s outpost stands here/.test(M) && /claimed by \$\{escHtml\(tile\.claim_owner\)\}/.test(M));
   check('2b. the town name on the tier card', /tier-card-sett-name">' \+ escHtml\(settlementName\)/.test(M));
   check('2c. Ruler box and View Profile data attributes', /escHtml\(s\.username\|\|'—'\)/.test(M) && /data-username="' \+ escHtml\(s\.username/.test(M) && /data-name="' \+ escHtml\(s\.name/.test(M));
-  check('2d. event toasts are plain text', /toast\.querySelector\('\.toast-msg'\)\.textContent = message/.test(M) && !/'<span class="toast-msg">' \+ message/.test(M));
+  check('2d. event toasts are escaped text, with known pictures drawn as icons', /const body = KWIcon\.rich\(message\);/.test(M) && /toast\.querySelector\('\.toast-msg'\)\.innerHTML = body/.test(M) && !/'<span class="toast-msg">' \+ message/.test(M) && !/\.innerHTML = message/.test(M));
   check('2e. the events feed escapes each message', /ef-message">\$\{escHtml\(ev\.message\)\}/.test(read('js/events.js')));
   check('2f. escHtml escapes < > " & and \'', /&amp;/.test(read('js/profile.js')) && /&lt;/.test(read('js/profile.js')) && /&quot;/.test(read('js/profile.js')) && /&#39;/.test(read('js/profile.js')));
 }

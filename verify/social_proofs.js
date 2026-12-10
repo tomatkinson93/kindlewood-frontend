@@ -4,6 +4,7 @@
 // (kindlewood-server scripts/social_test.js); these are the screen's rules.
 //   node verify/social_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -73,7 +74,7 @@ console.log('3. Who, and what about');
     && K._topicNote('music', a, b, known).text === '♥ Hazel' && K._topicNote('gossip', a, b, known).tone === 'bad' && K._topicNote('gossip', a, b, known).text === '💤 Poppy');
   check('3e. tried and ordinary for both: "Neither minds"; never tried: nothing', K._topicNote('stars', a, b, known).text === 'Neither minds' && K._topicNote('herbs', a, b, known).text === '' && K._topicNote('herbs', a, b, {}).tone === '');
   check('3f. "Anything" comes first and sends no topic (the server picks)', /const list = \[ANY\]\.concat\(topics\(\)\)/.test(SJ) && /topic: el\.dataset\.topic === ANY\.key \? null : el\.dataset\.topic/.test(SJ));
-  check('3g. the window is a KWWindow: who first, then what about, with a way back', /id: 'talk', icon: '💬', size: 'M'/.test(SJ) && /data-action="who"/.test(SJ) && /data-action="back"/.test(SJ) && /data-action="topic"/.test(SJ));
+  check('3g. the window is a KWWindow: who first, then what about, with a way back', /id: 'talk', icon: 'chat', size: 'M'/.test(SJ) && /data-action="who"/.test(SJ) && /data-action="back"/.test(SJ) && /data-action="topic"/.test(SJ));
 }
 
 console.log('4. What a chat teaches, and how it is told');

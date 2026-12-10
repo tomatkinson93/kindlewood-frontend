@@ -21,7 +21,7 @@
 //  then it is gone and another opens somewhere else. The map draws a skull on
 //  the tile (js/kwmap-dungeons.js); the tile's panel shows the dungeon's card
 //  and takes the party of four (tileHtml, wireTile); The Land → Dungeons
-//  lists the ones this town has found (listOpen). Dev Tools → 💀 Dungeons can
+//  lists the ones this town has found (listOpen). Dev Tools → Dungeons can
 //  still start a test dungeon or a generated one, and can make the map's
 //  dungeons come and go (devOpen).
 //
@@ -52,11 +52,11 @@
   };
   const pct = n => Math.round((Number(n) || 0) * 100);
   const list = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
-  // "🪙 12 wealth · 📦 Hide ×2", or the given words when there is nothing.
+  // "12 wealth · Hide ×2", or the given words when there is nothing.
   function lootLine(loot, none) {
     const parts = [];
-    if (loot && loot.wealth > 0) parts.push(`🪙 ${loot.wealth} wealth`);
-    ((loot && loot.items) || []).forEach(i => parts.push(`${i.icon || '📦'} ${i.name} ×${i.qty}`));
+    if (loot && loot.wealth > 0) parts.push(`${loot.wealth} wealth`);
+    ((loot && loot.items) || []).forEach(i => parts.push(`${i.icon ? i.icon + ' ' : ''}${i.name} ×${i.qty}`));
     return parts.length ? parts.join(' · ') : (none || 'Nothing yet');
   }
   function subtitle(run) {
@@ -71,7 +71,7 @@
   function questLineHtml(q) {
     if (!q) return '';
     const pay = lootLine(q.reward, '');
-    return `<p class="kwdg-quest-line">📜 <b>${esc(q.kind === 'story' ? q.title : 'A contract from the tavern')}</b>${pay ? `: a clear pays ${esc(pay)} on top of what they find.` : '.'}</p>`;
+    return `<p class="kwdg-quest-line">${kwi('quests')} <b>${esc(q.kind === 'story' ? q.title : 'A contract from the tavern')}</b>${pay ? `: a clear pays ${esc(pay)} on top of what they find.` : '.'}</p>`;
   }
   // What a room is, in words, for screen readers and the tooltip.
   function roomWords(r) {
@@ -85,16 +85,16 @@
 
   // ── Markup (pure) ───────────────────────────────────────────────────────
   // A face: the battle screen's own (css/tactics.css), filled from the villager sheet after each paint (faces, below).
-  const faceHtml = big => `<span class="kwtc-hero-face kwdg-face${big ? ' is-big' : ''}" aria-hidden="true"><i>🙂</i><canvas width="88" height="88"></canvas></span>`;
+  const faceHtml = big => `<span class="kwtc-hero-face kwdg-face${big ? ' is-big' : ''}" aria-hidden="true"><i>${kwi('calm')}</i><canvas width="88" height="88"></canvas></span>`;
   const first = n => String(n || '').split(' ')[0];
 
   // ── The omen at the door (the server's lib/dungeon_bonds.js) ─────────────
   // Three cards, face down. The party draws one: a blessing or a curse for as long as it is inside. What each holds
   // is the server's; the screen is told only after the draw, and then turns all three over (the one drawn first).
   const ORD = ['first', 'second', 'third'];
-  const cardBack = '<span class="kwdg-omen-back" aria-hidden="true"><span>✦</span></span>';
+  const cardBack = '<span class="kwdg-omen-back" aria-hidden="true"><span>' + kwi('spark') + '</span></span>';
   function omenHtml(p) {
-    return `<div class="kw-box kwdg-pending kwdg-omen"><div class="kw-box-title">✦ The omen</div><p>${esc(p.text || '')}</p>`
+    return `<div class="kw-box kwdg-pending kwdg-omen"><div class="kw-box-title">${kwi('spark')} The omen</div><p>${esc(p.text || '')}</p>`
       + `<div class="kwdg-omen-row" role="group" aria-label="Three cards, face down">`
       + Array.from({ length: p.cards || 3 }, (_, i) => `<button type="button" class="kwdg-omen-c" data-action="choose" data-option="omen:${i}" aria-label="Draw the ${ORD[i] || 'next'} card"><span class="kwdg-omen-in">${cardBack}</span></button>`).join('')
       + `</div><p class="kw-note">Choose one. Whatever it is, the party carries it until it leaves.</p></div>`;
@@ -102,7 +102,7 @@
   function omenShownHtml(omen) {
     if (!omen || !omen.cards) return '';
     const got = omen.cards[omen.picked] || {};
-    return `<div class="kw-box kwdg-omen is-drawn" role="status"><div class="kw-box-title">✦ The omen: ${got.kind === 'curse' ? 'a curse' : 'a blessing'}</div>`
+    return `<div class="kw-box kwdg-omen is-drawn" role="status"><div class="kw-box-title">${kwi('spark')} The omen: ${got.kind === 'curse' ? 'a curse' : 'a blessing'}</div>`
       + `<div class="kwdg-omen-row">` + omen.cards.map((c, i) => `<div class="kwdg-omen-c is-shown is-${esc(c.kind)} ${i === omen.picked ? 'is-drawn' : 'is-left'}"${i === omen.picked ? '' : ' aria-hidden="true"'}><span class="kwdg-omen-in">${cardBack}`
         + `<span class="kwdg-omen-front"><span class="kwdg-omen-ico" aria-hidden="true">${esc(c.icon)}</span><b>${esc(c.name)}</b><i>${c.kind === 'curse' ? 'Curse' : 'Blessing'}</i><small>${esc(c.says)}</small></span></span></div>`).join('') + `</div>`
       + `<p><b>${esc(got.icon || '')} ${esc(got.name || '')}.</b> ${esc(got.says || '')} The other two are what the party did not draw.</p></div>`;
@@ -114,22 +114,22 @@
   function talkPickHtml(tk, st) {
     if (!tk) return '';
     const sel = (st && st.who) || [], topic = st && st.topic, a = tk.members.find(m => m.id === sel[0]), b = tk.members.find(m => m.id === sel[1]);
-    const marks = key => [a, b].filter(Boolean).map(m => ((m.known.likes || []).includes(key) ? `<span title="${esc(first(m.name))} is known to like this">💛</span>` : m.known.dull === key ? `<span title="${esc(first(m.name))} is known to find this dull">💤</span>` : '')).join('');
+    const marks = key => [a, b].filter(Boolean).map(m => ((m.known.likes || []).includes(key) ? `<span title="${esc(first(m.name))} is known to like this">${kwi('heart')}</span>` : m.known.dull === key ? `<span title="${esc(first(m.name))} is known to find this dull">${kwi('sleep')}</span>` : '')).join('');
     return `<div class="kwdg-talk-pick"><p><b>Who talks?</b> Choose two: the first speaks.</p>`
       + `<div class="kwdg-talk-who" role="group" aria-label="Who talks">` + tk.members.map(m => { const at = sel.indexOf(m.id); return `<button type="button" class="kwdg-talker${at >= 0 ? ' is-on' : ''}" data-action="talk-who" data-id="${esc(m.id)}" aria-pressed="${at >= 0}">${faceHtml()}<span>${esc(first(m.name))}${at === 0 ? ' <i>speaks</i>' : at === 1 ? ' <i>listens</i>' : ''}</span></button>`; }).join('') + `</div>`
       + `<p><b>About what?</b> ${a && b ? 'A topic one of them likes goes better; one they find dull, worse.' : 'Choose who talks first.'}</p>`
       + `<div class="kwdg-topics" role="group" aria-label="What they talk about">` + tk.topics.map(t => `<button type="button" class="kwdg-topic${topic === t.key ? ' is-on' : ''}" data-action="talk-topic" data-topic="${esc(t.key)}" aria-pressed="${topic === t.key}">${esc(t.icon)} ${esc(t.label)} ${marks(t.key)}</button>`).join('') + `</div>`
-      + `<p class="kw-note">💛 known to like it · 💤 known to find it dull. What is not marked has not come up between them yet. If they get along their bond grows by ${tk.gain}; if not it slips by ${Math.abs(tk.loss)}.</p>`
-      + `<div class="kwdg-btns"><button type="button" class="kw-btn primary" data-action="talk-go"${a && b && topic ? '' : ' disabled'}>🔥 Let them talk</button><button type="button" class="kw-btn" data-action="talk-close">Back</button></div></div>`;
+      + `<p class="kw-note">${kwi('heart')} known to like it · ${kwi('sleep')} known to find it dull. What is not marked has not come up between them yet. If they get along their bond grows by ${tk.gain}; if not it slips by ${Math.abs(tk.loss)}.</p>`
+      + `<div class="kwdg-btns"><button type="button" class="kw-btn primary" data-action="talk-go"${a && b && topic ? '' : ' disabled'}>${kwi('fire')} Let them talk</button><button type="button" class="kw-btn" data-action="talk-close">Back</button></div></div>`;
   }
   // The scene: the two of them either side of the fire, what was said, and what came of it.
   const BOND_WORDS = { strangers: 'strangers', acquaintances: 'acquaintances', friends: 'friends', close: 'close friends', bonded: 'bonded', partners: 'partners' };
   function talkedHtml(t) {
     if (!t) return '';
     const grew = t.was_state && t.bond_state && t.was_state !== t.bond_state;
-    return `<div class="kw-box kwdg-talked ${t.got_along ? 'is-good' : 'is-flat'}" role="status"><div class="kw-box-title">🔥 By the fire: ${esc(first(t.a.name))} and ${esc(first(t.b.name))} talk about ${esc(String(t.topic_label || '').toLowerCase())}</div>`
+    return `<div class="kw-box kwdg-talked ${t.got_along ? 'is-good' : 'is-flat'}" role="status"><div class="kw-box-title">${kwi('fire')} By the fire: ${esc(first(t.a.name))} and ${esc(first(t.b.name))} talk about ${esc(String(t.topic_label || '').toLowerCase())}</div>`
       + `<div class="kwdg-scene"><div class="kwdg-scene-who">${faceHtml(true)}<b>${esc(first(t.a.name))}</b></div>`
-      + `<div class="kwdg-scene-says"><span class="kwdg-scene-topic" aria-hidden="true">${esc(t.icon || '💬')}</span>` + (t.lines || []).map((l, i) => `<p class="kwdg-say ${l.who === t.a.id ? 'is-a' : 'is-b'}" style="--kwdg-i:${i}">${esc(l.text)}</p>`).join('') + `</div>`
+      + `<div class="kwdg-scene-says"><span class="kwdg-scene-topic" aria-hidden="true">${(t.icon ? esc(t.icon) : kwi('chat'))}</span>` + (t.lines || []).map((l, i) => `<p class="kwdg-say ${l.who === t.a.id ? 'is-a' : 'is-b'}" style="--kwdg-i:${i}">${esc(l.text)}</p>`).join('') + `</div>`
       + `<div class="kwdg-scene-who">${faceHtml(true)}<b>${esc(first(t.b.name))}</b></div></div>`
       + `<p class="kwdg-talk-end"><b>${t.got_along ? 'They got along.' : 'It fell flat.'}</b> Their bond ${t.delta > 0 ? 'grows by ' + t.delta : t.delta < 0 ? 'slips by ' + Math.abs(t.delta) : 'is as it was'}${grew ? `: they are ${esc(BOND_WORDS[t.bond_state] || t.bond_state)} now` : ''}. `
       + `${t.got_along ? `The two of them rested in full (${t.rested_full}%); everyone else ${t.rested}%.` : `Everyone rested a while (${t.rested}%).`}</p></div>`;
@@ -142,7 +142,7 @@
       const bonds = m.bonds || [], bondWords = bonds.length ? `Bound to ${list(bonds.map(b => `${b.name} (${b.label})`))}: ${m.bond_health}% more health in this party, and side by side in a fight each takes a tenth less from every hit.` : '';
       return `<div class="kwdg-member${m.down ? ' is-down' : ''}" role="listitem" aria-label="${esc(m.name)}: ${esc(state)}${m.was_down && !m.down ? ', went down earlier' : ''}${bondWords ? '. ' + esc(bondWords) : ''}">`
         + faceHtml()
-        + `<div class="kwdg-member-name">${esc(m.name)}${m.was_down ? ' <span class="kwdg-mark" title="Went down on this run: rolls for injury when it ends">✚</span>' : ''}</div>`
+        + `<div class="kwdg-member-name">${esc(m.name)}${m.was_down ? ' <span class="kwdg-mark" title="Went down on this run: rolls for injury when it ends">' + kwi('plus') + '</span>' : ''}</div>`
         + `<div class="kwdg-hp" aria-hidden="true"><span style="width:${w}%"></span></div>`
         + `<div class="kwdg-member-hp">${m.down ? 'Down' : `${m.hp} / ${m.max}`}</div>`
         + (bonds.length ? `<div class="kwdg-bonds" title="${esc(bondWords)}">${bonds.map(b => `<span class="kwdg-bond is-${esc(b.kind)}">${esc(b.icon)} ${esc(b.name.split(' ')[0])}</span>`).join('')}<span class="kwdg-bond-plus">+${m.bond_health}% health</span></div>` : '')
@@ -186,17 +186,17 @@
   }
   const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
   function eventHtml(p) {
-    return `<div class="kw-box kwdg-pending kwdg-ev"><div class="kw-box-title">${esc(p.icon || '❓')} ${esc(p.title)}</div><p>${esc(p.text)}</p>`
-      + (p.options || []).map(o => `<div class="kwdg-option kwdg-ev-opt${o.disabled ? ' is-off' : ''}"><button type="button" class="kw-btn primary" data-action="choose" data-option="${esc(o.key)}"${o.disabled ? ' disabled' : ''}>${esc(o.label)}${o.cost ? ` <span class="kwdg-cost">🪙 ${o.cost}</span>` : ''}</button>`
+    return `<div class="kw-box kwdg-pending kwdg-ev"><div class="kw-box-title">${(p.icon ? KWIcon.rich(p.icon) : kwi('ask'))} ${esc(p.title)}</div><p>${esc(p.text)}</p>`
+      + (p.options || []).map(o => `<div class="kwdg-option kwdg-ev-opt${o.disabled ? ' is-off' : ''}"><button type="button" class="kw-btn primary" data-action="choose" data-option="${esc(o.key)}"${o.disabled ? ' disabled' : ''}>${esc(o.label)}${o.cost ? ` <span class="kwdg-cost">${kwi('wealth')} ${o.cost}</span>` : ''}</button>`
         + (o.disabled ? `<span class="kwdg-ev-says">${esc(o.why || 'Not now.')}</span>` : oddsHtml(o)) + `</div>`).join('')
-      + `<p class="kw-note">${p.rope ? '🪢 There is a rope in the pack: the first try that misses costs nothing, and uses it up. ' : ''}Coin is paid from what the party is carrying. Nothing here can take the last of anyone's health.</p></div>`;
+      + `<p class="kw-note">${p.rope ? 'There is a rope in the pack: the first try that misses costs nothing, and uses it up. ' : ''}Coin is paid from what the party is carrying. Nothing here can take the last of anyone's health.</p></div>`;
   }
   // What came of the event in this room: the choice, the roll if there was one, and each thing it changed.
   function happenedHtml(h) {
     if (!h) return '';
     const roll = h.kind === 'certain' ? '' : `<p class="kwdg-roll ${h.won ? 'is-won' : 'is-lost'}">${h.who ? `${esc(h.who.name)} tried it` : 'The party took the gamble'}: a ${h.chance}% chance. <b>${h.won ? 'It came off.' : 'It did not come off.'}</b></p>`;
     const lines = (h.lines || []).concat(h.after_lines || []);
-    return `<div class="kw-box kwdg-happened" role="status"><div class="kw-box-title">${esc(h.icon || '❓')} ${esc(h.title)}: ${esc(h.label)}</div>${roll}<p>${esc(h.text)}${h.after_text ? ' ' + esc(h.after_text) : ''}</p>`
+    return `<div class="kw-box kwdg-happened" role="status"><div class="kw-box-title">${(h.icon ? KWIcon.rich(h.icon) : kwi('ask'))} ${esc(h.title)}: ${esc(h.label)}</div>${roll}<p>${esc(h.text)}${h.after_text ? ' ' + esc(h.after_text) : ''}</p>`
       + (lines.length ? `<ul class="kwdg-lines">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '') + `</div>`;
   }
   // The party's supplies (the server's lib/dungeon_supplies.js): each with how many are left and a way to use it
@@ -205,7 +205,7 @@
     const pack = run.pack || [];
     if (!pack.length) return '';
     const who = (run.party || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}${m.down ? ' (down)' : ` (${m.hp}/${m.max})`}</option>`).join('');
-    return `<div class="kwdg-pack" role="group" aria-label="Supplies"><b class="kwdg-pack-t">🎒 Pack</b>` + pack.map(s => {
+    return `<div class="kwdg-pack" role="group" aria-label="Supplies"><b class="kwdg-pack-t">${kwi('inventory')} Pack</b>` + pack.map(s => {
       const can = run.can_use && s.use;
       return `<div class="kwdg-supply${can ? '' : ' is-off'}" title="${esc(s.says)}"><span class="kwdg-supply-n">${esc(s.icon)} ${esc(s.name)} <i>×${s.qty}</i></span>`
         + (s.use === 'one' && can ? `<select class="kwdg-supply-who" data-supply-who="${esc(s.key)}" aria-label="Who uses the ${esc(s.name)}">${who}</select>` : '')
@@ -230,15 +230,15 @@
       const here = (run.rooms || []).find(r => r.current) || {};
       // An event's fight is against whoever the option woke (the server names them), not the room's own list.
       const who = list((p.foes || here.enemies || []).map(e => e.name));
-      return `<div class="kw-box kwdg-pending"><div class="kw-box-title">${p.room === 'boss' ? '👑 The boss' : p.room === 'elite' ? '💀 An elite fight' : '⚔ A fight'}</div>`
+      return `<div class="kw-box kwdg-pending"><div class="kw-box-title">${p.room === 'boss' ? kwi('crown') + ' The boss' : p.room === 'elite' ? kwi('skull') + ' An elite fight' : kwi('battles') + ' A fight'}</div>`
         + `<p>${who ? esc(who) + ' block the way.' : 'Something blocks the way.'} The party cannot walk on until the fight is won.</p>`
-        + `<div class="kwdg-btns"><button type="button" class="kw-btn primary" data-action="fight">⚔ Fight</button>`
-        + `<button type="button" class="kw-btn danger" data-action="flee">🏃 Flee the dungeon</button></div>`
+        + `<div class="kwdg-btns"><button type="button" class="kw-btn primary" data-action="fight">${kwi('battles')} Fight</button>`
+        + `<button type="button" class="kw-btn danger" data-action="flee">${kwi('walk')} Flee the dungeon</button></div>`
         + `<p class="kw-note">Fleeing ends the run and the party drops half of what it carries.</p></div>`;
     }
-    const title = p.kind === 'landing' ? '🪜 A landing between floors' : '🔥 A place to rest';
+    const title = p.kind === 'landing' ? kwi('door') + ' A landing between floors' : kwi('fire') + ' A place to rest';
     // "Let two of them talk" opens the chooser in place of the options.
-    if (p.talk && S.talk && S.talk.open) return `<div class="kw-box kwdg-pending"><div class="kw-box-title">🔥 A talk by the fire</div>${talkPickHtml(p.talk, S.talk)}</div>`;
+    if (p.talk && S.talk && S.talk.open) return `<div class="kw-box kwdg-pending"><div class="kw-box-title">${kwi('fire')} A talk by the fire</div>${talkPickHtml(p.talk, S.talk)}</div>`;
     return `<div class="kw-box kwdg-pending"><div class="kw-box-title">${title}</div>`
       + (p.options || []).map(o => `<div class="kwdg-option"><button type="button" class="kw-btn primary" ${o.key === 'talk' ? 'data-action="talk-open"' : `data-action="choose" data-option="${esc(o.key)}"`}>${esc(o.label)}</button><span>${esc(o.text)}</span></div>`).join('')
       + `</div>`;
@@ -250,7 +250,7 @@
     const rooms = run.rooms || [], here = rooms.find(r => r.current), ahead = rooms.find(r => r.can_enter);
     const r = (run.pending && run.pending.kind !== 'omen' && here && here.lesson) ? here : (ahead && ahead.lesson ? ahead : (here && here.lesson ? here : null));
     if (!r || !r.lesson || run.status !== 'active') return '';
-    return `<div class="kw-box kwdg-lesson-box" role="note"><div class="kw-box-title">📖 ${esc(r.lesson.title)} <span class="kwdg-hall-count">${r === ahead ? 'the next room' : 'this room'}: ${esc(r.label)}</span></div><p>${esc(r.lesson.text)}</p></div>`;
+    return `<div class="kw-box kwdg-lesson-box" role="note"><div class="kw-box-title">${kwi('book')} ${esc(r.lesson.title)} <span class="kwdg-hall-count">${r === ahead ? 'the next room' : 'this room'}: ${esc(r.label)}</span></div><p>${esc(r.lesson.text)}</p></div>`;
   }
   function waysHtml(run) {
     const open = (run.rooms || []).filter(r => r.can_enter);
@@ -266,7 +266,7 @@
     const hint = run.pending ? '' : moves ? `<p class="kwdg-hint">Choose the next room${moves > 1 ? ': there are ' + moves + ' ways on' : ''}.</p>` : '';
     const opened = (run.chests || []).filter(c => c.seen);
     return `<div class="kwdg kwdg-run">`
-      + `<header class="kwdg-run-head"><p class="kwdg-intro">${esc(d.intro)}${d.boss ? ` At the end: ${esc(d.boss)}.` : ''}${d.suggested_party ? ` <span class="kwdg-scale">Written for a party of ${esc(d.suggested_party)}.</span>` : ''}${d.safe ? ' <span class="kwdg-scale">🛟 A safe place: nobody who falls here is hurt.</span>' : ''}</p>`
+      + `<header class="kwdg-run-head"><p class="kwdg-intro">${esc(d.intro)}${d.boss ? ` At the end: ${esc(d.boss)}.` : ''}${d.suggested_party ? ` <span class="kwdg-scale">Written for a party of ${esc(d.suggested_party)}.</span>` : ''}${d.safe ? ' <span class="kwdg-scale">' + kwi('clan') + ' A safe place: nobody who falls here is hurt.</span>' : ''}</p>`
       + questLineHtml(d.quest) + `</header>`
       + `<div class="kwdg-cols">`
       + `<section class="kwdg-col kwdg-col-party" aria-label="The party">` + partyHtml(run.party) + `</section>`
@@ -308,16 +308,16 @@
   function tipHtml(c) {
     const line = global.KWChest && global.KWChest.aboutLine ? global.KWChest.aboutLine(c.about) : '', says = (c.about && c.about.says) || '';
     const own = c.named && global.KWChest && global.KWChest.namedLine ? global.KWChest.namedLine(c) : '';
-    return `<span class="kwdg-tip" role="tooltip"><b>${esc(c.name)}</b><span class="kwdg-tip-from">${esc(RARITY[c.rarity] || c.rarity)} · from ${esc(((c.chest && c.chest.name) || 'a chest').toLowerCase())}</span>${own ? `<span class="kwdg-tip-own">⚜ ${esc(own)}</span>` : ''}${line ? `<span class="kwdg-tip-line">${esc(line)}</span>` : ''}${says ? `<span class="kwdg-tip-says">${esc(says)}</span>` : ''}</span>`;
+    return `<span class="kwdg-tip" role="tooltip"><b>${esc(c.name)}</b><span class="kwdg-tip-from">${esc(RARITY[c.rarity] || c.rarity)} · from ${esc(((c.chest && c.chest.name) || 'a chest').toLowerCase())}</span>${own ? `<span class="kwdg-tip-own">${kwi('crest')} ${esc(own)}</span>` : ''}${line ? `<span class="kwdg-tip-line">${esc(line)}</span>` : ''}${says ? `<span class="kwdg-tip-says">${esc(says)}</span>` : ''}</span>`;
   }
   // The chests a run has found: each a chip in its piece's colour, or "still shut" for one not opened on screen yet.
   function chestsHtml(chests) {
     const list = chests || [];
     if (!list.length) return '';
-    return `<div class="kw-box kwdg-chests"><div class="kw-box-title">🎁 Chests <span class="kwdg-hall-count">${list.length}</span></div><div class="kwdg-chest-row">`
+    return `<div class="kw-box kwdg-chests"><div class="kw-box-title">${kwi('gift')} Chests <span class="kwdg-hall-count">${list.length}</span></div><div class="kwdg-chest-row">`
       + list.map(c => c.seen
-        ? `<span class="kwdg-chest-chip kwdg-rar-${esc(c.rarity)}${c.named ? ' is-named' : ''}" tabindex="0">${c.named ? '⚜ ' : ''}${esc(c.icon || '📦')} ${esc(c.name)} <i>${esc(RARITY[c.rarity] || c.rarity)}</i>${tipHtml(c)}</span>`
-        : `<span class="kwdg-chest-chip is-shut">${esc((c.chest && c.chest.icon) || '📦')} ${esc((c.chest && c.chest.name) || 'A chest')} <i>still shut</i></span>`).join('')
+        ? `<span class="kwdg-chest-chip kwdg-rar-${esc(c.rarity)}${c.named ? ' is-named' : ''}" tabindex="0">${c.named ? kwi('crest') + ' ' : ''}${(c.icon ? esc(c.icon) : kwi('crate'))} ${esc(c.name)} <i>${esc(RARITY[c.rarity] || c.rarity)}</i>${tipHtml(c)}</span>`
+        : `<span class="kwdg-chest-chip is-shut">${((c.chest && c.chest.icon) ? esc((c.chest && c.chest.icon)) : kwi('crate'))} ${esc((c.chest && c.chest.name) || 'A chest')} <i>still shut</i></span>`).join('')
       + `</div></div>`;
   }
   // A chest the screen has not opened yet is opened now, one at a time, over the path screen (never over a battle:
@@ -356,17 +356,17 @@
   function namedHtml(n) {
     if (!n || !(n.bosses || []).length) return '';
     const line = p => (global.KWChest && global.KWChest.aboutLine ? global.KWChest.aboutLine(p.about) : '');
-    return `<div class="kw-box kwdg-named"><div class="kw-box-title">⚜ The bosses' own <span class="kwdg-hall-count">${esc(n.won || 0)} of ${esc(n.of || 0)} won</span></div>`
+    return `<div class="kw-box kwdg-named"><div class="kw-box-title">${kwi('crest')} The bosses' own <span class="kwdg-hall-count">${esc(n.won || 0)} of ${esc(n.of || 0)} won</span></div>`
       + `<p class="kwdg-intro">Every boss has two pieces that nothing else gives and no workshop makes: something it wore, and its own weapon. Its gilded chest is asked first whether it holds one; if it does, that is the chest's piece. About ${esc(100 - (n.weapon || 30))} in a hundred of them are the worn piece and ${esc(n.weapon || 30)} the weapon, and a piece your town has never won comes before one it has. They are not for trade.</p>`
       + `<div class="kwdg-named-odds" role="list" aria-label="The chance by skull">${(n.odds || []).map(o => `<span role="listitem">${dot(o.tier)}<b>${esc(o.chance)}%</b></span>`).join('')}</div>`
-      + `<div class="kwdg-named-list">` + n.bosses.map(b => `<div class="kwdg-named-boss"><div class="kwdg-named-who">${esc(b.icon || '👑')} <b>${esc(b.name)}</b>${(b.lands || []).length ? ` <i>${esc(b.lands.join(', '))}</i>` : ''}</div>`
-        + b.pieces.map(p => `<div class="kwdg-named-piece kwdg-rar-${esc(p.rarity)}${p.won ? ' is-won' : ''}"><span class="kwdg-named-ico" aria-hidden="true">${esc(p.icon || '📦')}</span><span class="kwdg-named-what"><b>${esc(p.name)}</b> <i>${esc(RARITY[p.rarity] || p.rarity)}</i>`
-          + `${line(p) ? `<span class="kwdg-tip-line">${esc(line(p))}</span>` : ''}${p.about && p.about.says ? `<span class="kwdg-tip-says">${esc(p.about.says)}</span>` : ''}</span><span class="kwdg-named-won">${p.won ? '✓ won' : 'not yet'}</span></div>`).join('')
+      + `<div class="kwdg-named-list">` + n.bosses.map(b => `<div class="kwdg-named-boss"><div class="kwdg-named-who">${(b.icon ? esc(b.icon) : kwi('crown'))} <b>${esc(b.name)}</b>${(b.lands || []).length ? ` <i>${esc(b.lands.join(', '))}</i>` : ''}</div>`
+        + b.pieces.map(p => `<div class="kwdg-named-piece kwdg-rar-${esc(p.rarity)}${p.won ? ' is-won' : ''}"><span class="kwdg-named-ico" aria-hidden="true">${(p.icon ? esc(p.icon) : kwi('crate'))}</span><span class="kwdg-named-what"><b>${esc(p.name)}</b> <i>${esc(RARITY[p.rarity] || p.rarity)}</i>`
+          + `${line(p) ? `<span class="kwdg-tip-line">${esc(line(p))}</span>` : ''}${p.about && p.about.says ? `<span class="kwdg-tip-says">${esc(p.about.says)}</span>` : ''}</span><span class="kwdg-named-won">${p.won ? kwi('check') + ' won' : 'not yet'}</span></div>`).join('')
         + `</div>`).join('') + `</div></div>`;
   }
   function lootOpen() {
     if (!global.KWWindow) return null;
-    LT.win = global.KWWindow.open({ id: 'dungeon-loot', title: 'What chests hold', subtitle: 'The loot table', icon: '🎁', size: 'M', render(body) { body.innerHTML = lootHtml(LT.data); }, onClose() { LT.win = null; } });
+    LT.win = global.KWWindow.open({ id: 'dungeon-loot', title: 'What chests hold', subtitle: 'The loot table', icon: 'gift', size: 'M', render(body) { body.innerHTML = lootHtml(LT.data); }, onClose() { LT.win = null; } });
     (async () => {
       try { const res = await global.apiFetch('/api/dungeons/loot'); const d = await res.json().catch(() => ({})); LT.data = res.ok && d.ok ? d : { error: (d && d.error) || 'The table could not be read.' }; }
       catch (e) { LT.data = { error: 'Connection hiccup. Try again.' }; }
@@ -378,7 +378,7 @@
   // A quest's dungeon, at the end: what it paid (it is in what came home), or that it pays only for a clear.
   function questEndHtml(q) {
     if (!q) return '';
-    const story = q.kind === 'story', head = story ? `🏮 ${esc(q.title)}` : '📜 The contract';
+    const story = q.kind === 'story', head = story ? `${kwi('lantern')} ${esc(q.title)}` : kwi('quests') + ' The contract';
     if (!q.paid) return `<div class="kw-box kwdg-quest-end"><div class="kw-box-title">${head}</div><p>${story ? 'The chapter is not done. It is on the board again when the board next turns over.' : 'A contract pays only for a clear. This one is spent.'}</p></div>`;
     return `<div class="kw-box kwdg-quest-end is-paid"><div class="kw-box-title">${head}${story && q.of ? ` <span class="kwdg-hall-count">chapter ${esc(q.chapter)} of ${esc(q.of)}</span>` : ''}</div>`
       + (story && q.outro ? `<p class="kwdg-pitch">They ${esc(q.outro)}</p>` : '')
@@ -392,13 +392,13 @@
   function meetHtml(run, now) {
     const m = run.meeting || {}, fighting = m.state === 'fighting', safe = (m.options || []).find(o => o.safe);
     return `<div class="kwdg kwdg-end kwdg-meet">`
-      + `<div class="kw-box kwdg-walk is-stopped"><div class="kw-box-title">🚶 On the road home</div>${roadHtml(run, true, now, m.icon || '❓')}`
+      + `<div class="kw-box kwdg-walk is-stopped"><div class="kw-box-title">${kwi('walk')} On the road home</div>${roadHtml(run, true, now, m.icon ? KWIcon.rich(m.icon) : kwi('ask'))}`
       + `<p class="kwdg-walk-line">The party has stopped. <b>They are waiting for you.</b></p></div>`
       + partyHtml(run.party)
-      + `<div class="kw-box kwdg-pending kwdg-ev kwdg-meeting"><div class="kw-box-title">${esc(m.icon || '❓')} ${esc(m.title || 'Something on the road')}</div><p class="kwdg-pitch">${esc(m.text || '')}</p>`
+      + `<div class="kw-box kwdg-pending kwdg-ev kwdg-meeting"><div class="kw-box-title">${(m.icon ? KWIcon.rich(m.icon) : kwi('ask'))} ${esc(m.title || 'Something on the road')}</div><p class="kwdg-pitch">${esc(m.text || '')}</p>`
       + `<p class="kwdg-meet-load"><b>They are carrying:</b> ${esc(lootLine(m.carrying, 'nothing'))}</p>`
       + (fighting
-        ? `<p>It has come to a fight, and the fight is not over.</p><div class="kwdg-btns"><button type="button" class="kw-btn primary" data-action="meet-fight" data-battle="${esc(m.battle_id)}">⚔ To the fight</button></div>`
+        ? `<p>It has come to a fight, and the fight is not over.</p><div class="kwdg-btns"><button type="button" class="kw-btn primary" data-action="meet-fight" data-battle="${esc(m.battle_id)}">${kwi('battles')} To the fight</button></div>`
         : (m.options || []).map(o => `<div class="kwdg-option kwdg-ev-opt${o.disabled ? ' is-off' : ''}"><button type="button" class="kw-btn primary" data-action="meet" data-option="${esc(o.key)}"${o.disabled ? ' disabled' : ''}>${esc(o.label)}</button>`
             + (o.disabled ? `<span class="kwdg-ev-says">${esc(o.why || 'Not now.')}</span>` : oddsHtml(o)) + `</div>`).join(''))
       + `<p class="kw-note">Nothing they carry reaches your stores until this is settled. A toll is taken from the wealth they carry, never more than half.${!fighting && safe ? ` Left for ${esc(m.idle_hours || 24)} hours, they will ${esc(safe.label[0].toLowerCase() + safe.label.slice(1))} and walk on.` : ''}</p></div>`
@@ -410,7 +410,7 @@
     const roll = h.kind === 'certain' || h.chance == null ? '' : `<p class="kwdg-roll ${h.won ? 'is-won' : 'is-lost'}">${h.who ? `${esc(h.who.name)} tried it` : 'The party took the chance'}: a ${esc(h.chance)}% chance. <b>${h.won ? 'It came off.' : 'It did not come off.'}</b></p>`;
     const fight = h.fought ? `<p class="kwdg-roll ${h.won_fight ? 'is-won' : 'is-lost'}"><b>${h.won_fight ? 'They won the fight.' : 'They lost the fight.'}</b></p>` : '';
     const inj = ((road && road.injuries) || []).map(i => `<li class="kwdg-inj kwdg-inj-${esc(i.severity || '')}">${esc(i.narrative || '')}</li>`).join('');
-    return `<div class="kw-box kwdg-happened kwdg-met" role="status"><div class="kw-box-title">🚶 On the road home: ${esc(h.icon || '')} ${esc(h.title)}</div>`
+    return `<div class="kw-box kwdg-happened kwdg-met" role="status"><div class="kw-box-title">${kwi('walk')} On the road home: ${KWIcon.rich(h.icon || '')} ${esc(h.title)}</div>`
       + `<p><b>${esc(h.label)}.</b> ${esc(h.text || '')}${h.after_text ? ' ' + esc(h.after_text) : ''}${h.idle ? ' <i>(Nobody answered, so they took the cautious way.)</i>' : ''}</p>${roll}${fight}`
       + ((h.lines || []).length ? `<ul class="kwdg-lines">${h.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '')
       + (inj ? `<ul class="kwdg-injs">${inj}</ul>` : '') + `</div>`;
@@ -424,14 +424,14 @@
     const inj = (r.injuries || []).map(i => `<li class="kwdg-inj kwdg-inj-${esc(i.severity || '')}">${esc(i.narrative || '')}</li>`).join('');
     const lost = r.lost && (r.lost.wealth || (r.lost.items || []).length);
     // After a dungeon on the map the party walks home: what it carries reaches the stores when it arrives.
-    const walk = run.walking_home ? `<div class="kw-box kwdg-walk"><div class="kw-box-title">🚶 Walking home</div>${roadHtml(run, true, now)}<p>Back in <b class="kwdg-clock" data-kwdg-clock="${esc(run.home_at)}">${esc(clock(run.home_at, now))}</b>.${run.status === 'recalled' ? '' : ' What they carry reaches your stores when they arrive.'}</p></div>` : '';
+    const walk = run.walking_home ? `<div class="kw-box kwdg-walk"><div class="kw-box-title">${kwi('walk')} Walking home</div>${roadHtml(run, true, now)}<p>Back in <b class="kwdg-clock" data-kwdg-clock="${esc(run.home_at)}">${esc(clock(run.home_at, now))}</b>.${run.status === 'recalled' ? '' : ' What they carry reaches your stores when they arrive.'}</p></div>` : '';
     const closeBtn = `<div class="kwdg-btns"><button type="button" class="kw-btn primary" data-action="close">Close</button></div>`;
     // Called back on the road: nothing was found and nobody was hurt, so there is only the walk to show.
-    if (run.status === 'recalled') return `<div class="kwdg kwdg-end"><h3 class="kwdg-end-title">${esc(e.title)}</h3><p>${esc(line)}</p>${walk}${closeBtn}</div>`;
+    if (run.status === 'recalled') return `<div class="kwdg kwdg-end"><h3 class="kwdg-end-title">${KWIcon.rich(e.title)}</h3><p>${esc(line)}</p>${walk}${closeBtn}</div>`;
     return `<div class="kwdg kwdg-end">`
-      + `<h3 class="kwdg-end-title">${esc(e.title)}</h3><p>${esc(line)}</p>`
+      + `<h3 class="kwdg-end-title">${KWIcon.rich(e.title)}</h3><p>${esc(line)}</p>`
       // The first town to clear a map dungeon takes a trophy from its boss (the server's lib/dungeon_trophies.js).
-      + (r.trophy ? `<div class="kw-box kwdg-trophy"><div class="kw-box-title">🏆 First of any town to clear it</div><p><b>${esc(r.trophy.icon)} ${esc(r.trophy.title)}</b> now hangs in your trophy hall${r.trophy.wealth ? `, and the town is ${esc(r.trophy.wealth)} wealth richer` : ''}.</p><p class="kwdg-intro">${esc(r.trophy.words || '')}</p></div>` : '')
+      + (r.trophy ? `<div class="kw-box kwdg-trophy"><div class="kw-box-title">${kwi('rankings')} First of any town to clear it</div><p><b>${esc(r.trophy.icon)} ${esc(r.trophy.title)}</b> now hangs in your trophy hall${r.trophy.wealth ? `, and the town is ${esc(r.trophy.wealth)} wealth richer` : ''}.</p><p class="kwdg-intro">${esc(r.trophy.words || '')}</p></div>` : '')
       + questEndHtml(r.quest)
       + metHtml(run.met, r.road)
       + chestsHtml(run.chests)
@@ -471,20 +471,20 @@
   function roadHtml(run, home, now, stopped) {
     const from = home ? run.ended_at : run.started_at, to = home ? run.home_at : run.arrives_at, n = Math.max(1, Math.min(4, (run.party || []).length));
     if (stopped) return `<div class="kwdg-roadway is-home is-stopped" style="--kwdg-go:50%" aria-hidden="true">`
-      + `<span class="kwdg-road-end"><b>🏠</b><i>Home</i></span>`
-      + `<span class="kwdg-road-line"><span class="kwdg-road-done"></span><span class="kwdg-road-met">${esc(stopped)}</span><span class="kwdg-road-walker">${faceHtml().repeat(n)}</span></span>`
-      + `<span class="kwdg-road-end"><b>💀</b><i>The door</i></span></div>`;
+      + `<span class="kwdg-road-end"><b>${kwi('home')}</b><i>Home</i></span>`
+      + `<span class="kwdg-road-line"><span class="kwdg-road-done"></span><span class="kwdg-road-met">${stopped}</span><span class="kwdg-road-walker">${faceHtml().repeat(n)}</span></span>`
+      + `<span class="kwdg-road-end"><b>${kwi('skull')}</b><i>The door</i></span></div>`;
     return `<div class="kwdg-roadway${home ? ' is-home' : ''}" data-kwdg-road data-from="${esc(from)}" data-to="${esc(to)}" style="--kwdg-go:${goPct(from, to, now)}%" aria-hidden="true">`
-      + `<span class="kwdg-road-end"><b>🏠</b><i>Home</i></span>`
+      + `<span class="kwdg-road-end"><b>${kwi('home')}</b><i>Home</i></span>`
       + `<span class="kwdg-road-line"><span class="kwdg-road-done"></span><span class="kwdg-road-walker">${faceHtml().repeat(n)}</span></span>`
-      + `<span class="kwdg-road-end"><b>💀</b><i>The door</i></span></div>`;
+      + `<span class="kwdg-road-end"><b>${kwi('skull')}</b><i>The door</i></span></div>`;
   }
   // The party is on the road to the dungeon: the road, how long, who, and a way to call them back.
   function travelHtml(run, now) {
     return `<div class="kwdg kwdg-road">`
       + `<p class="kwdg-intro">${esc(run.dungeon.intro || '')}${run.dungeon.suggested_party ? ` <span class="kwdg-scale">Written for a party of ${esc(run.dungeon.suggested_party)}.</span>` : ''}</p>`
       + questLineHtml(run.dungeon.quest)
-      + `<div class="kw-box kwdg-walk"><div class="kw-box-title">🚶 On the road</div>`
+      + `<div class="kw-box kwdg-walk"><div class="kw-box-title">${kwi('walk')} On the road</div>`
       + roadHtml(run, false, now)
       + `<p class="kwdg-walk-line">The party is walking to ${esc(run.dungeon.name)}. They reach the door in <b class="kwdg-clock" data-kwdg-clock="${esc(run.arrives_at)}">${esc(clock(run.arrives_at, now))}</b>.</p>`
       + `<p class="kwdg-intro">You can follow them on the map. Called back now, they walk home the way they came and the dungeon is not used up.</p></div>`
@@ -678,7 +678,7 @@
     const run = shownRun();
     S.size = sizeFor(run);
     S.win = global.KWWindow.open({
-      id: 'dungeon', title: run ? run.dungeon.name : 'Dungeon', subtitle: subtitle(run), icon: '💀', size: S.size,
+      id: 'dungeon', title: run ? run.dungeon.name : 'Dungeon', subtitle: subtitle(run), icon: 'skull', size: S.size,
       render(body) { body.innerHTML = bodyHtml(); faces(body); },      // every draw of the window fills the faces in
       actions: ACTIONS,
       onClose() { S.win = null; S.talk = null; },
@@ -718,7 +718,7 @@
   function hallHtml(h) {
     if (!h) return '';
     const chips = (h.trophies || []).map(t => `<span class="kwdg-trophy-chip kwdg-skull-${esc(t.tier)}" title="${esc(t.words || '')} Won in ${esc((t.last || {}).dungeon || 'a dungeon')}.">${esc(t.icon)} ${esc(t.title)}${t.count > 1 ? ` <b>×${esc(t.count)}</b>` : ''}</span>`).join('');
-    return `<div class="kw-box kwdg-hall"><div class="kw-box-title">🏆 Trophy hall <span class="kwdg-hall-count">${esc(h.have || 0)} of ${esc(h.kinds || 0)}</span></div>`
+    return `<div class="kw-box kwdg-hall"><div class="kw-box-title">${kwi('rankings')} Trophy hall <span class="kwdg-hall-count">${esc(h.have || 0)} of ${esc(h.kinds || 0)}</span></div>`
       + (chips ? `<div class="kwdg-trophies">${chips}</div>` : `<p class="kwdg-intro">Empty so far. Be the first town to clear a dungeon and a trophy from its boss hangs here.</p>`)
       + `</div>`;
   }
@@ -735,11 +735,11 @@
     const st = standing(d, !!d.busy);
     const line = st.words || `${d.distance != null ? `${d.distance} tile${d.distance === 1 ? '' : 's'} away · ` : ''}${leftWords(d.hours_left)}`;
     return `<div class="op-section op-dungeon kwdg-skull-${esc(d.tier)}">`
-      + `<div class="op-title">💀 ${esc(d.name)} <span class="op-level">${dot(d.tier)}${esc(d.tier_name)}</span></div>`
+      + `<div class="op-title">${kwi('skull')} ${esc(d.name)} <span class="op-level">${dot(d.tier)}${esc(d.tier_name)}</span></div>`
       + `<div class="op-worker-hint${st.state === 'open' || st.state === 'inside' ? '' : ' op-worker-none'}">${esc(line)}</div>`
       + (st.state === 'inside'
-        ? `<button type="button" class="action-btn op-worker-btn" data-dungeon-open>💀 Open the dungeon</button>`
-        : `<button type="button" class="action-btn op-worker-btn" data-dungeon-about="${esc(d.id)}">💀 The dungeon</button>`)
+        ? `<button type="button" class="action-btn op-worker-btn" data-dungeon-open>${kwi('skull')} Open the dungeon</button>`
+        : `<button type="button" class="action-btn op-worker-btn" data-dungeon-about="${esc(d.id)}">${kwi('skull')} The dungeon</button>`)
       + `</div>`;
   }
   // The buttons of that entry.
@@ -760,18 +760,18 @@
     const fact = (k, v) => (v ? `<div class="kwdg-fact"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>` : '');
     return `<div class="kwdg kwdg-about kwdg-skull-${esc(d.tier)}">`
       + `<header class="kwdg-q-head"><span class="kwdg-q-skull">${dot(d.tier)}${esc(d.tier_name)}</span>`
-      + `<span class="kwdg-q-far">${d.distance != null ? `🚶 ${esc(d.distance)} tile${d.distance === 1 ? '' : 's'} away${d.walk_secs ? ` · ${esc(walkWords(d.walk_secs))} each way` : ''}` : ''}</span></header>`
+      + `<span class="kwdg-q-far">${d.distance != null ? `${kwi('walk')} ${esc(d.distance)} tile${d.distance === 1 ? '' : 's'} away${d.walk_secs ? ` · ${esc(walkWords(d.walk_secs))} each way` : ''}` : ''}</span></header>`
       + (d.intro ? `<p class="kwdg-pitch">${esc(d.intro)}</p>` : '')
       + `<dl class="kwdg-facts">`
       + fact('Floors', String(d.floors)) + fact('Who lives there', d.band) + fact('Written for', d.suggested_party) + fact('At the end', d.boss) + fact('Gone', leftWords(d.hours_left).replace(/^gone ?/, '') || 'now')
       + `</dl>`
-      + `<div class="kw-box kwdg-race"><div class="kw-box-title">🏆 The race</div><p>${esc(clearWords(d))}</p></div>`
+      + `<div class="kw-box kwdg-race"><div class="kw-box-title">${kwi('rankings')} The race</div><p>${esc(clearWords(d))}</p></div>`
       + (st.words ? `<p class="kwdg-entry-state">${esc(st.words)}</p>` : '')
       + `<div class="kwdg-btns">`
-      + (st.state === 'open' ? `<button type="button" class="kw-btn primary" data-action="a-dispatch">🚶 Dispatch a party</button>` : '')
+      + (st.state === 'open' ? `<button type="button" class="kw-btn primary" data-action="a-dispatch">${kwi('walk')} Dispatch a party</button>` : '')
       + (st.state === 'inside' ? `<button type="button" class="kw-btn primary" data-action="a-inside">Open the dungeon</button>` : '')
       + (st.state === 'busy' ? `<button type="button" class="kw-btn primary" data-action="a-inside">See where your party is</button>` : '')
-      + `<button type="button" class="kwdg-link" data-action="loot">🎁 What chests hold</button>`
+      + `<button type="button" class="kwdg-link" data-action="loot">${kwi('gift')} What chests hold</button>`
       + `<button type="button" class="kw-help-q" aria-label="How dungeons work" title="How dungeons work" data-action="help">?</button>`
       + `</div>`
       + (st.state === 'open' ? `<p class="kw-note">Your town goes in once, however it ends. Up to ${MAP.party} go; they fight on the board, room by room, and bring home what they find.</p>` : '')
@@ -816,7 +816,7 @@
     if (!global.KWWindow || !d) return null;
     AB.d = d; AB.step = 'look'; AB.pick = null; AB.error = '';
     AB.win = global.KWWindow.open({
-      id: 'dungeon-about', title: d.name, subtitle: `${d.tier_name} dungeon${d.terrain ? ' · ' + d.terrain[0].toUpperCase() + d.terrain.slice(1) : ''}`, icon: '💀', size: 'M',
+      id: 'dungeon-about', title: d.name, subtitle: `${d.tier_name} dungeon${d.terrain ? ' · ' + d.terrain[0].toUpperCase() + d.terrain.slice(1) : ''}`, icon: 'skull', size: 'M',
       render(body) {
         body.innerHTML = aboutBodyHtml();
         mountCrew(body, AB.step === 'send' ? AB.pick : null, MAP.party, () => { AB.error = ''; if (AB.pick) AB.pick.short = null; keepPack(AB.pick, 'dungeon-about'); });
@@ -871,8 +871,8 @@
   // The packing rows: one for each supply the town has, with how many to take.
   function packingHtml(list, values) {
     const have = (list || []).filter(s => s.have > 0);
-    if (!have.length) return `<div class="op-worker-hint">🎒 Nothing to pack. A carpenter makes bandages, rations, torches, rope and tonic at the workshop: a party may carry ${SUPPLY.slots} each.</div>`;
-    return `<div class="op-worker-hint">🎒 <b>Pack</b> from your stores, ${SUPPLY.slots} for each of the party. What is not used comes home. <span class="kwdg-pack-count" data-pack-count></span></div>`
+    if (!have.length) return `<div class="op-worker-hint">${kwi('inventory')} Nothing to pack. A carpenter makes bandages, rations, torches, rope and tonic at the workshop: a party may carry ${SUPPLY.slots} each.</div>`;
+    return `<div class="op-worker-hint">${kwi('inventory')} <b>Pack</b> from your stores, ${SUPPLY.slots} for each of the party. What is not used comes home. <span class="kwdg-pack-count" data-pack-count></span></div>`
       + `<div class="kwdg-packing-rows">` + have.map(s => `<label class="kwdg-packing-row" title="${esc(s.says)}"><span>${esc(s.icon)} ${esc(s.name)} <i>(${s.have} in store)</i></span>`
         + `<input type="number" class="kwdg-packing-n" inputmode="numeric" min="0" max="${s.have}" value="${Math.max(0, Math.floor(Number((values || {})[s.key]) || 0))}" data-pack-item="${esc(s.key)}" aria-label="How many ${esc(s.name)} to pack"></label>`).join('') + `</div>`;
   }
@@ -901,14 +901,14 @@
       + `<div class="kwdg-list">` + list.map(d => {
         const st = standing(d, !!inDungeon && inDungeon !== d.id);
         return `<div class="kwdg-entry kwdg-skull-${esc(d.tier)}${st.state === 'done' ? ' is-done' : ''}">`
-          + `<div class="kwdg-entry-head"><span class="kwdg-entry-name">💀 ${esc(d.name)}</span><span class="kwdg-entry-skull">${dot(d.tier)}${esc(d.tier_name)}</span></div>`
+          + `<div class="kwdg-entry-head"><span class="kwdg-entry-name">${kwi('skull')} ${esc(d.name)}</span><span class="kwdg-entry-skull">${dot(d.tier)}${esc(d.tier_name)}</span></div>`
           + (d.intro ? `<p class="kwdg-intro">${esc(d.intro)}</p>` : '')
           + `<p class="kwdg-entry-facts">${esc(factsLine(d))}${d.distance != null ? ` · ${d.distance} tile${d.distance === 1 ? '' : 's'} away` : ''}</p>`
           + `<p class="kwdg-entry-facts">${esc(clearWords(d))}</p>`
           + (st.words ? `<p class="kwdg-entry-state">${esc(st.words)}</p>` : '')
           + `<div class="kwdg-btns">`
           + (st.state === 'inside' ? `<button type="button" class="kw-btn primary" data-action="inside">Open the dungeon</button>` : '')
-          + (st.state === 'inside' ? '' : `<button type="button" class="kw-btn${st.state === 'open' ? ' primary' : ''}" data-action="about" data-id="${esc(d.id)}">💀 The dungeon</button>`)
+          + (st.state === 'inside' ? '' : `<button type="button" class="kw-btn${st.state === 'open' ? ' primary' : ''}" data-action="about" data-id="${esc(d.id)}">${kwi('skull')} The dungeon</button>`)
           + `<button type="button" class="kw-btn" data-action="show" data-q="${esc(d.q)}" data-r="${esc(d.r)}">Show on the map</button>`
           + `</div></div>`;
       }).join('') + `</div>` + hallHtml(hall) + `</div>`;
@@ -976,7 +976,7 @@
   function listOpen() {
     if (!global.KWWindow) return null;
     MAP.win = global.KWWindow.open({
-      id: 'dungeon-list', title: 'Dungeons', subtitle: 'Found on the land around your town', icon: '💀', size: 'M',
+      id: 'dungeon-list', title: 'Dungeons', subtitle: 'Found on the land around your town', icon: 'skull', size: 'M',
       render(body) { body.innerHTML = listHtml(MAP.list, MAP.in_dungeon, MAP.hall); },
       actions: {
         show(el, ev, w) { if (w) w.close(); showOnMap(el.getAttribute('data-q'), el.getAttribute('data-r')); },
@@ -1002,17 +1002,17 @@
     const mins = Math.max(0, Math.round((new Date(iso).getTime() - (now == null ? Date.now() : now)) / 60000));
     return mins <= 0 ? 'now' : mins < 60 ? `in ${mins} min` : `in ${Math.floor(mins / 60)} h${mins % 60 ? ' ' + (mins % 60) + ' min' : ''}`;
   }
-  const payHtml = r => { const parts = []; if (r && r.wealth > 0) parts.push(`<span class="kwdg-pay-chip">🪙 ${esc(r.wealth)} wealth</span>`); ((r && r.items) || []).forEach(i => parts.push(`<span class="kwdg-pay-chip is-item">${esc(i.icon || '📦')} ${esc(i.name)}${i.qty > 1 ? ' ×' + esc(i.qty) : ''}</span>`)); return parts.join(''); };
+  const payHtml = r => { const parts = []; if (r && r.wealth > 0) parts.push(`<span class="kwdg-pay-chip">${kwi('wealth')} ${esc(r.wealth)} wealth</span>`); ((r && r.items) || []).forEach(i => parts.push(`<span class="kwdg-pay-chip is-item">${(i.icon ? esc(i.icon) : kwi('crate'))} ${esc(i.name)}${i.qty > 1 ? ' ×' + esc(i.qty) : ''}</span>`)); return parts.join(''); };
   const farWords = c => `${c.tiles} tile${c.tiles === 1 ? '' : 's'} off${c.walk_secs ? ` · ${walkWords(c.walk_secs)} each way` : ''}`;
   // One dungeon of the board as a notice: a contract, or the story's open chapter. `busy`: the town's party is in another dungeon.
   function questCardHtml(c, busy) {
     const story = c.kind === 'story';
-    const state = { underway: 'Your party is on its way there, or inside.', done: story ? '' : '✔ Cleared. The contract is paid.', spent: `Your town has been: ${String((ENDINGS[c.ending] || {}).title || 'it went badly').replace(/^\S+\s/, '').toLowerCase()}. ${story ? 'Maren will ask again when the board turns over.' : 'One go at each contract.'}` }[c.state] || '';
+    const state = { underway: 'Your party is on its way there, or inside.', done: story ? '' : 'Cleared. The contract is paid.', spent: `Your town has been: ${String((ENDINGS[c.ending] || {}).title || 'it went badly').replace(/^\S+\s/, '').toLowerCase()}. ${story ? 'Maren will ask again when the board turns over.' : 'One go at each contract.'}` }[c.state] || '';
     const btn = c.state === 'underway' ? `<button type="button" class="kw-btn primary" data-action="q-inside">Open the dungeon</button>`
       : c.state === 'open' ? `<button type="button" class="kw-btn primary" data-action="q-pick" data-key="${esc(c.key)}"${busy ? ' disabled' : ''}>Choose a party</button>${busy ? '<span class="kwdg-entry-state">Your town already has a party in a dungeon.</span>' : ''}` : '';
     return `<article class="kwdg-q kwdg-skull-${esc(c.tier)} is-${esc(c.state)}${story ? ' is-story' : ''}">`
-      + `<header class="kwdg-q-head"><span class="kwdg-q-skull">${dot(c.tier)}${esc(c.tier_name)}</span><span class="kwdg-q-far">🚶 ${esc(farWords(c))}</span></header>`
-      + `<h4 class="kwdg-q-name">💀 ${esc(c.name)}</h4>`
+      + `<header class="kwdg-q-head"><span class="kwdg-q-skull">${dot(c.tier)}${esc(c.tier_name)}</span><span class="kwdg-q-far">${kwi('walk')} ${esc(farWords(c))}</span></header>`
+      + `<h4 class="kwdg-q-name">${kwi('skull')} ${esc(c.name)}</h4>`
       + (c.who ? `<p class="kwdg-q-who">${esc(c.who)}</p>` : '')
       + (c.intro ? `<p class="kwdg-intro">${esc(c.intro)}</p>` : '')
       + `<p class="kwdg-entry-facts">${esc([`${c.floors} floor${c.floors === 1 ? '' : 's'}`, c.band, c.suggested_party ? `written for ${c.suggested_party}` : null].filter(Boolean).join(' · '))}${c.boss ? `<br>At the end: ${esc(c.boss)}.` : ''}</p>`
@@ -1026,9 +1026,9 @@
     if (!st) return '';
     const done = st.chapters.filter(c => c.state === 'done').length, cur = st.chapters.find(c => c.card);
     const WORDS = { done: 'Lit', open: 'On the board', underway: 'Under way', tomorrow: 'Again tomorrow', locked: 'Not yet' };
-    return `<section class="kw-box kwdg-story"><div class="kw-box-title">${esc(st.icon || '🏮')} ${esc(st.title)} <span class="kwdg-hall-count">${done} of ${st.chapters.length}</span></div>`
+    return `<section class="kw-box kwdg-story"><div class="kw-box-title">${(st.icon ? KWIcon.rich(st.icon) : kwi('lantern'))} ${esc(st.title)} <span class="kwdg-hall-count">${done} of ${st.chapters.length}</span></div>`
       + `<p class="kwdg-story-about">${esc(st.about)} <i>${esc(st.giver)}</i></p>`
-      + `<ol class="kwdg-lamps">` + st.chapters.map(c => `<li class="kwdg-lamp is-${esc(c.state)}"><span class="kwdg-lamp-glass" aria-hidden="true">🏮</span><b>${esc(c.title)}</b><i>${esc(WORDS[c.state] || c.state)}</i></li>`).join('') + `</ol>`
+      + `<ol class="kwdg-lamps">` + st.chapters.map(c => `<li class="kwdg-lamp is-${esc(c.state)}"><span class="kwdg-lamp-glass" aria-hidden="true">${kwi('lantern')}</span><b>${esc(c.title)}</b><i>${esc(WORDS[c.state] || c.state)}</i></li>`).join('') + `</ol>`
       + (st.done ? `<p class="kwdg-honour">Every lamp on the road burns. The town's chronicle calls the party that lit the last one <b>${esc(st.honour)}</b>.</p>`
         : cur ? `<p class="kwdg-pitch">${esc(cur.pitch)}</p>` + questCardHtml(cur.card, busy) : '')
       + `</section>`;
@@ -1036,12 +1036,12 @@
   function rumourHtml(r) {
     if (!r) return '';
     const h = r.heard;
-    return `<section class="kw-box kwdg-rumour"><div class="kw-box-title">🍺 A rumour</div>`
-      + (h ? `<p>Today's talk at the tavern: <b>💀 ${esc(h.name)}</b> (${esc(h.tier_name)})${h.distance != null ? `, ${esc(h.distance)} tiles off` : ''}. ${h.gone ? 'It has gone from the map since.' : 'It is on your map, and a party may walk there.'}</p>`
+    return `<section class="kw-box kwdg-rumour"><div class="kw-box-title">${kwi('tankard')} A rumour</div>`
+      + (h ? `<p>Today's talk at the tavern: <b>${kwi('skull')} ${esc(h.name)}</b> (${esc(h.tier_name)})${h.distance != null ? `, ${esc(h.distance)} tiles off` : ''}. ${h.gone ? 'It has gone from the map since.' : 'It is on your map, and a party may walk there.'}</p>`
             + (h.gone || h.q == null ? '' : `<div class="kwdg-btns"><button type="button" class="kw-btn" data-action="q-show" data-q="${esc(h.q)}" data-r="${esc(h.r)}">Show on the map</button></div>`)
         : !r.on_map ? `<p class="kwdg-intro">Your town is not on the map yet, so there is nowhere for a rumour to point.</p>`
         : `<p class="kwdg-intro">Buy a round and listen. Somebody always knows of a dungeon further off than word usually travels: up to ${esc(r.far)} tiles, where a party normally walks ${esc(r.reach)}. One a day.</p>`
-            + `<div class="kwdg-btns"><button type="button" class="kw-btn" data-action="q-rumour">🍺 Buy a round (${esc(r.cost)} wealth)</button></div>`)
+            + `<div class="kwdg-btns"><button type="button" class="kw-btn" data-action="q-rumour">${kwi('tankard')} Buy a round (${esc(r.cost)} wealth)</button></div>`)
       + `</section>`;
   }
   // Who goes and what they pack, for the card picked.
@@ -1049,8 +1049,8 @@
     const who = pick.who || [], acts = { back: 'q-back', backLabel: '← The board', send: 'q-send', ...(o || {}) }, pay = payHtml(c.reward);
     return `<div class="kwdg kwdg-send">`
       + `<div class="kwdg-btns kwdg-send-back"><button type="button" class="kw-btn" data-action="${esc(acts.back)}">${esc(acts.backLabel)}</button></div>`
-      + `<div class="kwdg-q kwdg-q-brief kwdg-skull-${esc(c.tier)}"><header class="kwdg-q-head"><span class="kwdg-q-skull">${dot(c.tier)}${esc(c.tier_name)}</span><span class="kwdg-q-far">🚶 ${esc(farWords(c))}</span></header>`
-      + `<h4 class="kwdg-q-name">💀 ${esc(c.name)}</h4>${pay ? `<div class="kwdg-q-pay"><span class="kwdg-q-pay-label">A clear pays</span>${pay}</div>` : ''}</div>`
+      + `<div class="kwdg-q kwdg-q-brief kwdg-skull-${esc(c.tier)}"><header class="kwdg-q-head"><span class="kwdg-q-skull">${dot(c.tier)}${esc(c.tier_name)}</span><span class="kwdg-q-far">${kwi('walk')} ${esc(farWords(c))}</span></header>`
+      + `<h4 class="kwdg-q-name">${kwi('skull')} ${esc(c.name)}</h4>${pay ? `<div class="kwdg-q-pay"><span class="kwdg-q-pay-label">A clear pays</span>${pay}</div>` : ''}</div>`
       + `<div class="kw-box"><div class="kw-box-title">Who goes? <span class="kwdg-hall-count">${who.length} of ${party}</span></div>`
       // Who goes: search, one class or all, by level or name, and a gold star (js/citizen-picker.js KWCrew; mounted after the draw).
       + `<div data-crew-mount>${global.KWCrew ? global.KWCrew.html(people, who, pick.view || {}, party) : ''}</div>`
@@ -1058,7 +1058,7 @@
       + `</div>`
       + `<div class="kwdg-packing">${packingHtml(supplies, pick.pack)}</div>`
       + (error ? `<p class="kwdg-send-error" role="alert">${esc(error)}</p>` : '')
-      + `<div class="kwdg-btns"><button type="button" class="kw-btn primary kwdg-send-go" data-action="${esc(acts.send)}"${who.length ? '' : ' disabled'}>💀 Send them${c.walk_secs ? `: ${esc(walkWords(c.walk_secs))} on foot` : ''}</button></div>`
+      + `<div class="kwdg-btns"><button type="button" class="kw-btn primary kwdg-send-go" data-action="${esc(acts.send)}"${who.length ? '' : ' disabled'}>${kwi('skull')} Send them${c.walk_secs ? `: ${esc(walkWords(c.walk_secs))} on foot` : ''}</button></div>`
       + `</div>`;
   }
   const questCards = d => d ? [...(d.contracts || []), ...((d.story && d.story.chapters) || []).map(c => c.card).filter(Boolean), ...(d.lesson && d.lesson.card ? [d.lesson.card] : [])] : [];
@@ -1066,14 +1066,14 @@
   // Afterwards a line says so, and the board is as it is for everyone else.
   function lessonHtml(l, busy) {
     if (!l) return '';
-    if (l.done || !l.card) return l.done ? `<p class="kwdg-lesson-done">${esc(l.icon || '📖')} ${esc(l.title)}: learned.</p>` : '';
+    if (l.done || !l.card) return l.done ? `<p class="kwdg-lesson-done">${(l.icon ? KWIcon.rich(l.icon) : kwi('book'))} ${esc(l.title)}: learned.</p>` : '';
     const c = l.card;
     const btn = c.state === 'underway' ? `<button type="button" class="kw-btn primary" data-action="q-inside">Open the dungeon</button>`
       : `<button type="button" class="kw-btn primary" data-action="q-pick" data-key="${esc(c.key)}"${busy ? ' disabled' : ''}>Choose a party</button>${busy ? '<span class="kwdg-entry-state">Your town already has a party in a dungeon.</span>' : ''}`;
-    return `<section class="kw-box kwdg-lesson"><div class="kw-box-title">${esc(l.icon || '📖')} A first lesson: ${esc(l.title)} <span class="kwdg-hall-count">${dot(c.tier)}${esc(c.tier_name)} · 🚶 ${esc(farWords(c))}</span></div>`
+    return `<section class="kw-box kwdg-lesson"><div class="kw-box-title">${(l.icon ? KWIcon.rich(l.icon) : kwi('book'))} A first lesson: ${esc(l.title)} <span class="kwdg-hall-count">${dot(c.tier)}${esc(c.tier_name)} · ${kwi('walk')} ${esc(farWords(c))}</span></div>`
       + `<p class="kwdg-story-about">${esc(l.pitch || '')} <i>${esc(l.giver || '')}</i></p>`
       + `<ol class="kwdg-teaches">${(l.teaches || []).map(t => `<li>${esc(t)}</li>`).join('')}</ol>`
-      + `<p class="kwdg-lesson-safe">🛟 <b>A safe place.</b> Nobody who falls there is hurt, the foes are feeble, and a party driven out can go straight back${l.tried ? ` (tried ${esc(l.tried)} time${l.tried === 1 ? '' : 's'} so far)` : ''}.</p>`
+      + `<p class="kwdg-lesson-safe">${kwi('clan')} <b>A safe place.</b> Nobody who falls there is hurt, the foes are feeble, and a party driven out can go straight back${l.tried ? ` (tried ${esc(l.tried)} time${l.tried === 1 ? '' : 's'} so far)` : ''}.</p>`
       + `<div class="kwdg-q-pay"><span class="kwdg-q-pay-label">A clear pays</span>${payHtml(c.reward)}<span class="kwdg-q-pay-note">on top of what they find</span></div>`
       + `<div class="kwdg-btns">${btn}</div></section>`;
   }
@@ -1085,11 +1085,11 @@
     if (card) return sendHtml(card, pick, people || [], supplies || [], party, error);
     const busy = !!d.in_dungeon;
     return `<div class="kwdg kwdg-board">`
-      + `<p class="kwdg-intro">Dungeons the tavern knows of. Each is off the map: the party walks there, plays it room by room and walks home. New contracts ${esc(turnWords(d.rotates_at))}. <button type="button" class="kw-help-q" aria-label="How dungeons work" title="How dungeons work" data-action="help">?</button> <button type="button" class="kwdg-link" data-action="loot">🎁 What chests hold</button></p>`
-      + (said ? `<p class="kwdg-said" role="status">${esc(said)}</p>` : '')
+      + `<p class="kwdg-intro">Dungeons the tavern knows of. Each is off the map: the party walks there, plays it room by room and walks home. New contracts ${esc(turnWords(d.rotates_at))}. <button type="button" class="kw-help-q" aria-label="How dungeons work" title="How dungeons work" data-action="help">?</button> <button type="button" class="kwdg-link" data-action="loot">${kwi('gift')} What chests hold</button></p>`
+      + (said ? `<p class="kwdg-said" role="status">${KWIcon.rich(said)}</p>` : '')
       + lessonHtml(d.lesson, busy && !(d.lesson && d.lesson.card && d.lesson.card.state === 'underway'))
       + storyHtml(d.story, busy)
-      + `<h3 class="kwdg-board-title">📜 Contracts</h3><div class="kwdg-contracts">${(d.contracts || []).map(c => questCardHtml(c, busy && c.state !== 'underway')).join('')}</div>`
+      + `<h3 class="kwdg-board-title">${kwi('quests')} Contracts</h3><div class="kwdg-contracts">${(d.contracts || []).map(c => questCardHtml(c, busy && c.state !== 'underway')).join('')}</div>`
       + rumourHtml(d.rumour)
       + `</div>`;
   }
@@ -1165,7 +1165,7 @@
     if (!global.KWWindow) return null;
     QB.pick = null; QB.error = ''; QB.said = '';
     QB.win = global.KWWindow.open({
-      id: 'dungeon-quests', title: 'Dungeons at the tavern', subtitle: 'Contracts, The Lantern Road and a rumour', icon: '💀', size: 'L',
+      id: 'dungeon-quests', title: 'Dungeons at the tavern', subtitle: 'Contracts, The Lantern Road and a rumour', icon: 'skull', size: 'L',
       render(body) {
         body.innerHTML = questsHtml(QB.data, QB.pick, freePeople(), QB.supplies, QB.error, QB.said);
         mountCrew(body, QB.pick, ((QB.data || {}).rules || {}).party || 4, () => { QB.error = ''; questsKeepPack(); });
@@ -1177,7 +1177,7 @@
     return QB.win;
   }
 
-  // ── Dev Tools → 💀 Dungeons ─────────────────────────────────────────────
+  // ── Dev Tools → Dungeons ─────────────────────────────────────────────
   // `pick`: the skull, land and seed last chosen, kept while the panel is redrawn.
   const DEV = { data: null, wired: false, pick: { tier: '', land: '', seed: '' } };
   function devHtml(d, pick) {
@@ -1188,7 +1188,7 @@
       + `<button type="button" class="cheat-all-btn" data-kwdg="switch" data-on="${d.on ? 0 : 1}">${d.on ? 'Turn dungeons off for players' : 'Turn dungeons on for players'}</button>`
       // Every dungeon is fought on the board; fights with cards left the dungeons on 2026-11-23 (docs/TACTICS.md §8).
       + `<div class="cheat-desc">Every fight is on the board.</div>`
-      + (run ? `<div class="cheat-desc">⚠️ <b>A party is already out</b> (in ${esc(run.dungeon.name)}${run.status === 'travelling' ? ', on the road' : ''}). A town sends one party at a time, so nothing new can start until it is back: open it, or end it under "The run" below.</div>` : '')
+      + (run ? `<div class="cheat-desc">${kwi('warn')} <b>A party is already out</b> (in ${esc(run.dungeon.name)}${run.status === 'travelling' ? ', on the road' : ''}). A town sends one party at a time, so nothing new can start until it is back: open it, or end it under "The run" below.</div>` : '')
       + `<div class="cheat-section-label" style="margin-top:10px">Test dungeons</div>`
       + `<div class="cheat-desc">Starts with the first ${d.party} adults who are free, or as many as there are (${d.free_adults} free now). Each start is a fresh copy, so it can be played again.</div>`
       + (d.stories || []).map(s => `<button type="button" class="cheat-all-btn" data-kwdg="start" data-story="${esc(s.key)}"${run || !d.free_adults ? ' disabled' : ''}>${esc(s.skull)} Start: ${esc(s.name)} (${s.floors} floor${s.floors === 1 ? '' : 's'})</button>`).join('')
@@ -1207,7 +1207,7 @@
       + `<button type="button" class="cheat-all-btn" data-kwdg="quests-new">New contracts and rumour</button>`
       + `<button type="button" class="cheat-all-btn" data-kwdg="quests-story">Start The Lantern Road again</button>`
       + `<div class="cheat-section-label" style="margin-top:10px">Chests</div>`
-      + `<div class="cheat-desc">See a chest opened at each rarity (a showing only: nothing is given). The odds are The Road → Dungeons → What chests hold; 👪 Life → Dungeons has the luck number.</div>`
+      + `<div class="cheat-desc">See a chest opened at each rarity (a showing only: nothing is given). The odds are The Road → Dungeons → What chests hold; ${kwi('families')} Life → Dungeons has the luck number.</div>`
       + ['common', 'uncommon', 'rare', 'epic', 'legendary'].map(r => `<button type="button" class="cheat-all-btn" data-kwdg="chest-show" data-rarity="${r}">Open a ${r} chest</button>`).join('')
       + `<div class="cheat-section-label" style="margin-top:10px">The run</div>`
       + (run
@@ -1222,8 +1222,8 @@
           + (d.last && d.last.walking_home ? `<div class="cheat-desc">The party is walking home with what it found.</div><button type="button" class="cheat-all-btn" data-kwdg="arrive">Finish the walk now</button>`
             + `<div class="kwdg-dev-row"><label>On the road <select id="kwdg-dev-meet" class="ce-input"><option value="">any meeting</option><option value="bridge_toll">Brigands at the Bridge</option><option value="lost_traveller">A Lost Traveller</option><option value="storm">A Storm Breaks</option><option value="wolves">Wolves on the Scent</option><option value="cart">An Overturned Cart</option></select></label></div>`
             + `<button type="button" class="cheat-all-btn" data-kwdg="meet">Meet something on the road now</button>` : '')
-          + (d.road ? `<div class="cheat-desc">⏸ A party has <b>stopped on the road home</b> and waits for an answer.</div><button type="button" class="cheat-all-btn" data-kwdg="open">Open it</button>` : ''))
-      + `<div class="cheat-desc" style="margin-top:10px">How tough each skull's foes are (health and power), rest healing, the flee share and idle hours are under 👪 Life → Dungeons.</div>`
+          + (d.road ? `<div class="cheat-desc">${kwi('pause')} A party has <b>stopped on the road home</b> and waits for an answer.</div><button type="button" class="cheat-all-btn" data-kwdg="open">Open it</button>` : ''))
+      + `<div class="cheat-desc" style="margin-top:10px">How tough each skull's foes are (health and power), rest healing, the flee share and idle hours are under ${kwi('families')} Life → Dungeons.</div>`
       + `<div id="kwt-dev-box"></div>`
       + `<div class="cheat-rel-feedback" id="kwdg-dev-msg" role="status"></div>`;
   }
@@ -1245,7 +1245,7 @@
       el.addEventListener('input', keep);
     }
     el.innerHTML = devHtml(DEV.data, DEV.pick);
-    try { DEV.data = await devCall('GET', 'status'); take(DEV.data); } catch (e) { DEV.data = null; el.innerHTML = `<div class="cheat-desc">⚠️ ${esc(e.message)}</div>`; return; }
+    try { DEV.data = await devCall('GET', 'status'); take(DEV.data); } catch (e) { DEV.data = null; el.innerHTML = `<div class="cheat-desc">${kwi('warn')} ${esc(e.message)}</div>`; return; }
     el.innerHTML = devHtml(DEV.data, DEV.pick);
     // The tactics battle has its own box here (js/tactics.js).
     if (global.KWTactics && global.KWTactics.devMount) global.KWTactics.devMount(doc.getElementById('kwt-dev-box'));

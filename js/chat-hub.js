@@ -12,7 +12,7 @@
 //  reconnects and tab-resumes fetch ?after=<lastId> to fill the gap.
 //  Unread = last seen message id per channel in localStorage (per device).
 //
-//  Moderation: anyone can ⚑ report someone else's line or post. Site staff
+//  Moderation: anyone can report someone else's line or post. Site staff
 //  (admins + moderators) see a Moderation section — the report queue, mutes,
 //  the action log and (admins) the moderator list — and MOD/ADMIN badges
 //  mark staff authors. Muted players read the realm channels but the
@@ -95,7 +95,7 @@
       <div class="chat-card" role="dialog" aria-modal="true" aria-label="Chat">
         <aside class="chat-side" id="chat-side"></aside>
         <section class="chat-main" id="chat-main"></section>
-        <button class="chat-close" type="button" aria-label="Close" data-act="close">✕</button>
+        <button class="chat-close" type="button" aria-label="Close" data-act="close">${kwi('close')}</button>
       </div>`;
     root.addEventListener('click', e => { if (e.target === root) closeChatHub(); });
     root.addEventListener('click', onAction);
@@ -175,18 +175,18 @@
     let clan;
     if (!st.channels) clan = '<div class="chat-muted">Loading…</div>';
     else if (!hall) clan = `<div class="chat-muted">Join or found a clan to open a private clan hall.</div>
-        <button type="button" class="chat-btn ghost small" data-act="open-clan">🛡️ Clan panel</button>`;
+        <button type="button" class="chat-btn ghost small" data-act="open-clan">${kwi('clan')} Clan panel</button>`;
     else {
       clan = `
         <div class="chat-clan-name">${esc(hall.banner.glyph)} ${esc(hall.name)}</div>
-        ${tabBtn(hall, 'forum', '📜 Forum', hall.forum)}
-        ${tabBtn(hall, 'live', '💬 Live chat', hall.chat, chatUnread(hall))}`;
+        ${tabBtn(hall, 'forum', kwi('quests') + ' Forum', hall.forum)}
+        ${tabBtn(hall, 'live', kwi('chat') + ' Live chat', hall.chat, chatUnread(hall))}`;
     }
     const rc = realmChat();
     const boards = realm().filter(c => c.features !== 'chat');
     const square = !st.channels ? '<div class="chat-muted">Loading…</div>' : `
-        ${rc ? tabBtn(rc, 'live', `${esc(rc.icon)} ${esc(rc.name)}`, { unlocked: true }, false) : ''}
-        ${boards.map(b => tabBtn(b, 'forum', `${esc(b.icon)} ${esc(b.name)}`, { unlocked: true }, boardUnread(b), b.description)).join('')}`;
+        ${rc ? tabBtn(rc, 'live', `${KWIcon.rich(rc.icon)} ${esc(rc.name)}`, { unlocked: true }, false) : ''}
+        ${boards.map(b => tabBtn(b, 'forum', `${KWIcon.rich(b.icon)} ${esc(b.name)}`, { unlocked: true }, boardUnread(b), b.description)).join('')}`;
     return `
       <div class="chat-side-title">Chat</div>
       <div class="chat-sec">
@@ -206,10 +206,10 @@
     };
     return `<div class="chat-sec">
         <div class="chat-sec-label">Moderation <span class="chat-staff-badge ${st.staff}">${st.staff === 'admin' ? 'Admin' : 'Mod'}</span></div>
-        ${b('mod-reports', '⚑ Reports', st.openReports ? `<span class="chat-count">${st.openReports}</span>` : '')}
-        ${b('mod-mutes', '🔇 Mutes')}
-        ${b('mod-log', '📋 Action log')}
-        ${st.admin ? b('mod-staff', '🛡 Moderators') : ''}
+        ${b('mod-reports', kwi('flag') + ' Reports', st.openReports ? `<span class="chat-count">${st.openReports}</span>` : '')}
+        ${b('mod-mutes', kwi('mute') + ' Mutes')}
+        ${b('mod-log', kwi('clipboard') + ' Action log')}
+        ${st.admin ? b('mod-staff', kwi('clan') + ' Moderators') : ''}
       </div>`;
   }
 
@@ -217,23 +217,23 @@
     const here = st.channelId === ch.id;
     const on = here && (st.view === view || (view === 'forum' && (st.view === 'thread' || st.view === 'compose')));
     return `<button type="button" class="chat-tab${on ? ' on' : ''}${gate.unlocked ? '' : ' locked'}" data-act="go" data-view="${view}" data-channel="${ch.id}"${title ? ` title="${esc(title)}"` : ''}>
-      <span>${label}</span>${gate.unlocked ? (dot ? '<span class="chat-dot"></span>' : '') : `<span class="chat-lock">🔒 L${gate.unlock_level}</span>`}</button>`;
+      <span>${label}</span>${gate.unlocked ? (dot ? '<span class="chat-dot"></span>' : '') : `<span class="chat-lock">${kwi('lock')} L${gate.unlock_level}</span>`}</button>`;
   }
 
   // Header title for the open channel's view.
   function chTitle(ch, view) {
-    if (isGlobal(ch)) return `${esc(ch.icon)} ${esc(ch.name)}`;
-    return view === 'live' ? '💬 Live chat' : '📜 Forum';
+    if (isGlobal(ch)) return `${KWIcon.rich(ch.icon)} ${esc(ch.name)}`;
+    return view === 'live' ? kwi('chat') + ' Live chat' : kwi('quests') + ' Forum';
   }
   // Small clan tag after an author's name in realm channels.
   // MOD / ADMIN badge after a staff author's name (every channel).
   function staffBadge(role) {
     return role ? `<span class="chat-staff-badge ${esc(role)}" title="Kindlewood ${role === 'admin' ? 'admin' : 'moderator'}">${role === 'admin' ? 'Admin' : 'Mod'}</span>` : '';
   }
-  // ⚑ Report on someone else's (non-system) line/post.
+  // Report on someone else's (non-system) line/post.
   function reportBtn(type, item) {
     if (!item.author || item.author === myName() || item.system) return '';
-    return `<button type="button" class="chat-link chat-report" data-act="report" data-type="${type}" data-id="${item.id}" title="Report to the moderators" aria-label="Report">⚑</button>`;
+    return `<button type="button" class="chat-link chat-report" data-act="report" data-type="${type}" data-id="${item.id}" title="Report to the moderators" aria-label="Report">${kwi('flag')}</button>`;
   }
   function clanTag(ac) {
     if (!ac || !isGlobal(channel())) return '';
@@ -247,7 +247,7 @@
     const need = gate.unlock_level;
     const target = (P().levelRow(need) || {}).lifetime || 0;
     return `<div class="chat-locked">
-      <div class="chat-locked-ic">🔒</div>
+      <div class="chat-locked-ic">${kwi('lock')}</div>
       <div class="chat-locked-title">${what} unlocks at clan level ${need}</div>
       <div class="chat-muted">Your clan is level ${ch.level} · ${ch.prestige_lifetime.toLocaleString()} / ${target.toLocaleString()} lifetime prestige.</div>
       <div class="chat-bar"><span style="width:${Math.max(3, Math.min(100, Math.round(100 * ch.prestige_lifetime / Math.max(1, target))))}%"></span></div>
@@ -294,12 +294,12 @@
 
   function forumHtml() {
     const ch = channel();
-    const newBtn = mutedHere(ch) ? '<span class="chat-muted small">🔇 Muted</span>'
-      : ch.permissions.post_forum ? '<button type="button" class="chat-btn small" data-act="compose">✎ New thread</button>'
+    const newBtn = mutedHere(ch) ? '<span class="chat-muted small">' + kwi('mute') + ' Muted</span>'
+      : ch.permissions.post_forum ? '<button type="button" class="chat-btn small" data-act="compose">' + kwi('quill') + ' New thread</button>'
       : `<span class="chat-muted small">${isGlobal(ch) ? 'Posted by the Kindlewood team' : 'Recruits can read; posting opens at Member.'}</span>`;
     const rows = st.threads.length ? st.threads.map(t => `
       <li><button type="button" class="chat-thread" data-act="thread" data-id="${t.id}">
-        <span class="chat-thread-title">${t.pinned ? '📌 ' : ''}${esc(t.title)}</span>
+        <span class="chat-thread-title">${t.pinned ? kwi('pin') + ' ' : ''}${esc(t.title)}</span>
         <span class="chat-muted small">${esc(t.author || 'someone')}${clanTag(t.author_clan)} · ${t.reply_count} ${t.reply_count === 1 ? 'reply' : 'replies'} · ${esc(timeLabel(t.last_post_at))}</span>
       </button></li>`).join('') : '<li class="chat-empty">No threads yet — start the first one.</li>';
     const about = isGlobal(ch) && ch.description ? `<div class="chat-about">${esc(ch.description)}</div>` : '';
@@ -326,7 +326,7 @@
     const mod = ch.permissions.moderate;
     const canDeleteThread = mod || (t.author === me && t.reply_count === 0);
     const tools = [
-      ch.permissions.pin_forum ? `<button type="button" class="chat-btn ghost small" data-act="pin" data-pinned="${t.pinned ? 0 : 1}">${t.pinned ? 'Unpin' : '📌 Pin'}</button>` : '',
+      ch.permissions.pin_forum ? `<button type="button" class="chat-btn ghost small" data-act="pin" data-pinned="${t.pinned ? 0 : 1}">${t.pinned ? 'Unpin' : kwi('pin') + ' Pin'}</button>` : '',
       canDeleteThread ? '<button type="button" class="chat-btn danger small" data-act="del-thread">Delete</button>' : '',
     ].join('');
     const posts = st.posts.map(p => {
@@ -344,11 +344,11 @@
           : `<div class="chat-post-body">${esc(p.body)}</div>`}
       </article>`;
     }).join('');
-    const reply = mutedHere(ch) ? `<div class="chat-composer chat-muted small chat-muted-note">🔇 ${esc(mutedText())}</div>`
+    const reply = mutedHere(ch) ? `<div class="chat-composer chat-muted small chat-muted-note">${kwi('mute')} ${esc(mutedText())}</div>`
       : (ch.permissions.post_reply ?? ch.permissions.post_forum)
       ? `<form class="chat-composer" data-form="reply"><textarea name="body" rows="2" maxlength="${LIMIT.post}" placeholder="Write a reply…" required></textarea><button class="chat-btn">Reply</button></form>`
       : '<div class="chat-composer chat-muted small">Recruits can read the forum; replying opens at Member.</div>';
-    return header(`${t.pinned ? '📌 ' : ''}${esc(t.title)}`, 'forum', tools)
+    return header(`${t.pinned ? kwi('pin') + ' ' : ''}${esc(t.title)}`, 'forum', tools)
       + `<div class="chat-scroll">${posts}${st.postsMore ? '<button type="button" class="chat-btn ghost block" data-act="posts-more">More replies</button>' : ''}</div>` + reply;
   }
 
@@ -387,7 +387,7 @@
   function msgHtml(m) {
     const ch = channel(), me = myName();
     if (m.system) return `<li class="chat-msg system" data-id="${m.id}"><span>${esc(m.body)}</span></li>`;
-    const del = ch && ch.permissions.moderate ? `<button type="button" class="chat-link danger chat-msg-del" data-act="del-msg" data-id="${m.id}" aria-label="Remove">✕</button>` : '';
+    const del = ch && ch.permissions.moderate ? `<button type="button" class="chat-link danger chat-msg-del" data-act="del-msg" data-id="${m.id}" aria-label="Remove">${kwi('close')}</button>` : '';
     return `<li class="chat-msg${m.author === me ? ' mine' : ''}" data-id="${m.id}">
       <div class="chat-msg-meta"><b>${esc(m.author || 'someone')}</b>${staffBadge(m.author_staff)}${clanTag(m.author_clan)} <span class="chat-muted small">${esc(timeLabel(m.created_at))}</span>${del}${reportBtn('message', m)}</div>
       <div class="chat-msg-body">${esc(m.body)}</div></li>`;
@@ -401,7 +401,7 @@
         <ul class="chat-msgs" id="chat-msgs">${st.messages.map(msgHtml).join('') || '<li class="chat-empty">No messages yet.</li>'}</ul>
       </div>
       <button type="button" class="chat-new-chip" id="chat-new-chip" data-act="to-bottom" hidden>New messages ↓</button>
-      ${mutedHere(ch) ? `<div class="chat-composer chat-muted small chat-muted-note">🔇 ${esc(mutedText())}</div>` : `<form class="chat-composer" data-form="chat">
+      ${mutedHere(ch) ? `<div class="chat-composer chat-muted small chat-muted-note">${kwi('mute')} ${esc(mutedText())}</div>` : `<form class="chat-composer" data-form="chat">
         <input name="body" maxlength="${LIMIT.chat}" placeholder="${isGlobal(ch) ? 'Message the realm…' : 'Message your clan…'}" autocomplete="off" required>
         <button class="chat-btn">Send</button>
       </form>`}`;
@@ -467,7 +467,7 @@
     const r = st.reporting;
     return `<div class="chat-sheet-back" data-act="report-cancel">
       <form class="chat-sheet" data-form="report" role="dialog" aria-label="Report">
-        <div class="chat-sheet-title">⚑ Report ${esc(r.author)}'s ${r.type === 'message' ? 'message' : 'post'}</div>
+        <div class="chat-sheet-title">${kwi('flag')} Report ${esc(r.author)}'s ${r.type === 'message' ? 'message' : 'post'}</div>
         <blockquote class="mod-snap">${esc(r.body.length > 280 ? r.body.slice(0, 280) + '…' : r.body)}</blockquote>
         <div class="chat-reasons">${REASONS.map(([v, l], i) => `
           <label class="chat-reason"><input type="radio" name="reason" value="${v}"${i === 0 ? ' checked' : ''}> ${l}</label>`).join('')}
@@ -514,13 +514,13 @@
 
   function whereLabel(r) {
     const c = r.channel || {};
-    if (c.kind === 'mail') return '✉ A private letter';   // routes/mail.js reports
-    const where = c.kind === 'clan' ? `🛡 ${esc(c.name || 'a clan')} (clan hall)` : esc(c.name || 'a deleted channel');
+    if (c.kind === 'mail') return kwi('letter') + ' A private letter';   // routes/mail.js reports
+    const where = c.kind === 'clan' ? `${kwi('clan')} ${esc(c.name || 'a clan')} (clan hall)` : esc(c.name || 'a deleted channel');
     return where + (r.thread_title ? ` › ${esc(r.thread_title)}` : '');
   }
   function userLine(u) {
     if (!u) return '<b>someone (deleted)</b>';
-    return `<b>${esc(u.username)}</b>${staffBadge(u.staff)}${u.muted ? ` <span class="mod-pill">🔇 muted ${esc(untilLabel(u.muted_until))}</span>` : ''}`;
+    return `<b>${esc(u.username)}</b>${staffBadge(u.staff)}${u.muted ? ` <span class="mod-pill">${kwi('mute')} muted ${esc(untilLabel(u.muted_until))}</span>` : ''}`;
   }
 
   function reportsHtml() {
@@ -534,7 +534,7 @@
           <div class="mod-card-head">${userLine(r.reported_user)} <span class="chat-muted small">in ${whereLabel(r)}</span></div>
           <blockquote class="mod-snap">${esc(r.body)}</blockquote>
           <div class="chat-muted small">${esc(REASON_LABEL[r.reason] || r.reason)} · reported by ${esc(r.reporter || 'someone')}${r.note ? ` — “${esc(r.note)}”` : ''}</div>
-          <div class="small mod-outcome ${r.status}">${r.status === 'dismissed' ? '✓ Dismissed' : '⚒ ' + esc(r.resolution || 'actioned')} by ${esc(r.resolver || 'someone')} · ${esc(timeLabel(r.resolved_at))}</div>
+          <div class="small mod-outcome ${r.status}">${r.status === 'dismissed' ? kwi('check') + ' Dismissed' : kwi('hammer') + ' ' + esc(r.resolution || 'actioned')} by ${esc(r.resolver || 'someone')} · ${esc(timeLabel(r.resolved_at))}</div>
         </article>`).join('') : '<div class="chat-empty">Nothing resolved yet.</div>';
     } else {
       body = st.modReports.length ? st.modReports.map(r => {
@@ -553,9 +553,9 @@
             ${canMute ? `<span class="mod-mute">${muteSelect('hours-' + r.id)}<button type="button" class="chat-btn danger small" data-act="resolve" data-action="remove_and_mute" data-id="${r.id}">${r.still_there ? 'Remove & mute' : 'Mute'}</button></span>` : ''}
           </div>
         </article>`;
-      }).join('') : '<div class="chat-empty">No open reports — all quiet in the realm. 🌿</div>';
+      }).join('') : '<div class="chat-empty">No open reports — all quiet in the realm. ' + kwi('leaf') + '</div>';
     }
-    return header('⚑ Reports', 'home', tog) + `<div class="chat-scroll">${body}</div>`;
+    return header(kwi('flag') + ' Reports', 'home', tog) + `<div class="chat-scroll">${body}</div>`;
   }
 
   function mutesHtml() {
@@ -564,7 +564,7 @@
         ${m.reason ? `<div class="small chat-muted">${esc(m.reason)}</div>` : ''}</div>
         <button type="button" class="chat-btn ghost small" data-act="unmute" data-id="${m.user_id}">Lift</button></li>`).join('')
       : '<li class="chat-empty">Nobody is muted.</li>';
-    return header('🔇 Mutes', 'home') + `<div class="chat-scroll">
+    return header(kwi('mute') + ' Mutes', 'home') + `<div class="chat-scroll">
       <form class="mod-form" data-form="mute">
         <input name="username" placeholder="Player name" required autocomplete="off">
         ${muteSelect('hours')}
@@ -584,7 +584,7 @@
         ${snip ? `<div class="small chat-muted mod-snip">“${esc(String(snip).slice(0, 140))}”</div>` : ''}</div>
         <span class="chat-muted small">${esc(timeLabel(a.created_at))}</span></li>`;
     }).join('') : '<li class="chat-empty">No moderator actions yet.</li>';
-    return header('📋 Action log', 'home') + `<div class="chat-scroll"><ul class="mod-list">${rows}</ul></div>`;
+    return header(kwi('clipboard') + ' Action log', 'home') + `<div class="chat-scroll"><ul class="mod-list">${rows}</ul></div>`;
   }
 
   function staffHtml() {
@@ -592,7 +592,7 @@
       <li class="mod-row"><div><b>${esc(u.username)}</b>${staffBadge(u.role)}</div>
         ${u.role === 'moderator' ? `<button type="button" class="chat-btn ghost small" data-act="revoke" data-name="${esc(u.username)}">Revoke</button>`
           : '<span class="chat-muted small">set by server config</span>'}</li>`).join('');
-    return header('🛡 Moderators', 'home') + `<div class="chat-scroll">
+    return header(kwi('clan') + ' Moderators', 'home') + `<div class="chat-scroll">
       <form class="mod-form" data-form="appoint">
         <input name="username" placeholder="Player name" required autocomplete="off">
         <button class="chat-btn small">Make moderator</button>

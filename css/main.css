@@ -11336,4 +11336,9 @@ body.kw-shell #screen-game .map-zoom-ctrls { display: none !important; }   /* ph
 /* The soft colour inside a drawn icon (the tinted shapes in the sprite carry
    their own colour). A place that wants plain line icons sets --kwi-wash: 0. */
 .kw-w { fill-opacity: var(--kwi-wash, 0.5); }
+/* First, second and third place: the same medal in gold, silver and bronze. */
+.kw-medal-1 { color: #f0b93f; }
+.kw-medal-2 { color: #c9d3dc; }
+.kw-medal-3 { color: #c98a52; }
+.kw-stars { white-space: nowrap; }
 .kwi-dot { display: inline-block; width: 0.62em; height: 0.62em; margin: 0 0.3em; border-radius: 50%; background: #4caf50; vertical-align: 0.04em; }
