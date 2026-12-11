@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════
-//  Village requests — "📣 Burrowmere needs 120 copper by Friday — +3 trust".
+//  Village requests — "Burrowmere needs 120 copper by Friday — +3 trust".
 //
 //  GET /api/market/requests lists today's requests from villages that trade
 //  with you (Familiar+). The server writes the bell entry the first time a
@@ -56,7 +56,7 @@
     const btn = _hasMarket
       ? `<button type="button" class="vr-fill" onclick="KWRequests.fill(${Number(r.npc.id)})">Fill in the Market</button>`
       : `<span class="vr-nomarket">Build a Market to fill it.</span>`;
-    return `<div class="vr-line"><div class="vr-text">📣 Needs <b>${esc(what(r))}</b> by ${esc(r.by)} — +${Number(r.trust_bonus) || 0} trust${esc(left)}</div>${btn}</div>`;
+    return `<div class="vr-line"><div class="vr-text">${kwi('horn')} Needs <b>${esc(what(r))}</b> by ${esc(r.by)} — +${Number(r.trust_bonus) || 0} trust${esc(left)}</div>${btn}</div>`;
   }
 
   function fill(npcId) {

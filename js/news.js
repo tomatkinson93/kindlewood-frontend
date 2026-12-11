@@ -33,6 +33,7 @@
     if (/market|trade|village|trust|merchant|porter|haul|shop|caravan|envoy/.test(t)) return 'trade';
     return 'other';
   }
+  // Kept as text, like the icon a message brings with it: both are drawn by KWIcon.rich below.
   const ICONS = { raids: '🛡', family: '👪', trade: '⚖️', other: '📜' };
 
   // ── What has been seen ──────────────────────────────────────────────────
@@ -70,9 +71,9 @@
       const m = /^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u.exec(String(e.message || ''));
       const icon = m ? m[1] : ICONS[category(e.type)], text = m ? String(e.message).slice(m[0].length) : e.message;
       return `<div class="kwn-row${Number(e.id) > s ? ' kwn-new' : ''}" data-cat="${category(e.type)}">`
-      + `<span class="kwn-ic" aria-hidden="true">${esc(icon)}</span>`
-      + `<span class="kwn-text"><span>${esc(text)}</span><span class="kwn-when">${esc(timeAgo(e.created_at))}</span></span>`
-      + `<button type="button" class="kwn-x" data-action="dismiss" data-id="${Number(e.id)}" aria-label="Dismiss">✕</button></div>`;
+      + `<span class="kwn-ic" aria-hidden="true">${KWIcon.rich(icon)}</span>`
+      + `<span class="kwn-text"><span>${KWIcon.rich(text)}</span><span class="kwn-when">${esc(timeAgo(e.created_at))}</span></span>`
+      + `<button type="button" class="kwn-x" data-action="dismiss" data-id="${Number(e.id)}" aria-label="Dismiss">${kwi('close')}</button></div>`;
     }).join('');
   }
   function bodyHtml(tab) {

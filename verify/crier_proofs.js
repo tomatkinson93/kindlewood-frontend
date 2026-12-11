@@ -3,11 +3,12 @@
 // It reads only.
 //   node verify/crier_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
 const check = (name, ok, extra) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name + (extra ? ' — ' + extra : '')); ok ? pass++ : fail++; };
-const J = read('js/crier.js'), CSS = read('css/home-scene.css'), E = read('js/villager-engine.js'), BM = read('js/building-menu.js'), SV = read('js/settlement-view.js'), H = read('index.html');
+const J = read('js/crier.js'), CSS = read('css/home-scene.css'), E = require('./_engine').source(), BM = read('js/building-menu.js'), SV = read('js/settlement-view.js'), H = read('index.html');
 
 const w = { console, Date, Math, JSON, Number, String, Array, Object, setInterval() { return 1; }, setTimeout() {} }; w.window = w; vm.createContext(w);
 vm.runInContext(J, w);

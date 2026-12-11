@@ -4,6 +4,7 @@
 // button are gone; world events live in the clock's pop-up.
 //   node verify/news_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -40,7 +41,7 @@ console.log('2. The list');
   const all = K._rowsHtml('all');
   check('2a. newest first, every row', (all.match(/class="kwn-row/g) || []).length === 4 && all.indexOf('Raiders') < all.indexOf('baby'));
   check('2b. text escaped', /Raiders &lt;b&gt;gather&lt;\/b&gt;/.test(all) && !/<b>gather/.test(all));
-  check('2c. a message\'s own emoji is its icon (not doubled); others get their kind\'s icon', /kwn-ic" aria-hidden="true">🔥<\/span><span class="kwn-text"><span>Raiders/.test(all) && /kwn-ic" aria-hidden="true">👪<\/span><span class="kwn-text"><span>A baby/.test(all));
+  check('2c. a message\'s own emoji is its icon (not doubled); others get their kind\'s icon', /kwn-ic" aria-hidden="true"><svg class="kwi kwi-fire".*?<\/svg><\/span><span class="kwn-text"><span>Raiders/.test(all) && /kwn-ic" aria-hidden="true"><svg class="kwi kwi-families".*?<\/svg><\/span><span class="kwn-text"><span>A baby/.test(all));
   const raids = K._rowsHtml('raids');
   check('2d. a tab shows only its kind', (raids.match(/class="kwn-row/g) || []).length === 1 && /Raiders/.test(raids) && (K._rowsHtml('family').match(/kwn-row/g) || []).length === 1);
   check('2e. an empty tab says so', /No trade news|No raids news|kwn-empty/.test(vm.runInContext('_eventsData = _eventsData.filter(e => e.type !== "village_request_new"); KWNews._rowsHtml("trade")', w)));

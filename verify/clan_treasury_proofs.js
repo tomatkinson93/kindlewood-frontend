@@ -3,6 +3,7 @@
 // js/clans.js), land release, honors on the clan profile, Dev Tools, Help.
 //   node verify/clan_treasury_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 // Dev Tools' markup lives in kindlewood-server since Phase 4 step 5 (served to
 // admins only, GET /api/dev-tools): reading the page includes it when the server
@@ -31,7 +32,7 @@ console.log('1. Treasury');
     log: [{ kind: 'donate', amount: 500, who: 'Wren', at: new Date().toISOString() }, { kind: 'boon', amount: -420, who: 'Ash', detail: { boon: 'bountiful_fields' }, at: new Date().toISOString() }],
   };
   const h = CT.html('treasury');
-  check('1a. the balance, and what is left to give today', /💰 1,080/.test(h) && /1,500 of 2,000 left today/.test(h) && /data-ct="donate"/.test(h));
+  check('1a. the balance, and what is left to give today', /<svg class="kwi kwi-wealth".*?<\/svg> 1,080/.test(h) && /1,500 of 2,000 left today/.test(h) && /data-ct="donate"/.test(h));
   check('1b. an active boon shows its time left; others can be bought (or are too dear)', /active · 2d|active · 3d/.test(h) && /data-ct="boon" data-key="iron_wall" >Buy · 420 for 7 days/.test(h) && /data-key="trade_pact" disabled>/.test(h));
   check('1c. the ledger names who gave and who spent', /<b>Wren<\/b> gave 500/.test(h) && /<b>Ash<\/b> bought bountiful fields for 420/.test(h));
   CT._st.treasury.can_spend = false;
@@ -48,7 +49,7 @@ console.log('2. Goals');
     honors: [{ key: 'goals_1', icon: '🎯', label: 'A Week\'s Work', desc: 'Met all three weekly goals.' }],
   };
   const h = CT.html('goals');
-  check('2a. each goal with progress (capped) and a bar', /✓ Done/.test(h) && /4 \/ 10/.test(h) && /width:40%/.test(h) && /width:100%/.test(h));
+  check('2a. each goal with progress (capped) and a bar', /<svg class="kwi kwi-check".*?<\/svg> Done/.test(h) && /4 \/ 10/.test(h) && /width:40%/.test(h) && /width:100%/.test(h));
   check('2b. the reward and when new goals come', /pays <b>60<\/b> prestige and <b>150<\/b>/.test(h) && /New goals in <b>2d/.test(h));
   check('2c. weeks completed and honors', /Weeks with every goal met: <b>2<\/b>/.test(h) && /🎯<span>A Week's Work<\/span>/.test(h));
 }

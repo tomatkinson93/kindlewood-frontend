@@ -51,9 +51,9 @@
       + d.trades.map(t => {
         const short = Object.entries(t.give).find(([k, v]) => (Number((stock || {})[k]) || 0) < v);
         const why = t.taken ? 'Done' : short ? `Not enough ${NAME[short[0]] || short[0]}` : '';
-        return `<div class="kwm-trade${t.taken ? ' kwm-taken' : ''}"><div class="kwm-sides"><span class="kwm-give"><small>You give</small>${esc(amount(t.give))}</span><span class="kwm-arrow" aria-hidden="true">→</span>`
-          + `<span class="kwm-get"><small>You get</small>${esc(amount(t.get))}</span></div>`
-          + `<button type="button" class="kwm-btn" data-action="take" data-idx="${t.idx}"${t.taken || short ? ' disabled' : ''} aria-label="${esc(t.line)}${why ? ' ' + esc(why) + '.' : ''}">${t.taken ? '✓ Done' : short ? esc(why) : 'Trade'}</button></div>`;
+        return `<div class="kwm-trade${t.taken ? ' kwm-taken' : ''}"><div class="kwm-sides"><span class="kwm-give"><small>You give</small>${KWIcon.rich(amount(t.give))}</span><span class="kwm-arrow" aria-hidden="true">→</span>`
+          + `<span class="kwm-get"><small>You get</small>${KWIcon.rich(amount(t.get))}</span></div>`
+          + `<button type="button" class="kwm-btn" data-action="take" data-idx="${t.idx}"${t.taken || short ? ' disabled' : ''} aria-label="${esc(t.line)}${why ? ' ' + esc(why) + '.' : ''}">${t.taken ? kwi('check') + ' Done' : short ? esc(why) : 'Trade'}</button></div>`;
       }).join('');
   }
 
@@ -96,7 +96,7 @@
     const W = global.KWWindow;
     if (!W || !S.data || !S.data.here) return;
     W.open({
-      id: 'merchant', icon: '🛒', size: 'M', title: 'The travelling merchant', subtitle: 'Here until dawn',
+      id: 'merchant', icon: 'cart', size: 'M', title: 'The travelling merchant', subtitle: 'Here until dawn',
       render(body) { body.innerHTML = `<div class="kwm">${tradesHtml(S.data, stock())}</div>`; },
       actions: { take(el) { trade(Number(el.dataset.idx)); } },
     });
@@ -127,14 +127,14 @@
     const L = homeOpen() && area === 'town' ? view.querySelector('#sv-layer-fg-town') : null;
     if (!d || !d.here || !L || !L.clientHeight) { if (old) old.remove(); return; }
     const left = d.trades.filter(t => !t.taken).length;
-    if (old && old.parentNode === L) { old.classList.toggle('kwm-done', !left); const b = old.querySelector('.kwm-badge'); if (b) b.textContent = left ? String(left) : '✓'; return; }
+    if (old && old.parentNode === L) { old.classList.toggle('kwm-done', !left); const b = old.querySelector('.kwm-badge'); if (b) b.innerHTML = left ? String(left) : kwi('check'); return; }
     if (old) old.remove();
     const a = artOf(), p = spotFor(q => covered(L, q));
     const b = doc.createElement('button');
     b.type = 'button'; b.className = 'kwm-cart' + (left ? '' : ' kwm-done');
     b.setAttribute('aria-label', `The travelling merchant's cart: ${left} trade${left === 1 ? '' : 's'} to make. Open`);
     b.style.cssText = `left:${p.x}%;top:${p.y}%;width:${a.w}px;height:${a.h}px;z-index:${Math.max(1, Math.round(p.y * 10))}`;
-    b.innerHTML = `${a.html}<span class="kwm-plate" aria-hidden="true">Merchant</span><span class="kwm-badge" aria-hidden="true">${left ? left : '✓'}</span>`;
+    b.innerHTML = `${a.html}<span class="kwm-plate" aria-hidden="true">Merchant</span><span class="kwm-badge" aria-hidden="true">${left ? left : kwi('check')}</span>`;
     b.addEventListener('click', e => { e.stopPropagation(); open(); });
     L.appendChild(b);
   }

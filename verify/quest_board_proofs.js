@@ -4,6 +4,7 @@
 // quest editor's time window (js/buildings.js); Help.
 //   node verify/quest_board_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -22,7 +23,7 @@ console.log('1. Rotation');
   const at = new Date(Date.now() + (5 * 60 + 12) * 60000 + 30000).toISOString();
   check('1a. "New quests in 5h 12m"', /New quests in 5h 12m/.test(w.rot(at)));
   check('1b. nothing when the time is unknown or past', w.rot(null) === '' && w.rot(new Date(Date.now() - 1000).toISOString()) === '');
-  check('1c. the Available header carries it', /📋 Available' \+ _questRotateHtml\(_questData\.rotates_at\)/.test(Q));
+  check('1c. the Available header carries it', /kwi\('clipboard'\) \+ ' Available' \+ _questRotateHtml\(_questData\.rotates_at\)/.test(Q));
 }
 
 console.log('2. Time-limited quests');

@@ -26,8 +26,8 @@
   // state, repair (in the builders' queue), on }.
   function healthHtml(o, attrs = '') {
     if (!o || !o.on || o.health == null || !o.state) return '';
-    const btn = o.health >= 100 ? '' : o.repair ? '<span class="kwu-inhand">🛠️ The builders have the repair in hand</span>'
-      : `<button type="button" class="kwu-repair" ${attrs}>🛠️ Repair now</button>`;
+    const btn = o.health >= 100 ? '' : o.repair ? '<span class="kwu-inhand">' + kwi('hammer') + ' The builders have the repair in hand</span>'
+      : `<button type="button" class="kwu-repair" ${attrs}>${kwi('hammer')} Repair now</button>`;
     const words = o.home && o.state === 'broken' ? HOME_BROKEN : STATE[o.state];   // a broken home keeps its beds
     return `<div class="kwu-health kwu-is-${o.state}"><div class="kwu-health-top"><b>Condition</b><span>${esc(words)} · ${Math.round(o.health)}%</span></div>`
       + `<span class="kwu-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(o.health)}" aria-label="Condition"><i style="width:${Math.max(0, Math.min(100, o.health))}%"></i></span>`
@@ -37,7 +37,7 @@
   function chipHtml(d) {
     if (!d || !d.on) return '';
     const broken = (d.damaged || []).filter(u => u.state === 'broken').length;
-    return `<div class="kwu-chip${d.short || broken ? ' kwu-chip-short' : ''}" role="status"><span aria-hidden="true">${d.short || broken ? '⚠️' : '🧰'}</span> <span>${esc(d.line)}${broken ? ` · ${broken} broken` : ''}</span></div>`;
+    return `<div class="kwu-chip${d.short || broken ? ' kwu-chip-short' : ''}" role="status"><span aria-hidden="true">${d.short || broken ? kwi('warn') : kwi('hammer')}</span> <span>${esc(d.line)}${broken ? ` · ${broken} broken` : ''}</span></div>`;
   }
 
   // ── Data ────────────────────────────────────────────────────────────────

@@ -166,7 +166,7 @@
     try { const r = await global.apiFetch('/api/social/bonds/' + Number(speakerId)); const d = await r.json(); if (d && d.ok) bonds = d.bonds || {}; } catch (_) { /* shown as strangers */ }
     W.close('talk');
     W.open({
-      id: 'talk', icon: '💬', size: 'M', title: `${first(me.name)} talks to…`, state: { speaker: Number(speakerId), listener: null, bonds },
+      id: 'talk', icon: 'chat', size: 'M', title: `${first(me.name)} talks to…`, state: { speaker: Number(speakerId), listener: null, bonds },
       render(body, st, w) {
         const sp = byId(st.speaker);
         if (!sp) { body.innerHTML = '<p class="kws-none">They have left town.</p>'; return; }
@@ -201,24 +201,24 @@
   function knownIcons(id) {
     const k = S.data && S.data.known[id];
     if (!k || !((k.likes || []).length || k.dull)) return '';
-    return '<span class="kws-known">' + (k.likes || []).map(t => `<span title="Likes ${esc(label(t).toLowerCase())}">${topic(t).icon}</span>`).join('')
-      + (k.dull ? `<span class="kws-dull" title="Finds ${esc(label(k.dull).toLowerCase())} dull">${topic(k.dull).icon}</span>` : '') + '</span>';
+    return '<span class="kws-known">' + (k.likes || []).map(t => `<span title="Likes ${esc(label(t).toLowerCase())}">${KWIcon.rich(topic(t).icon)}</span>`).join('')
+      + (k.dull ? `<span class="kws-dull" title="Finds ${esc(label(k.dull).toLowerCase())} dull">${KWIcon.rich(topic(k.dull).icon)}</span>` : '') + '</span>';
   }
   function whoHtml(sp, bonds) {
     const list = people(cits(), sp.id, bonds, away);
     if (!list.length) return '<p class="kws-none">There is nobody else in town to talk to.</p>';
     return '<ul class="kws-people">' + list.map(p => `<li><button type="button" class="kws-person" data-action="who" data-id="${p.c.id}">`
       + face(p.c, 36)
-      + `<span class="kws-ptext"><b>${esc(p.c.name)}${p.partner ? ' 💕' : ''}</b>`
+      + `<span class="kws-ptext"><b>${esc(p.c.name)}${p.partner ? ' ' + kwi('bond') : ''}</b>`
       + `<span>${esc(roleOf(p.c))} · ${p.partner ? 'Partners' : STATE_LABEL[p.state] || 'Strangers'}${p.score > 0 ? ' ' + Math.round(p.score) + '%' : ''}${p.kin ? ' · family' : ''}</span></span>`
       + knownIcons(p.c.id) + '</button></li>').join('') + '</ul>';
   }
   function knownLine(c) {
     const k = S.data && S.data.known[c.id];
-    const likes = k ? (k.likes || []).map(t => `${topic(t).icon} ${esc(label(t))}`) : [];
+    const likes = k ? (k.likes || []).map(t => `${KWIcon.rich(topic(t).icon)} ${esc(label(t))}`) : [];
     const bits = [];
     if (likes.length) bits.push('likes ' + likes.join(', '));
-    if (k && k.dull) bits.push(`finds ${topic(k.dull).icon} ${esc(label(k.dull))} dull`);
+    if (k && k.dull) bits.push(`finds ${KWIcon.rich(topic(k.dull).icon)} ${esc(label(k.dull))} dull`);
     return `<b>${esc(first(c.name))}</b> ${bits.length ? bits.join('; ') : 'nothing known yet'}`;
   }
   function topicHtml(sp, li, bonds) {
@@ -232,7 +232,7 @@
       + '<div class="kws-topics">' + list.map(t => {
         const n = t.key === ANY.key ? { text: 'A surprise', tone: '' } : topicNote(t.key, sp, li, S.data.known);
         return `<button type="button" class="kws-topic${n.tone ? ' kws-' + n.tone : ''}" data-action="topic" data-topic="${esc(t.key)}">`
-          + `<span class="kws-ti" aria-hidden="true">${t.icon}</span><span class="kws-tl">${esc(t.label)}</span><span class="kws-tn">${esc(n.text)}</span></button>`;
+          + `<span class="kws-ti" aria-hidden="true">${KWIcon.rich(t.icon)}</span><span class="kws-tl">${esc(t.label)}</span><span class="kws-tn">${KWIcon.rich(n.text)}</span></button>`;
       }).join('') + '</div>'
       + '<p class="kws-hint">A topic the listener likes helps most; one they find dull hurts most. What they like is learned by talking.</p>';
   }
@@ -253,23 +253,23 @@
     const gone = c.life_stage === 'deceased' || c.stage === 'deceased', off = !!away(c);
     const today = S.data.chats_today.filter(ch => ch.speaker_id === id || ch.listener_id === id).map(ch => {
       const other = byId(ch.speaker_id === id ? ch.listener_id : ch.speaker_id);
-      return `<li>${ch.got_along ? '💗' : '🌩️'} ${ch.speaker_id === id ? 'Talked to' : 'Heard from'} ${esc(first(other && other.name))} about ${topic(ch.topic).icon} ${esc(label(ch.topic).toLowerCase())}: `
+      return `<li>${ch.got_along ? kwi('heart') : kwi('storm')} ${ch.speaker_id === id ? 'Talked to' : 'Heard from'} ${esc(first(other && other.name))} about ${KWIcon.rich(topic(ch.topic).icon)} ${esc(label(ch.topic).toLowerCase())}: `
         + `${ch.got_along ? 'they got along' : 'it went badly'}${ch.delta ? ` (bond ${ch.delta > 0 ? '+' : '−'}${Math.abs(ch.delta)})` : ''}.</li>`;
     });
     const k = S.data.known[id];
     const likes = k ? (k.likes || []) : [], fine = k ? (k.fine || []) : [];
-    const chip = (t, cls) => `<span class="kws-chip${cls ? ' ' + cls : ''}">${topic(t).icon} ${esc(label(t))}</span>`;
+    const chip = (t, cls) => `<span class="kws-chip${cls ? ' ' + cls : ''}">${KWIcon.rich(topic(t).icon)} ${esc(label(t))}</span>`;
     return `<div id="kws-profile" class="kws-profile" data-id="${id}">`
       + '<div class="cp-section-label">Likes to talk about</div>'
       + (likes.length || (k && k.dull) || fine.length
-        ? '<div class="kws-chips">' + likes.map(t => chip(t, 'kws-like')).join('') + (k.dull ? `<span class="kws-chip kws-dullchip">💤 ${topic(k.dull).icon} ${esc(label(k.dull))}</span>` : '')
+        ? '<div class="kws-chips">' + likes.map(t => chip(t, 'kws-like')).join('') + (k.dull ? `<span class="kws-chip kws-dullchip">${kwi('sleep')} ${KWIcon.rich(topic(k.dull).icon)} ${esc(label(k.dull))}</span>` : '')
           + fine.map(t => chip(t, 'kws-finechip')).join('') + '</div>'
           + `<div class="kws-legend">${likes.length} of 3 likes found${k.dull ? ', and the topic they find dull' : ''}.${fine.length ? ' Faded: tried, neither liked nor dull.' : ''}</div>`
         : '<div class="kws-legend">Nothing known yet. Send them to talk to someone and you will learn what they like.</div>')
       + (today.length ? `<ul class="kws-today">${today.join('')}</ul>` : '')
       + (gone || off ? '' : '<div class="kws-acts">'
-        + `<button type="button" class="kws-btn" data-kws="talk" data-id="${id}"${m.talked ? ' aria-disabled="true"' : ''}>💬 ${m.talked ? 'Has had a chat today' : 'Talk to…'}</button>`
-        + `<button type="button" class="kws-btn" data-kws="praise" data-id="${id}"${m.praised || m.praiseLeft <= 0 ? ' aria-disabled="true"' : ''}>👏 ${m.praised ? 'Praised today' : `Praise (${m.praiseLeft} left)`}</button>`
+        + `<button type="button" class="kws-btn" data-kws="talk" data-id="${id}"${m.talked ? ' aria-disabled="true"' : ''}>${kwi('chat')} ${m.talked ? 'Has had a chat today' : 'Talk to…'}</button>`
+        + `<button type="button" class="kws-btn" data-kws="praise" data-id="${id}"${m.praised || m.praiseLeft <= 0 ? ' aria-disabled="true"' : ''}>${kwi('praise')} ${m.praised ? 'Praised today' : `Praise (${m.praiseLeft} left)`}</button>`
         + '</div>')
       + '</div>';
   }

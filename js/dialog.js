@@ -22,18 +22,22 @@
     return Object.assign({ title: defTitle }, o);
   }
 
+  // Text made safe, with any picture character the icon sheet knows drawn
+  // (js/icons.js loads after this file, so it is looked up when a dialog opens).
+  const rich = t => global.KWIcon ? global.KWIcon.rich(t) : esc(t);
+
   // The dialog's HTML (pure, for proofs).
   function html(kind, o, id) {
-    const msg = String(o.message == null ? '' : o.message).split('\n').map(esc).join('<br>');
+    const msg = String(o.message == null ? '' : o.message).split('\n').map(rich).join('<br>');
     const field = kind === 'prompt'
       ? `<input class="kwd-input" type="text" id="kwd-input-${id}" value="${esc(o.value || '')}" placeholder="${esc(o.placeholder || '')}"${o.maxLength ? ` maxlength="${Number(o.maxLength)}"` : ''} aria-label="${esc(o.title || 'Your answer')}">`
       : '';
     const okCls = 'kwd-btn kwd-ok' + (o.danger ? ' kwd-danger' : '');
     const buttons = kind === 'alert'
-      ? `<button type="button" class="${okCls}" data-kwd="ok">${esc(o.ok || 'OK')}</button>`
-      : `<button type="button" class="kwd-btn kwd-cancel" data-kwd="cancel">${esc(o.cancel || 'Cancel')}</button><button type="button" class="${okCls}" data-kwd="ok">${esc(o.ok || (kind === 'prompt' ? 'OK' : 'Confirm'))}</button>`;
+      ? `<button type="button" class="${okCls}" data-kwd="ok">${rich(o.ok || 'OK')}</button>`
+      : `<button type="button" class="kwd-btn kwd-cancel" data-kwd="cancel">${rich(o.cancel || 'Cancel')}</button><button type="button" class="${okCls}" data-kwd="ok">${rich(o.ok || (kind === 'prompt' ? 'OK' : 'Confirm'))}</button>`;
     return `<div class="kwd-card" role="${kind === 'alert' ? 'alertdialog' : 'dialog'}" aria-modal="true" aria-labelledby="kwd-title-${id}" aria-describedby="kwd-msg-${id}">
-      <div class="kwd-title" id="kwd-title-${id}">${esc(o.title || '')}</div>
+      <div class="kwd-title" id="kwd-title-${id}">${rich(o.title || '')}</div>
       ${msg ? `<div class="kwd-msg" id="kwd-msg-${id}">${msg}</div>` : ''}
       ${field}
       <div class="kwd-actions">${buttons}</div>

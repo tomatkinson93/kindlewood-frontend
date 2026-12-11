@@ -7,6 +7,7 @@
 //   4. lanterns flourish: drawn at night while active, never by day (no-op kept)
 //   5. Dev Tools tab wiring + no Math.random
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const H = require('./_harness');
 const ROOT = path.join(__dirname, '..');
 // Dev Tools' markup lives in kindlewood-server since Phase 4 step 5 (served to

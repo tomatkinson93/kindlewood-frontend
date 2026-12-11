@@ -6,6 +6,7 @@
 //   3. Crafting inputs the town hasn't discovered read "?? ×N".
 //   4. Wiring: script tags, Iron labels, Market lists, Dev Tools grid.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 // Dev Tools' markup lives in kindlewood-server since Phase 4 step 5 (served to
 // admins only, GET /api/dev-tools): reading the page includes it when the server
@@ -143,7 +144,7 @@ console.log('5. Where ores come from');
 console.log('6. Smelter');
 {
   const cf = read('js/crafting.js');
-  check('6a. the Smelter is a workshop (icon, Dev Tools choices)', /smelter: '🔥'/.test(cf) && /'carpenter', 'smelter'\]/.test(cf) && /'workshop', 'smelter'\]/.test(cf));
+  check('6a. the Smelter is a workshop (icon, Dev Tools choices)', /smelter: 'fire'/.test(cf) && /'carpenter', 'smelter'\]/.test(cf) && /'workshop', 'smelter'\]/.test(cf));
   check('6b. resource recipes say "Into your stores", no stall listing at the Smelter', /t\.resource \? 'Into your stores'/.test(cf) && /_station === 'smelter' \? ''/.test(cf));
   check('6c. Smelter help explains alloys', /How the Smelter works/.test(cf) && /copper and tin make bronze/.test(cf));
   // craft_done for a resource: toast, stores, discovery card.
@@ -180,7 +181,7 @@ console.log('7. Recipe book');
       { recipe_key: 'c', name: 'Gold Ring', min_level: 1, output: { icon: '💍' }, output_qty: 1, inputs: { resources: { goldore: 3 } } },
     ] };
   const html = w.KWCrafting._bookHtml(st, true);
-  check('7a. every recipe, with who can make it or why not', /📖 Recipe book · 3 recipes/.test(html) && /✅ Bram/.test(html) && /🔒 Needs level 11\./.test(html));
+  check('7a. every recipe, with who can make it or why not', /<svg class="kwi kwi-book".*?<\/svg> Recipe book · 3 recipes/.test(html) && /<svg class="kwi kwi-check".*?<\/svg> Bram/.test(html) && /<svg class="kwi kwi-lock".*?<\/svg> Needs level 11\./.test(html));
   check('7b. missing known materials get a Find on Market button', /data-cf="find" data-res="steel"/.test(html) && /data-cf="find" data-res="metal"/.test(html) && /data-item="iron_ore" data-name="Iron Ore"/.test(html));
   check('7c. undiscovered inputs stay "??" and get no Find button', /\?\? ×3/.test(html) && !/data-res="goldore"/.test(html));
   const empty = w.KWCrafting._bookHtml(Object.assign({}, st, { crafters: [], recipes: [Object.assign({}, st.recipes[0], { research: 'smelting', research_label: 'Smelting' })] }), false);
@@ -192,7 +193,7 @@ console.log('7. Recipe book');
 console.log('8. Village requests');
 {
   const mk = read('js/market.js');
-  check('8a. a request row: its own badge, deadline and the thanks', /mk-req-badge">Request</.test(mk) && /📣 Needed by \$\{esc\(req\.by\)\}/.test(mk) && /fill it all for <b>\+\$\{req\.trust\} trust<\/b>/.test(mk));
+  check('8a. a request row: its own badge, deadline and the thanks', /mk-req-badge">Request</.test(mk) && /\$\{kwi\('horn'\)\} Needed by \$\{esc\(req\.by\)\}/.test(mk) && /fill it all for <b>\+\$\{req\.trust\} trust<\/b>/.test(mk));
   check('8b. the porter home toast says the request was filled', /ev\.request_done \? ` 🤝 Request filled/.test(mk));
   check('8c. request rows are styled', /\.mk-req-row/.test(read('css/market.css')));
 }
@@ -225,21 +226,21 @@ console.log('10. Settlement panel: Research and Market');
   const main = read('js/main.js');
   const src = main.slice(main.indexOf('function _hasBuilding'), main.indexOf('window.refreshSettlementActions'));
   const els = [];
-  const w = { console, gameData: { buildings: [{ type: 'library', level: 1 }] }, buildingsData: [],
+  const w = { console, gameData: { buildings: [{ type: 'library', level: 1 }] }, buildingsData: [], escHtml: s => String(s),
     document: { querySelectorAll: () => els } };
   w.window = w; vm.createContext(w); vm.runInContext(src, w);
-  const lib = w._gatedAction('library', '📚 Research', 'openLibrary()'), mk = w._gatedAction('market', '⚖️ Market', 'openMarket()');
-  check('10a. built: the button opens it', /onclick="openLibrary\(\)">📚 Research</.test(lib) && !/locked/.test(lib));
-  check('10b. not built: greyed, padlocked, disabled, just "Locked"', /class="sett-action locked"/.test(mk) && /disabled/.test(mk) && />🔒 Locked</.test(mk) && /title="Locked"/.test(mk));
+  const lib = w._gatedAction('library', 'book', 'Research', 'openLibrary()'), mk = w._gatedAction('market', 'market', 'Market', 'openMarket()');
+  check('10a. built: the button opens it', /onclick="openLibrary\(\)"><svg class="kwi kwi-book".*?<\/svg> Research</.test(lib) && !/locked/.test(lib));
+  check('10b. not built: greyed, padlocked, disabled, just "Locked"', /class="sett-action locked"/.test(mk) && /disabled/.test(mk) && /><svg class="kwi kwi-lock".*?<\/svg> Locked</.test(mk) && /title="Locked"/.test(mk));
   check('10c. …and it doesn\'t say what it is', !/Market|openMarket\(\)">/.test(mk.replace(/data-label="[^"]*"|data-onclick="[^"]*"/g, '')));
   // Building it unlocks the button in place.
-  const el = { dataset: { settGate: 'market', label: '⚖️ Market', onclick: 'openMarket()' }, classList: { _s: new Set(['locked']), toggle(c, on) { on ? this._s.add(c) : this._s.delete(c); } },
-    disabled: true, title: 'Locked', textContent: '🔒 Locked', _attr: {}, setAttribute(k, v) { this._attr[k] = v; } };
+  const el = { dataset: { settGate: 'market', icon: 'market', label: 'Market', onclick: 'openMarket()' }, classList: { _s: new Set(['locked']), toggle(c, on) { on ? this._s.add(c) : this._s.delete(c); } },
+    disabled: true, title: 'Locked', innerHTML: w.kwi('lock') + ' Locked', _attr: {}, setAttribute(k, v) { this._attr[k] = v; } };
   els.push(el);
   w.buildingsData = [{ id: 'market', currentLevel: 1 }];
   w.refreshSettlementActions();
-  check('10d. building it unlocks the button straight away', !el.disabled && el.textContent === '⚖️ Market' && el._attr.onclick === 'openMarket()' && !el.classList._s.has('locked'));
-  check('10e. both buttons are in the panel; the build list refreshes them', /_gatedAction\('library', '📚 Research', 'openLibrary\(\)'\)/.test(main) && /_gatedAction\('market', '⚖️ Market', 'openMarket\(\)'\)/.test(main)
+  check('10d. building it unlocks the button straight away', !el.disabled && el.innerHTML === w.kwi('market') + ' Market' && el._attr.onclick === 'openMarket()' && !el.classList._s.has('locked'));
+  check('10e. both buttons are in the panel; the build list refreshes them', /_gatedAction\('library', 'book', 'Research', 'openLibrary\(\)'\)/.test(main) && /_gatedAction\('market', 'market', 'Market', 'openMarket\(\)'\)/.test(main)
     && /refreshSettlementActions\(\)/.test(read('js/buildings.js')) && /\.sett-action\.locked/.test(read('css/hud-storybook.css')));
 }
 

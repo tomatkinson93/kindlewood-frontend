@@ -21,7 +21,7 @@
     const on = b.getAttribute('aria-pressed') !== 'false';
     let t = b.querySelector('.kwh-paths-t');
     if (!t) {
-      // "🐾 <span>Paths</span> <n>" → "🐾 Paths: on <n>"
+      // "<span>Paths</span> <n>" → "Paths: on <n>"
       const old = Array.prototype.find.call(b.querySelectorAll('span'), s => /^Paths$/.test(s.textContent.trim()));
       t = doc.createElement('span');
       t.className = 'kwh-paths-t';

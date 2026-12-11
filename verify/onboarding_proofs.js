@@ -2,6 +2,7 @@
 // First steps (js/first-steps.js) and "How this works" links to Help.
 //   node verify/onboarding_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -21,8 +22,8 @@ console.log('1. The card');
 {
   const h = F.cardHtml({ steps, done: 1, total: 3, dismissed: false });
   check('1a. a collapsible card with a progress bar: 1/3 (collapsed to its Next line until opened)', /<details class="fs-card" ontoggle/.test(h) && !/<details[^>]* open/.test(h) && /fs-next">Next: /.test(h) && /fs-count">1\/3</.test(h) && /role="progressbar"[^>]*aria-valuenow="1"/.test(h) && /width:33%/.test(h));
-  check('1b. done steps are ticked; open ones have a hint and Show me', /fs-step done[^]*✔[^]*Build a Lumber Camp/.test(h) && /data-fs-show="citizens">Show me/.test(h) && !/data-fs-show="build"/.test(h));
-  check('1c. names the next step', /Next: 👷 Give a citizen a new job/.test(h));
+  check('1b. done steps are ticked; open ones have a hint and Show me', /fs-step done[^]*<svg class="kwi kwi-check".*?<\/svg>[^]*Build a Lumber Camp/.test(h) && /data-fs-show="citizens">Show me/.test(h) && !/data-fs-show="build"/.test(h));
+  check('1c. names the next step', /Next: <svg class="kwi kwi-spade".*?<\/svg> Give a citizen a new job/.test(h));
   check('1d. text is escaped', !/<everything>/.test(F.cardHtml({ steps: steps.map(s => ({ ...s, done: false })), done: 0, total: 3 })));
   check('1e. hidden when dismissed or all done', F.cardHtml({ steps, done: 1, total: 3, dismissed: true }) === '' && F.cardHtml({ steps, done: 3, total: 3 }) === '');
   w.localStorage.setItem('kw_first_steps_open', '0');

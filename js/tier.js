@@ -1,8 +1,9 @@
 // ── Settlement Tier Upgrade System ──
 
-const TIER_EMOJI = { camp: '🏕', village: '🏘', town: '🏙', city: '🏯' };
+// The drawn mark of each tier (js/icons.js).
+const TIER_EMOJI = { camp: kwi('tent'), village: kwi('village'), town: kwi('town'), city: kwi('tower') };
 const TIER_COLORS = { camp: '#8b7355', village: '#5d8a4a', town: '#4a6b8a', city: '#8a4a6b' };
-const RES_ICONS = { food: '🌿', timber: '🪵', stone: '⬜', metal: '🟡', wealth: '🟠' };
+const RES_ICONS = { food: kwi('food'), timber: kwi('timber'), stone: kwi('stone'), metal: kwi('metal'), wealth: kwi('wealth') };
 // Ores and alloys a tier needs (bronze, steel, silver…): their icon and name
 // from js/resource-defs.js, or ?? until the town has discovered them.
 function _tierExtra(key) {
@@ -36,7 +37,7 @@ async function renderTierPanel() {
     return;
   }
 
-  const currentEmoji = TIER_EMOJI[data.currentTier] || '🏕';
+  const currentEmoji = TIER_EMOJI[data.currentTier] || kwi('tent');
   const currentColor = TIER_COLORS[data.currentTier] || '#8b7355';
 
   if (data.isMaxTier) {
@@ -51,7 +52,7 @@ async function renderTierPanel() {
             </div>
           </div>
         </div>
-        <div class="tier-maxed-msg">🏆 Your settlement has reached its greatest form — a mighty City in the woodland realm.</div>
+        <div class="tier-maxed-msg">${kwi('rankings')} Your settlement has reached its greatest form — a mighty City in the woodland realm.</div>
       </div>
     `;
     return;
@@ -60,7 +61,7 @@ async function renderTierPanel() {
   const reqs = data.requirements;
   const met = data.requirementsMet;
   const curr = met.current;
-  const nextEmoji = TIER_EMOJI[data.nextTier] || '🏘';
+  const nextEmoji = TIER_EMOJI[data.nextTier] || kwi('village');
   const nextColor = TIER_COLORS[data.nextTier] || '#5d8a4a';
 
   // Resource rows
@@ -81,7 +82,7 @@ async function renderTierPanel() {
           <span class="req-num-sep">/</span>
           <span class="req-num-need">${need.toLocaleString()}</span>
         </div>
-        ${ok ? '<span class="req-check">✓</span>' : '<span class="req-x">✗</span>'}
+        ${ok ? '<span class="req-check">' + kwi('check') + '</span>' : '<span class="req-x">' + kwi('close') + '</span>'}
       </div>
     `;
   }).join('');
@@ -119,7 +120,7 @@ async function renderTierPanel() {
       <div class="tier-reqs-section" style="margin-top:6px">
         <div class="tier-reqs-label">Other requirements</div>
         <div class="tier-req-row ${popOk ? 'req-met' : 'req-short'}">
-          <span class="tier-req-icon">👥</span>
+          <span class="tier-req-icon">${kwi('people')}</span>
           <div class="tier-req-info">
             <div class="tier-req-progress-bar">
               <div class="tier-req-fill" style="width:${popPct}%;background:${popOk ? '#7bc67e' : '#e07b39'}"></div>
@@ -130,10 +131,10 @@ async function renderTierPanel() {
             <span class="req-num-sep">/</span>
             <span class="req-num-need">${reqs.population} citizens</span>
           </div>
-          ${popOk ? '<span class="req-check">✓</span>' : '<span class="req-x">✗</span>'}
+          ${popOk ? '<span class="req-check">' + kwi('check') + '</span>' : '<span class="req-x">' + kwi('close') + '</span>'}
         </div>
         <div class="tier-req-row ${bldOk ? 'req-met' : 'req-short'}">
-          <span class="tier-req-icon">🏗</span>
+          <span class="tier-req-icon">${kwi('hammer')}</span>
           <div class="tier-req-info">
             <div class="tier-req-progress-bar">
               <div class="tier-req-fill" style="width:${bldPct}%;background:${bldOk ? '#7bc67e' : '#e07b39'}"></div>
@@ -144,7 +145,7 @@ async function renderTierPanel() {
             <span class="req-num-sep">/</span>
             <span class="req-num-need">${reqs.buildings} buildings</span>
           </div>
-          ${bldOk ? '<span class="req-check">✓</span>' : '<span class="req-x">✗</span>'}
+          ${bldOk ? '<span class="req-check">' + kwi('check') + '</span>' : '<span class="req-x">' + kwi('close') + '</span>'}
         </div>
       </div>
 
@@ -221,8 +222,8 @@ function showTierCelebration(data) {
     document.body.appendChild(modal);
   }
 
-  const emoji = TIER_EMOJI[data.newTier] || '🏘';
-  document.getElementById('tier-cel-emoji').textContent = emoji;
+  const emoji = TIER_EMOJI[data.newTier] || kwi('village');
+  document.getElementById('tier-cel-emoji').innerHTML = emoji;
   document.getElementById('tier-cel-title').textContent = `${data.newTierLabel} Achieved!`;
   document.getElementById('tier-cel-sub').textContent =
     `Your settlement has grown into a ${data.newTierLabel}. New possibilities await.`;
@@ -261,13 +262,13 @@ async function openTierUpgradeModal() {
 
   // Render into modal using existing tier render logic
   // Build the same HTML as renderTierPanel but target modal body
-  const currentEmoji = TIER_EMOJI[data.currentTier] || '🏕';
+  const currentEmoji = TIER_EMOJI[data.currentTier] || kwi('tent');
   const currentColor = TIER_COLORS[data.currentTier] || '#8b7355';
-  const nextEmoji    = TIER_EMOJI[data.nextTier] || '🏘';
+  const nextEmoji    = TIER_EMOJI[data.nextTier] || kwi('village');
   const nextColor    = TIER_COLORS[data.nextTier] || '#5d8a4a';
 
   // requirements = {resources:{food:800,timber:600,...}, population:20, buildings:3}
-  const RES_ICON_MAP  = { food:'🌿', timber:'🪵', stone:'⛏', metal:'⚙️', wealth:'🪙', population:'👥', buildings:'🏗' };
+  const RES_ICON_MAP  = Object.assign({ population: kwi('people'), buildings: kwi('hammer') }, RES_ICONS);
   const RES_LABEL_MAP = { food:'Food', timber:'Timber', stone:'Stone', metal:'Iron', wealth:'Wealth', population:'Population', buildings:'Buildings' };
   const current = data.requirementsMet?.current || {};
   const reqs    = data.requirements || {};
@@ -294,7 +295,7 @@ async function openTierUpgradeModal() {
   const unlocks = reqs.unlocks || data.unlocks || [];
   const unlockHtml = unlocks.length
     ? '<div class="tier-unlocks-title">Unlocks</div>'
-      + unlocks.map(u => `<div class="tier-unlock-item">✦ ${u}</div>`).join('')
+      + unlocks.map(u => `<div class="tier-unlock-item">${kwi('spark')} ${u}</div>`).join('')
     : '';
 
   body.innerHTML = `

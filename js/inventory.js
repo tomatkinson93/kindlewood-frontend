@@ -85,7 +85,7 @@ function renderInventory() {
   if (!items.length) {
     body.innerHTML = '<div class="inv-empty">'
       + (_inventoryTab === 'all'
-        ? '🎒 Your inventory is empty.<br><span>Items from quests, raids, and crafting will appear here.</span>'
+        ? kwi('inventory') + ' Your inventory is empty.<br><span>Items from quests, raids, and crafting will appear here.</span>'
         : 'No ' + (INV_CATEGORY_LABELS[_inventoryTab] || _inventoryTab) + ' items yet.')
       + '</div>';
     return;
@@ -122,14 +122,14 @@ function invItemCard(item) {
       ).join('') + '</div>'
     : '';
   const equippedHtml = item.equipped_to_name
-    ? '<div class="inv-card-equipped">⚔ ' + _invEsc(item.equipped_to_name) + '</div>'
+    ? '<div class="inv-card-equipped">' + kwi('battles') + ' ' + _invEsc(item.equipped_to_name) + '</div>'
     : '';
   const qtyHtml = item.quantity > 1
     ? '<span class="inv-card-qty">×' + item.quantity + '</span>'
     : '';
   const sellVal = item.metadata?.sell_value || null;
   const sellHtml = sellVal
-    ? '<div class="inv-card-sell">🪙 ' + (sellVal * (item.quantity || 1)) + 'g</div>'
+    ? '<div class="inv-card-sell">' + kwi('wealth') + ' ' + (sellVal * (item.quantity || 1)) + 'g</div>'
     : '';
 
   return '<div class="inv-card" data-id="' + item.id + '" onclick="openItemDetail(' + item.id + ')" style="--rarity-color:' + rarityColor + '">'
@@ -186,7 +186,7 @@ function openItemDetail(itemId) {
     + '<div class="inv-detail-rarity" style="color:' + rarityColor + '">' + INV_RARITY_LABELS[item.rarity] + ' · ' + (INV_CATEGORY_LABELS[item.category] || item.category) + (item.equip_slot ? ' · ' + item.equip_slot : '') + '</div>'
     + _invMarkHtml(item)
     + '</div>'
-    + '<button class="inv-detail-close" onclick="document.getElementById(\'inv-detail-overlay\').remove()" aria-label="Close">✕</button>'
+    + '<button class="inv-detail-close" onclick="document.getElementById(\'inv-detail-overlay\').remove()" aria-label="Close">' + kwi('close') + '</button>'
     + '</div>'
     + '<div class="inv-detail-desc">' + _invEsc(item.description || 'No description.') + '</div>'
     + (hasStats ? '<div class="inv-detail-section"><div class="inv-detail-section-title">Stat Bonuses</div><div class="inv-card-stats">'
@@ -196,20 +196,20 @@ function openItemDetail(itemId) {
     + equipSection
     + (item.source ? '<div class="inv-detail-source">Obtained from: ' + _invEsc(item.source) + '</div>' : '')
     + '<div class="inv-detail-meta-row">'
-    + (item.metadata?.food_value ? '<span class="inv-meta-badge">🌿 +' + item.metadata.food_value + ' food</span>' : '')
-    + (item.metadata?.sell_value ? '<span class="inv-meta-badge" title="Town value — Ironhaven pays a share of this">🪙 ' + item.metadata.sell_value + ' value</span>' : '')
+    + (item.metadata?.food_value ? '<span class="inv-meta-badge">' + kwi('leaf') + ' +' + item.metadata.food_value + ' food</span>' : '')
+    + (item.metadata?.sell_value ? '<span class="inv-meta-badge" title="Town value — Ironhaven pays a share of this">' + kwi('wealth') + ' ' + item.metadata.sell_value + ' value</span>' : '')
     + '</div>'
     + (_invIsSchematic(item)
-        ? '<div class="inv-detail-section inv-schematic">📜 Studying it teaches every crafter in your town to make <b>'
+        ? '<div class="inv-detail-section inv-schematic">' + kwi('quests') + ' Studying it teaches every crafter in your town to make <b>'
           + _invEsc((item.name || '').replace(/^Schematic:\s*/, '')) + '</b>. It is used up; if your town already knows it, keep it to sell.</div>'
         : '')
     + '<div class="inv-detail-actions">'
     + (item.quantity > 1 ? '<span class="inv-detail-qty">×' + item.quantity + ' in stock</span>' : '')
-    + (_invIsSchematic(item) ? '<button class="inv-equip-btn inv-study-btn" data-id="' + item.id + '" onclick="invStudy(this.dataset.id)">📜 Study</button>' : '')
+    + (_invIsSchematic(item) ? '<button class="inv-equip-btn inv-study-btn" data-id="' + item.id + '" onclick="invStudy(this.dataset.id)">' + kwi('quests') + ' Study</button>' : '')
     + (item.equipped_to ? ''
-        : '<button class="inv-sell-btn" data-id="' + item.id + '" onclick="invSellVia(\'market\', this.dataset.id)" title="Sell to other players">⚖️ List at Market</button>'
-        + '<button class="inv-sell-btn" data-id="' + item.id + '" onclick="invSellVia(\'ironhaven\', this.dataset.id)" title="Send a porter to sell it to Ironhaven for a low price">🏰 Sell to Ironhaven</button>')
-    + '<button class="inv-discard-btn" data-id="' + item.id + '" onclick="invDiscard(this.dataset.id)">🗑 Discard</button>'
+        : '<button class="inv-sell-btn" data-id="' + item.id + '" onclick="invSellVia(\'market\', this.dataset.id)" title="Sell to other players">' + kwi('market') + ' List at Market</button>'
+        + '<button class="inv-sell-btn" data-id="' + item.id + '" onclick="invSellVia(\'ironhaven\', this.dataset.id)" title="Send a porter to sell it to Ironhaven for a low price">' + kwi('tower') + ' Sell to Ironhaven</button>')
+    + '<button class="inv-discard-btn" data-id="' + item.id + '" onclick="invDiscard(this.dataset.id)">' + kwi('trash') + ' Discard</button>'
     + '</div>'
     + '</div>';
 

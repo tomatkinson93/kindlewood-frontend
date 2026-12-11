@@ -4,11 +4,12 @@
 // (kindlewood-server scripts/upkeep_test.js); these are the screen's rules.
 //   node verify/upkeep_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
 const check = (name, ok, extra) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name + (extra ? ' — ' + extra : '')); ok ? pass++ : fail++; };
-const J = read('js/upkeep.js'), S = read('js/settlement-view.js'), N = read('js/neighbourhood.js'), CSS = read('css/home-scene.css'), H = read('index.html'), E = read('js/villager-engine.js');
+const J = read('js/upkeep.js'), S = read('js/settlement-view.js'), N = read('js/neighbourhood.js'), CSS = read('css/home-scene.css'), H = read('index.html'), E = require('./_engine').source();
 
 const w = { console, Date, Promise, JSON, Math, Number, String, Array, Object }; w.window = w; vm.createContext(w);
 vm.runInContext(J, w);
@@ -27,7 +28,7 @@ console.log('2. The condition line, and Repair now');
 {
   const worn = K.healthHtml({ on: true, health: 41.6, state: 'worn' }, 'data-kwu-repair="tavern"');
   check('2a. a panel shows the condition, a bar and the number', /Condition/.test(worn) && /Worn \(still works\) · 42%/.test(worn) && /aria-valuenow="42"/.test(worn) && /width:41\.6%/.test(worn));
-  check('2b. anything short of whole can be repaired now; builders also mend by themselves', /data-kwu-repair="tavern">🛠️ Repair now/.test(worn) && /mend things by themselves when they have nothing to build/.test(worn));
+  check('2b. anything short of whole can be repaired now; builders also mend by themselves', /data-kwu-repair="tavern"><svg class="kwi kwi-hammer".*?<\/svg> Repair now/.test(worn) && /mend things by themselves when they have nothing to build/.test(worn));
   check('2c. once the repair is in the builders\' list the button is gone and it says so', /have the repair in hand/.test(K.healthHtml({ on: true, health: 10, state: 'worn', repair: true }, 'x')) && !/Repair now/.test(K.healthHtml({ on: true, health: 10, state: 'worn', repair: true }, 'x')));
   check('2d. a whole building has no button; with upkeep off there is no line at all', !/Repair now/.test(K.healthHtml({ on: true, health: 100, state: 'sound' }, 'x')) && K.healthHtml({ on: false, health: 30, state: 'worn' }, 'x') === '' && K.healthHtml({ on: true, health: 30, state: null }, 'x') === '');
   check('2e. it is in a building\'s panel and a home\'s window', /KWUpkeep\.healthHtml\(\{ on: KWUpkeep\.on \|\| !!occupant\.state, health: occupant\.health, state: occupant\.state, repair: !!occupant\.repair \}, 'data-kwu-repair="' \+ occupant\.id \+ '"'\)/.test(S)
@@ -42,7 +43,7 @@ console.log('3. The town card, and following the town');
   const ok = K._chipHtml({ on: true, line: 'Upkeep: 2 builders look after 16 of 16 buildings', short: false, damaged: [] });
   const short = K._chipHtml({ on: true, line: 'Upkeep: 2 builders look after 16 of 19 buildings', short: true, damaged: [{ state: 'worn' }, { state: 'broken' }] });
   check('3a. one line: "Upkeep: 2 builders look after 16 of 19 buildings"', /Upkeep: 2 builders look after 16 of 16 buildings/.test(ok) && !/kwu-chip-short/.test(ok));
-  check('3b. amber, with a warning sign and the number broken, when builders are short (not colour alone)', /kwu-chip-short/.test(short) && /⚠️/.test(short) && /· 1 broken/.test(short));
+  check('3b. amber, with a warning sign and the number broken, when builders are short (not colour alone)', /kwu-chip-short/.test(short) && /<svg class="kwi kwi-warn".*?<\/svg>/.test(short) && /· 1 broken/.test(short));
   check('3c. nothing when upkeep is off (a Camp, or the switch)', K._chipHtml({ on: false }) === '' && K._chipHtml(null) === '');
   check('3d. it is by the town card and in the phone\'s town sheet', /id="kwu-slot"/.test(read('js/context.js')) && /class="kwc-upkeep"/.test(read('js/context.js')));
   check('3e. what wears, breaks or is mended arrives on the live stream; the scenes and lists follow', /upkeep\(ev\) \{ if \(global\.KWUpkeep\) global\.KWUpkeep\.onEvent\(ev\); \}/.test(read('js/realtime.js')) && /window\.addEventListener\('kw:upkeep'/.test(S) && /global\.addEventListener\('kw:upkeep'/.test(N));

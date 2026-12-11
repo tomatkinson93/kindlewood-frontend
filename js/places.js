@@ -2,11 +2,11 @@
 //  KWPlaces — the five places (docs/LAYOUT_SPEC.md §2). Replaces the
 //  community bar on desktop and the tab bar on phones.
 //
-//    🏡 Home       the painted settlement scene (a view), with its tools
-//    👪 Families   the Families window
-//    🌲 The Land   the world map (a view), with its tools
-//    🧺 The Road   a window: Quests · Battles · Market
-//    🛡 The Clan   a window: the clan hall · Chat
+//    Home       the painted settlement scene (a view), with its tools
+//    Families   the Families window
+//    The Land   the world map (a view), with its tools
+//    The Road   a window: Quests · Battles · Market
+//    The Clan   a window: the clan hall · Chat
 //
 //  Social and meta things (Messages, Rankings, Online, World events,
 //  Feedback) are in the profile menu. The game opens on Home.

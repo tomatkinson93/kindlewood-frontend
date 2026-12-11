@@ -52,7 +52,7 @@ function selectFogTile(wx, wy) {
 
   body.innerHTML = `
     <div class="fog-panel">
-      <div class="fog-panel-icon">🌫</div>
+      <div class="fog-panel-icon">${kwi('fog')}</div>
       <div class="fog-panel-title">Unknown lands</div>
       <div class="fog-panel-desc">Your scouts have not ventured here. Send an expedition to reveal what lies beyond the mist.</div>
       <div class="fog-stats">
@@ -68,7 +68,7 @@ function selectFogTile(wx, wy) {
       </div>
 
       <button class="btn-send-scout" onclick="sendScout(${wx}, ${wy})" ${!hasScouts ? 'disabled' : ''}>
-        🗺 Dispatch Scout
+        ${kwi('map')} Dispatch Scout
       </button>
       ${!hasScouts ? '' : '<div class="fog-note">Scout skill reduces travel time · Scout Post Lv+ helps too</div>'}
     </div>
@@ -92,7 +92,7 @@ async function sendScout(tx, ty) {
     const data = await res.json();
 
     if (!res.ok) {
-      if (btn) { btn.disabled = false; btn.textContent = '🗺 Dispatch Scout'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = kwi('map') + ' Dispatch Scout'; }
       showBuildToast(data.error || 'Could not send scout.', 'error');
       return;
     }
@@ -105,7 +105,7 @@ async function sendScout(tx, ty) {
     if (body) {
       body.innerHTML = `
         <div class="fog-panel">
-          <div class="fog-panel-icon">🗺</div>
+          <div class="fog-panel-icon">${kwi('map')}</div>
           <div class="fog-panel-title">${data.citizenName} is scouting</div>
           <div class="fog-panel-desc">Heading to (${tx}, ${ty}) through ${data.hexes} hexes of wilderness.</div>
           <div class="fog-stats">
@@ -124,7 +124,7 @@ async function sendScout(tx, ty) {
     startExpeditionPoll();
   } catch (e) {
     console.error(e);
-    if (btn) { btn.disabled = false; btn.textContent = '🗺 Dispatch Scout'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = kwi('map') + ' Dispatch Scout'; }
   }
 }
 
@@ -183,7 +183,7 @@ function renderExpeditionBadge() {
   const badge = document.getElementById('expedition-badge');
   if (!badge) return;
   if (activeExpeditions.length > 0) {
-    badge.textContent = `🗺 ${activeExpeditions.length} scout${activeExpeditions.length > 1 ? 's' : ''} out`;
+    badge.innerHTML = `${kwi('map')} ${activeExpeditions.length} scout${activeExpeditions.length > 1 ? 's' : ''} out`;
     badge.style.display = 'block';
     // Tap for the Journeys list (time left, Show on map, Recall).
     badge.style.cursor = 'pointer';

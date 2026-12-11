@@ -7,8 +7,8 @@
 //
 //  Two pieces, both renderer-agnostic and read-only:
 //    1. On-tile action buttons — a small DOM overlay in #map-frame that appears
-//       at the SELECTED tile: 🧭 Scout on a fog tile (opens the existing scout
-//       flow), 🔍 Inspect on a discovered tile (opens the Tile Detail modal).
+//       at the SELECTED tile: Scout on a fog tile (opens the existing scout
+//       flow), Inspect on a discovered tile (opens the Tile Detail modal).
 //    2. Tile Detail modal — a zoomed, layered view of the tile (scene +
 //       info panels). Increment 1: terrain-tinted scene placeholder + the info
 //       that exists today (header/water sub-type, terrain bonus, ownership,
@@ -79,12 +79,12 @@
     let badges = '';
     if (tile.settlement) {
       const s = tile.settlement;
-      const glyph = (s.is_kingdom || s.settlement_type === 'kingdom') ? '👑'
-        : s.settlement_type === 'hostile' ? '💀'
-          : s.settlement_type === 'npc' ? '🏡' : '🏘';
-      badges += `<div class="td-scene-badge" title="Settlement">${glyph}</div>`;
+      const glyph = (s.is_kingdom || s.settlement_type === 'kingdom') ? 'crown'
+        : s.settlement_type === 'hostile' ? 'skull'
+          : s.settlement_type === 'npc' ? 'home' : 'village';
+      badges += `<div class="td-scene-badge" title="Settlement">${kwi(glyph)}</div>`;
     }
-    if (tile.outpost) badges += `<div class="td-scene-badge" title="Outpost">${OUT[tile.outpost.terrain] || '⛺'}</div>`;
+    if (tile.outpost) badges += `<div class="td-scene-badge" title="Outpost">${kwi(OUT[tile.outpost.terrain] || 'tent')}</div>`;
     return `<div class="td-scene-bg" style="background:radial-gradient(120% 120% at 50% 20%, ${esc(bg)} 0%, rgba(0,0,0,0.55) 100%)">
         <div class="td-scene-glyph">${tileGlyph(tile)}</div>
         <div class="td-scene-badges">${badges}</div>
@@ -108,7 +108,7 @@
       const st = OUTSTATUS();
       const cfg = st && st.config && st.config[op.terrain];
       const yields = cfg && cfg.yields ? Object.entries(cfg.yields).map(([k, v]) => `+${v} ${k}/hr`).join(', ') : '';
-      html += row('Outpost', `${OUT[op.terrain] || '⛺'} ${op.mine ? 'Yours' : esc(op.owner || 'Rival') + "'s"}${yields ? ' · ' + esc(yields) : ''}`);
+      html += row('Outpost', `${kwi(OUT[op.terrain] || 'tent')} ${op.mine ? 'Yours' : esc(op.owner || 'Rival') + "'s"}${yields ? ' · ' + esc(yields) : ''}`);
     }
     if (tile.settlement) {
       const s = tile.settlement;
@@ -131,7 +131,7 @@
     m.className = 'tile-detail-backdrop';
     m.style.display = 'none';
     m.innerHTML = '<div class="tile-detail-card">'
-      + '<button class="tile-detail-close" aria-label="Close">✕</button>'
+      + '<button class="tile-detail-close" aria-label="Close">' + kwi('close') + '</button>'
       + '<div class="tile-detail-scene" id="tile-detail-scene"></div>'
       + '<div class="tile-detail-body" id="tile-detail-body"></div>'
       + '</div>';
@@ -180,8 +180,8 @@
     _wrap = document.createElement('div');
     _wrap.id = 'map-tile-actions';
     _wrap.style.display = 'none';
-    _btnZoom = mkBtn('🔍', 'Inspect tile', onZoom);
-    _btnScout = mkBtn('🧭', 'Scout this tile', onScout);
+    _btnZoom = mkBtn('inspect', 'Inspect tile', onZoom);
+    _btnScout = mkBtn('spyglass', 'Scout this tile', onScout);
     if (_wrap.appendChild) { _wrap.appendChild(_btnZoom); _wrap.appendChild(_btnScout); }
     if (frame.appendChild) frame.appendChild(_wrap);
   }

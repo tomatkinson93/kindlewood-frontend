@@ -34,14 +34,14 @@
     const open = ls(OPEN_KEY) === '1';
     const next = d.steps.find(s => !s.done);
     const rows = d.steps.map(s => `<li class="fs-step${s.done ? ' done' : ''}">
-        <span class="fs-tick" aria-hidden="true">${s.done ? '✔' : s.icon}</span>
+        <span class="fs-tick" aria-hidden="true">${s.done ? kwi('check') : KWIcon.rich(s.icon)}</span>
         <span class="fs-text"><b>${esc(s.title)}</b>${s.done ? '' : `<small>${esc(s.hint)}</small>`}</span>
         ${s.done ? '<span class="fs-sr">Done</span>' : `<button type="button" class="fs-show" data-fs-show="${esc(s.show)}">Show me</button>`}
       </li>`).join('');
     return `<details class="fs-card"${open ? ' open' : ''} ontoggle="KWFirstSteps.toggled(this)">
-      <summary><span class="fs-title">🌱 ${title}</span><span class="fs-count">${d.done}/${d.total}</span>
+      <summary><span class="fs-title">${kwi('sprout')} ${title}</span><span class="fs-count">${d.done}/${d.total}</span>
         <span class="fs-bar" role="progressbar" aria-label="First steps done" aria-valuemin="0" aria-valuemax="${d.total}" aria-valuenow="${d.done}"><span style="width:${Math.round(d.done / d.total * 100)}%"></span></span></summary>
-      ${next ? `<div class="fs-next">Next: ${esc(next.icon)} ${esc(next.title)}</div>` : ''}
+      ${next ? `<div class="fs-next">Next: ${KWIcon.rich(next.icon)} ${esc(next.title)}</div>` : ''}
       <ol class="fs-list">${rows}</ol>
       <div class="fs-foot"><button type="button" class="fs-hide" data-fs-hide="1">Hide this checklist</button></div>
     </details>`;

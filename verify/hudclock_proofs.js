@@ -10,6 +10,7 @@
 //      file warns once.
 //   7. Hygiene: no Math.random in hud-clock.js; script + stylesheet tags.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const H = 3600e3, DAY = 24 * H;
 let pass = 0, fail = 0;
@@ -86,11 +87,12 @@ function makeEnv(opts) {
   for (let i = 0; i < 8; i++) {
     const ms = D.MOON_EPOCH_MS + i * DAY + 16 * H;          // 03:00 UTC of moon day i
     const m = D.moonAt(ms), svg = K.dialSvg(ms);
-    const mm = /data-body="moon"[^>]*>([^<]+)<\/text>/.exec(svg);
-    if (!mm || mm[1] !== m.glyph || m.index !== i) glyphs = false;
+    // The dial draws the moon from the sprite: moon0 (new) to moon7, by the day's index.
+    const mm = /data-body="moon"[^>]*href="#kw-i-(moon\d)"/.exec(svg);
+    if (!mm || mm[1] !== 'moon' + m.index || m.index !== i) glyphs = false;
     seen.push(mm ? mm[1] : '∅');
   }
-  check('2. moon glyph on the dial = moonAt().glyph for all 8 indices', glyphs, seen.join(''));
+  check('2. the moon drawn on the dial is the icon for moonAt().index, for all 8 indices', glyphs, seen.join(' '));
 
   const lab = (h) => K.labelFor(D.phaseAt(Date.parse('2026-11-05T' + h + ':00Z')));
   check('3. labels: Morning / Midday / Evening / Night / Small hours',

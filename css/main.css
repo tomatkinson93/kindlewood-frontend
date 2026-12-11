@@ -5323,6 +5323,7 @@ body.login-mode .hero-text-welcome {
 .cp-now-what > .kwi { width: 24px; height: 24px; flex: none; color: #e6c878; vertical-align: 0; }
 .cp-now-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .cp-now-lbl { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(212,184,112,0.6); }
+.cp-now-next { font-size: 0.76rem; color: rgba(240,223,180,0.62); }
 /* Locate: a button of its own, in the profile's gold. */
 .cp-locate {
   flex: none;
@@ -11336,4 +11337,9 @@ body.kw-shell #screen-game .map-zoom-ctrls { display: none !important; }   /* ph
 /* The soft colour inside a drawn icon (the tinted shapes in the sprite carry
    their own colour). A place that wants plain line icons sets --kwi-wash: 0. */
 .kw-w { fill-opacity: var(--kwi-wash, 0.5); }
+/* First, second and third place: the same medal in gold, silver and bronze. */
+.kw-medal-1 { color: #f0b93f; }
+.kw-medal-2 { color: #c9d3dc; }
+.kw-medal-3 { color: #c98a52; }
+.kw-stars { white-space: nowrap; }
 .kwi-dot { display: inline-block; width: 0.62em; height: 0.62em; margin: 0 0.3em; border-radius: 50%; background: #4caf50; vertical-align: 0.04em; }

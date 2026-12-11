@@ -58,6 +58,8 @@
   }
 
   const r2 = (v) => Math.round(v * 100) / 100;
+  // The drawn moon for a phase: moon0 (new) to moon7.
+  const moonIcon = m => 'moon' + m.index;
 
   // Pure: the dial's SVG markup at ms (lighting defaults to lightingAt(ms)).
   function dialSvg(ms, lighting) {
@@ -75,8 +77,9 @@
     out += '<line class="hc-horizon" x1="2" y1="' + cy + '" x2="' + (w - 2) + '" y2="' + cy + '"/>';
     if (moon.up) {
       const p = dialPoint(moon.arc);
-      out += '<text class="hc-moon" data-body="moon" data-arc="' + moon.arc + '" x="' + r2(p.x) + '" y="' + r2(p.y) +
-        '" text-anchor="middle" dominant-baseline="central">' + moon.glyph + '</text>';
+      // The drawn moon for tonight's phase (js/icons.js), 12 units across.
+      out += '<use class="hc-moon" data-body="moon" data-arc="' + moon.arc + '" href="#kw-i-' + moonIcon(moon) + '" x="' + r2(p.x - 6) + '" y="' + r2(p.y - 6) +
+        '" width="12" height="12"/>';
     }
     if (sun.up) {
       const p = dialPoint(sun.arc);
@@ -100,11 +103,11 @@
 
   // Two-line tooltip, e.g. at 01:42 UTC:
   //   Hearth time · 01:42 UTC · your time 9:42 PM
-  //   🌔 Waxing gibbous · Night ends in 7h 18m
+  //   Waxing gibbous · Night ends in 7h 18m
   function tooltip(ms) {
     const ph = D.phaseAt(ms), moon = D.moonAt(ms);
     return 'Hearth time · ' + utcHM(ms) + ' UTC · your time ' + localHM(ms) + '\n' +
-      moon.glyph + ' ' + moon.name + ' · ' + PHASE_NAMES[ph.phase] + ' ends in ' + dur(ph.msToNext);
+      moon.name + ' · ' + PHASE_NAMES[ph.phase] + ' ends in ' + dur(ph.msToNext);
   }
 
   // The next n phase changes after ms: [{ phase, at }]. Each boundary is an
@@ -151,18 +154,18 @@
         '<div class="hc-row"><span>' + esc(PHASE_NAMES[u.phase]) + '</span><span class="hc-utc">' + utcHM(u.at) +
         '</span><span class="hc-local">' + esc(localHM(u.at)) + '</span><span class="hc-in">in ' + dur(u.at - ms) + '</span></div>').join('');
     const moons = D.MOON_GLYPHS.map((g, i) =>
-      '<span class="hc-moon-cell' + (i === moon.index ? ' hc-today' : '') + '" title="' + esc(D.MOON_NAMES[i]) + '">' + g + '</span>').join('');
+      '<span class="hc-moon-cell' + (i === moon.index ? ' hc-today' : '') + '" title="' + esc(D.MOON_NAMES[i]) + '">' + kwi('moon' + i) + '</span>').join('');
     let hap = '';
     try { hap = _happenings ? (_happenings(ms) || '') : ''; } catch (e) { hap = ''; }
     const inner = _panel.querySelector('.season-panel-inner');
     inner.innerHTML =
-      '<div class="sp-header"><div class="sp-title"><span class="sp-emoji">' + (D.sunAt(ms).up ? '☀️' : moon.glyph) + '</span><div>' +
+      '<div class="sp-header"><div class="sp-title"><span class="sp-emoji">' + (D.sunAt(ms).up ? kwi('sun') : kwi(moonIcon(moon))) + '</span><div>' +
         '<div class="sp-season-name hc-title">' + esc(labelFor(ph)) + '</div>' +
         '<div class="sp-flavor">Hearth time ' + utcHM(ms) + ' UTC · your time ' + esc(localHM(ms)) + '</div></div></div>' +
-        '<button class="sp-close" onclick="KWHudClock.close()" aria-label="Close">✕</button></div>' +
+        '<button class="sp-close" onclick="KWHudClock.close()" aria-label="Close">' + kwi('close') + '</button></div>' +
       '<div class="hc-section"><div class="sp-effects-label">Coming up</div>' + rows + '</div>' +
       '<div class="hc-section"><div class="sp-effects-label">This moon cycle</div><div class="hc-moons">' + moons + '</div>' +
-        '<div class="hc-moon-name">' + moon.glyph + ' ' + esc(moon.name) + '</div></div>' +
+        '<div class="hc-moon-name">' + kwi(moonIcon(moon)) + ' ' + esc(moon.name) + '</div></div>' +
       '<div class="hc-section"><div class="sp-effects-label">Events</div><div id="hc-happenings">' +
         (hap || '<div class="hc-empty">No events on the horizon.' +
           (root.KWEventsPanel ? ' <button type="button" class="hc-hap-all" onclick="KWEventsPanel.open()">See the calendar →</button>' : '') + '</div>') + '</div></div>';

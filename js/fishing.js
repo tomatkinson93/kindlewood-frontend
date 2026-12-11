@@ -95,7 +95,7 @@ function _renderFishingHome() {
 
   const fisherDropdown = fishers.length
     ? `<div class="fp-fisher-row">
-        <label class="fp-fisher-label">👤 Fishing with</label>
+        <label class="fp-fisher-label">${kwi('person')} Fishing with</label>
         <select class="fp-fisher-select" id="fp-fisher-select" onchange="_onFisherChange(this.value)">
           ${fishers.map(c => {
             const skill = c.skills?.fishing ?? 1;
@@ -108,12 +108,12 @@ function _renderFishingHome() {
   if (fishers.length) _selectedFisherSkill = fishers[0].skills?.fishing ?? 1;
 
   area.innerHTML =
-    '<div class="fp-intro"><div class="fp-flavor">The river runs quiet here. ' + season.emoji + ' <em>' + season.name + '</em> brings its own catch.</div></div>' +
+    '<div class="fp-intro"><div class="fp-flavor">The river runs quiet here. ' + KWIcon.rich(season.emoji) + ' <em>' + season.name + '</em> brings its own catch.</div></div>' +
     '<div class="fp-available-fish"><div class="fp-fish-label">In Season</div><div class="fp-fish-list">' +
     pool.map(f => '<span class="fp-fish-pill" style="color:' + RARITY_COLORS[f.rarity] + '">' + f.icon + ' ' + f.name + '</span>').join('') +
     '</div></div>' +
     fisherDropdown +
-    '<button class="fp-cast-btn" id="fp-cast-btn" onclick="_showCastingZone()">🎣 Choose Spot &amp; Cast</button>' +
+    '<button class="fp-cast-btn" id="fp-cast-btn" onclick="_showCastingZone()">' + kwi('rod') + ' Choose Spot &amp; Cast</button>' +
     '<div class="fp-result-area" id="fp-result-area"></div>';
 }
 
@@ -143,7 +143,7 @@ function _showCastingZone() {
   if (area) {
     area.innerHTML =
       '<div class="fp-cast-instruction" id="fp-cast-instruction">' +
-      '<div class="fp-cast-instruction-text">🎣 Click the water to cast your line</div>' +
+      '<div class="fp-cast-instruction-text">' + kwi('rod') + ' Click the water to cast your line</div>' +
       '<div class="fp-cast-instruction-sub">Aim for the <span class="fp-cz-good">ripple zone</span> for better fishing</div>' +
       '<button class="fp-leave-btn" style="margin-top:12px" onclick="_cancelCastMode()">← Back</button>' +
       '</div>';
@@ -201,7 +201,7 @@ function _onOverlayCastClick(e) {
   // Brief flash of confirmation then start waiting
   var area = document.getElementById('fishing-main-area');
   if (area) {
-    var zoneText = _castInRippleZone ? '🎣 Cast into the ripples!' : '🎣 Line cast!';
+    var zoneText = kwi('rod') + (_castInRippleZone ? ' Cast into the ripples!' : ' Line cast!');
     area.innerHTML = '<div class="fp-cast-confirm-flash">' + zoneText + '</div>';
   }
   setTimeout(function() { _startWaiting(); }, 600);
@@ -259,9 +259,9 @@ function _showFishingError(msg) {
   if (!area) return;
   area.innerHTML =
     '<div class="fp-result fp-result-fail">' +
-    '<div class="fp-result-splash">🌊 ' + (msg || 'The river is quiet.') + '</div>' +
+    '<div class="fp-result-splash">' + kwi('water') + ' ' + (msg || 'The river is quiet.') + '</div>' +
     '<div class="fp-result-actions">' +
-    '<button class="fp-cast-btn" onclick="startFishingAgain()">🎣 Try Again</button>' +
+    '<button class="fp-cast-btn" onclick="startFishingAgain()">' + kwi('rod') + ' Try Again</button>' +
     '<button class="fp-leave-btn" onclick="leaveFishingPost()">← Leave</button>' +
     '</div></div>';
 }
@@ -380,7 +380,7 @@ function _renderBiteAlert() {
   area.innerHTML =
     '<div class="fp-bite-alert" id="fp-bite-alert" onclick="confirmBite()">' +
     '<div class="fp-bite-pulse"></div>' +
-    '<div class="fp-bite-icon">' + (isJunk ? '❓' : '🎣') + '</div>' +
+    '<div class="fp-bite-icon">' + (isJunk ? kwi('ask') : kwi('rod')) + '</div>' +
     '<div class="fp-bite-text">' + (isJunk ? 'Something snagged the line!' : "Something's biting!") + '</div>' +
     '<div class="fp-bite-sub">' + (_fpTouch() ? 'Tap now!' : 'Click or Space!') + '</div>' +
     '<div class="fp-bite-timer-bar"><div class="fp-bite-timer-fill" id="fp-bite-timer-fill"></div></div>' +
@@ -429,13 +429,13 @@ function _renderMinigame() {
   var fish = _currentFish;
   area.innerHTML =
     '<div class="fp-minigame">' +
-    '<div class="fp-mg-fish-hint">🎣 Something is on the line!</div>' +
-    '<div class="fp-mg-state-badge" id="fp-mg-state-badge">💤 Dormant</div>' +
+    '<div class="fp-mg-fish-hint">' + kwi('rod') + ' Something is on the line!</div>' +
+    '<div class="fp-mg-state-badge" id="fp-mg-state-badge">' + kwi('sleep') + ' Dormant</div>' +
     '<div class="fp-mg-instruction">' + (_fpTouch() ? 'Press and hold to reel' : 'Hold <kbd>Space</kbd> or <kbd>Click</kbd> to reel') + ' — careful when fish is <span class="fp-mg-hint-red">active</span>!</div>' +
     '<div class="fp-mg-arena" id="fp-mg-arena">' +
     '<div class="fp-mg-progress-wrap" title="Catch progress">' +
     '<div class="fp-mg-progress-fill" id="fp-mg-progress" style="height:' + _progress + '%"></div>' +
-    '<div class="fp-mg-progress-label" id="fp-mg-progress-label">📈</div>' +
+    '<div class="fp-mg-progress-label" id="fp-mg-progress-label">' + kwi('stats') + '</div>' +
     '</div>' +
     '<div class="fp-mg-meter" id="fp-mg-meter">' +
     '<div class="fp-mg-target" id="fp-mg-target" style="top:' + _targetY + '%; height:' + th + '%">' +
@@ -445,7 +445,7 @@ function _renderMinigame() {
     '</div>' +
     '<div class="fp-mg-tension-wrap" title="Line tension">' +
     '<div class="fp-mg-tension-fill" id="fp-mg-tension" style="height:' + _tension + '%"></div>' +
-    '<div class="fp-mg-tension-label" id="fp-mg-tension-label">💢</div>' +
+    '<div class="fp-mg-tension-label" id="fp-mg-tension-label">' + kwi('burst') + '</div>' +
     '</div>' +
     '</div>' +
     '<div class="fp-mg-hint">Keep <span class="fp-mg-hint-green">bar on fish</span> · Stop reeling when fish is <span class="fp-mg-hint-red">active!</span></div>' +
@@ -503,7 +503,7 @@ function _startMinigameLoop() {
       _fishActiveTimer = min + Math.random() * (max - min);
       var badge = document.getElementById('fp-mg-state-badge');
       if (badge) {
-        badge.textContent = _fishActive ? '⚡ ACTIVE — STOP REELING!' : '💤 Dormant — reel now';
+        badge.innerHTML = _fishActive ? kwi('energy') + ' ACTIVE — STOP REELING!' : kwi('sleep') + ' Dormant — reel now';
         badge.className = 'fp-mg-state-badge' + (_fishActive ? ' active' : '');
       }
       var meter = document.getElementById('fp-mg-meter');
@@ -567,7 +567,7 @@ function _startMinigameLoop() {
         ? 'linear-gradient(180deg,#a0e060,#60b030)'
         : 'linear-gradient(180deg,#e0a040,#c06820)';
     }
-    if (progLabel) progLabel.textContent = _progress > 70 ? '🎣' : _progress > 35 ? '📈' : '📉';
+    if (progLabel) progLabel.innerHTML = kwi(_progress > 70 ? 'rod' : _progress > 35 ? 'stats' : 'alert');
     if (tensEl) {
       tensEl.style.height = _tension + '%';
       var r = Math.round(60  + _tension * 1.9);
@@ -601,11 +601,11 @@ function _lineSnap() {
   if (!area) return;
   area.innerHTML =
     '<div class="fp-result fp-result-fail">' +
-    '<div class="fp-result-splash">💥 Line snapped!</div>' +
-    '<div class="fp-result-fish-icon" style="opacity:0.35">' + (_currentFish ? _currentFish.icon : '🐟') + '</div>' +
+    '<div class="fp-result-splash">' + kwi('burst') + ' Line snapped!</div>' +
+    '<div class="fp-result-fish-icon" style="opacity:0.35">' + (_currentFish ? _currentFish.icon : kwi('fish')) + '</div>' +
     '<div class="fp-result-flavour"><em>You reeled too hard while the fish was fighting. The line gave way.</em></div>' +
     '<div class="fp-result-actions">' +
-    '<button class="fp-cast-btn" onclick="startFishingAgain()">🎣 Try Again</button>' +
+    '<button class="fp-cast-btn" onclick="startFishingAgain()">' + kwi('rod') + ' Try Again</button>' +
     '<button class="fp-leave-btn" onclick="leaveFishingPost()">← Leave</button>' +
     '</div></div>';
 }
@@ -620,7 +620,7 @@ async function _catchSuccess() {
 
   // The server checks the timing and grants the fish from its own table.
   var area = document.getElementById('fishing-main-area');
-  if (area) area.innerHTML = '<div class="fp-cast-confirm-flash">🎣 Landing it…</div>';
+  if (area) area.innerHTML = '<div class="fp-cast-confirm-flash">' + kwi('rod') + ' Landing it…</div>';
   var d = pend ? await _fishingPost('land', { catchId: pend.catchId, outcome: 'caught' })
                : { ok: false, error: 'No catch on the line.' };
   if (!d.ok) { _playFailSound(); _showFishingError(d.error); return; }
@@ -631,19 +631,19 @@ async function _catchSuccess() {
   }
 
   // ── Show result ───────────────────────────────
-  var foodBadge = '<div class="fp-result-inv-badge">🌿 +' + fish.foodValue + ' food · 🪙 ' + fish.sellValue + ' gold value</div>';
+  var foodBadge = '<div class="fp-result-inv-badge">' + kwi('leaf') + ' +' + fish.foodValue + ' food · ' + kwi('wealth') + ' ' + fish.sellValue + ' gold value</div>';
   area = document.getElementById('fishing-main-area');
   if (!area) return;
   area.innerHTML =
     '<div class="fp-result fp-result-success">' +
-    '<div class="fp-result-splash">✨ Caught! ✨</div>' +
+    '<div class="fp-result-splash">' + kwi('spark') + ' Caught! ' + kwi('spark') + '</div>' +
     '<div class="fp-result-fish-icon">' + fish.icon + '</div>' +
     '<div class="fp-result-fish-name" style="color:' + RARITY_COLORS[fish.rarity] + '">' + fish.name + '</div>' +
     '<div class="fp-result-rarity">' + fish.sizeLabel + ' · ' + fish.rarity + '</div>' +
     foodBadge +
     '<div class="fp-result-flavour"><em>' + fish.flavour + '</em></div>' +
     '<div class="fp-result-actions">' +
-    '<button class="fp-cast-btn" onclick="startFishingAgain()">🎣 Cast Again</button>' +
+    '<button class="fp-cast-btn" onclick="startFishingAgain()">' + kwi('rod') + ' Cast Again</button>' +
     '<button class="fp-leave-btn" onclick="leaveFishingPost()">← Leave</button>' +
     '</div></div>';
 }
@@ -662,11 +662,11 @@ function _renderGotAway() {
   if (!area) return;
   area.innerHTML =
     '<div class="fp-result fp-result-fail">' +
-    '<div class="fp-result-splash">💨 It got away!</div>' +
-    '<div class="fp-result-fish-icon" style="opacity:0.35">' + (_currentFish ? _currentFish.icon : '🐟') + '</div>' +
+    '<div class="fp-result-splash">' + kwi('wind') + ' It got away!</div>' +
+    '<div class="fp-result-fish-icon" style="opacity:0.35">' + (_currentFish ? _currentFish.icon : kwi('fish')) + '</div>' +
     '<div class="fp-result-flavour"><em>The line went slack. Better luck next time.</em></div>' +
     '<div class="fp-result-actions">' +
-    '<button class="fp-cast-btn" onclick="startFishingAgain()">🎣 Try Again</button>' +
+    '<button class="fp-cast-btn" onclick="startFishingAgain()">' + kwi('rod') + ' Try Again</button>' +
     '<button class="fp-leave-btn" onclick="leaveFishingPost()">← Leave</button>' +
     '</div></div>';
 }
@@ -678,13 +678,13 @@ function _showJunkResult() {
   if (!area) return;
   area.innerHTML =
     '<div class="fp-result fp-result-junk">' +
-    '<div class="fp-result-splash">🪣 You pulled up…</div>' +
+    '<div class="fp-result-splash">' + kwi('basket') + ' You pulled up…</div>' +
     '<div class="fp-result-fish-icon">' + junk.icon + '</div>' +
     '<div class="fp-result-fish-name" style="color:#a09080">' + junk.name + '</div>' +
     '<div class="fp-result-rarity" style="color:#807060">junk</div>' +
     '<div class="fp-result-flavour"><em>' + junk.flavour + '</em></div>' +
     '<div class="fp-result-actions">' +
-    '<button class="fp-cast-btn" onclick="startFishingAgain()">🎣 Cast Again</button>' +
+    '<button class="fp-cast-btn" onclick="startFishingAgain()">' + kwi('rod') + ' Cast Again</button>' +
     '<button class="fp-leave-btn" onclick="leaveFishingPost()">← Leave</button>' +
     '</div></div>';
 }

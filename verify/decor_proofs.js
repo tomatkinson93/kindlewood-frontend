@@ -4,11 +4,12 @@
 // placed and the charm (lib/decor.js there); the scene draws and asks.
 //   node verify/decor_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
 const check = (name, ok, extra) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name + (extra ? ' — ' + extra : '')); ok ? pass++ : fail++; };
-const J = read('js/decor.js'), CSS = read('css/home-scene.css'), E = read('js/villager-engine.js'), G = read('js/home-ground.js'), SV = read('js/settlement-view.js'),
+const J = read('js/decor.js'), CSS = read('css/home-scene.css'), E = require('./_engine').source(), G = read('js/home-ground.js'), SV = read('js/settlement-view.js'),
   CX = read('js/context.js'), H = read('index.html'), RT = read('js/realtime.js'), SE = read('js/session.js');
 
 const w = { console, Date, Math, JSON, Number, String, Array, Object, Set, setInterval() { return 1; }, setTimeout() {} }; w.window = w; vm.createContext(w);
@@ -57,7 +58,7 @@ console.log('3. Build mode');
 console.log('4. Charm');
 {
   const html = K._charmHtml({ charm: { score: 23.4, bonus: 2, line: 'Charm 23: +2 happiness for everyone (7 more for +3).' } });
-  check('4a. one line for the town card', /🌷 charm 23 \(\+2\)/.test(html) && /title="Charm 23: \+2 happiness for everyone/.test(html));
+  check('4a. one line for the town card', /<svg class="kwi kwi-flower".*?<\/svg> charm 23 \(\+2\)/.test(html) && /title="Charm 23: \+2 happiness for everyone/.test(html));
   check('4b. nothing placed: nothing shown', K._charmHtml({ charm: { score: 0, bonus: 0, line: '' } }) === '' && K._charmHtml(null) === '');
   check('4c. the town card carries it', /global\.KWDecor \? global\.KWDecor\.charmHtml\(\) : ''/.test(CX));
   check('4d. the bar shows the server\'s line: what it gives and what more is needed', /esc\(c \? c\.line : ''\)/.test(J));

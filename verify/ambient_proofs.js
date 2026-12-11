@@ -3,11 +3,12 @@
 // step 20; js/home-ambient.js). Looks only.
 //   node verify/ambient_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
 const check = (name, ok, extra) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name + (extra ? ' — ' + extra : '')); ok ? pass++ : fail++; };
-const J = read('js/home-ambient.js'), CSS = read('css/home-scene.css'), HS = read('js/home-scene.js'), E = read('js/villager-engine.js'), H = read('index.html');
+const J = read('js/home-ambient.js'), CSS = read('css/home-scene.css'), HS = read('js/home-scene.js'), E = require('./_engine').source(), H = read('index.html');
 const M = JSON.parse(read('assets/images/scene_v2/buildings/manifest.v2.json'));
 
 const w = { console, Date, Math, JSON, Number, String, Array, Object, setInterval() { return 1; } }; w.window = w; vm.createContext(w);

@@ -6,6 +6,7 @@
 //   3. "Fill in the Market" opens the Wanted tab filtered to the request.
 //   4. Wiring: script tag, polling, bell icon, no double toast.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -53,7 +54,7 @@ function makeEnv(hasMarket) {
     const e = makeEnv(true);
     await e.w.KWRequests.check();
     const h = e.w.KWRequests.panelHtml(7);
-    check('2a. the village\'s request: what, by when, the trust', /📣 Needs <b>120 copper<\/b> by Friday — \+3 trust/.test(h) && /Fill in the Market/.test(h));
+    check('2a. the village\'s request: what, by when, the trust', /<svg class="kwi kwi-horn".*?<\/svg> Needs <b>120 copper<\/b> by Friday — \+3 trust/.test(h) && /Fill in the Market/.test(h));
     const h2 = e.w.KWRequests.panelHtml(9);
     check('2b. items by name, and how many are left', /<b>3 Iron Pick<\/b>/.test(h2) && / · 1 left/.test(h2));
     check('2c. a village with no request: nothing', e.w.KWRequests.panelHtml(42) === '');

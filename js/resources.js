@@ -396,7 +396,7 @@ function _ensureModalRoot() {
   m.innerHTML = `
     <div class="rm-panel" role="dialog" aria-modal="true" aria-label="Resource breakdown">
       <div class="rm-head">
-        <span class="rm-head-icon" id="rm-icon">🍖</span>
+        <span class="rm-head-icon" id="rm-icon">${kwi('meal')}</span>
         <span class="rm-head-title" id="rm-title">Food</span>
         <span class="rm-head-total" id="rm-total">0/hr</span>
       </div>
@@ -433,20 +433,20 @@ function _renderTabs() {
 }
 
 function _sourceIcon(kind, role, source) {
-  if (kind === 'species_base') return '🏷';
-  if (kind === 'building') return '🏛';
-  if (kind === 'citizen_role') return '👥';
-  if (kind === 'season_multiplier') return '🌿';
-  // Outposts (010) — terrain-flavoured glyph when the source carries one
+  if (kind === 'species_base') return kwi('tag');
+  if (kind === 'building') return kwi('wonder');
+  if (kind === 'citizen_role') return kwi('people');
+  if (kind === 'season_multiplier') return kwi('leaf');
+  // Outposts (010): an icon for the terrain when the source carries one
   if (kind === 'outpost') {
-    const T = { plains: '🌾', forest: '🪓', hills: '⛏️', mountain: '⚒️', river: '🎣', marsh: '🌿', ruins: '🏺' };
-    return T[source?.terrain] || '⛺';
+    const T = { plains: 'food', forest: 'axe', hills: 'pick', mountain: 'hammer', river: 'rod', marsh: 'leaf', ruins: 'wonder' };
+    return kwi(T[source?.terrain] || 'tent');
   }
-  if (kind === 'outpost_upkeep') return '🏕';
-  if (kind === 'citizen_upkeep') return '🍽';
-  if (kind === 'town_bonus') return '🏛';      // festival, wonders (lib/town_mods)
-  if (kind === 'wonder_upkeep') return '🏛';
-  if (kind === 'city_upkeep') return '🏗';
+  if (kind === 'outpost_upkeep') return kwi('tent');
+  if (kind === 'citizen_upkeep') return kwi('meal');
+  if (kind === 'town_bonus') return kwi('wonder');      // festival, wonders (lib/town_mods)
+  if (kind === 'wonder_upkeep') return kwi('wonder');
+  if (kind === 'city_upkeep') return kwi('hammer');
   return '•';
 }
 

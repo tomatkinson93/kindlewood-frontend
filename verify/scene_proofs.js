@@ -309,7 +309,7 @@ console.log('12. The cast and walking (§3.2–3.4)');
 {
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e);
-  vm.runInContext(read('js/villager-engine.js'), e);
+  vm.runInContext(require('./_engine').source(), e);
   const C = e.KWCast;
   const mk = (id, o = {}) => Object.assign({ id, name: 'C' + id, life_stage: 'adult', stage: 'adult', role: 'forager', family_id: id, parent_ids: [] }, o);
   const town = [mk(1, { family_id: 10 }), mk(2, { family_id: 10 }), mk(3, { family_id: 11 }), mk(4, { family_id: 12 }), mk(5, { family_id: 12, stage: 'elder' }),
@@ -358,7 +358,7 @@ console.log('12. The cast and walking (§3.2–3.4)');
   check('12r. the placeholder hut\'s door; else the bottom centre', C._doorPoint({ left: 0, top: 0, width: 120, height: 105 }, { hut: true }).x === 55 && C._doorPoint({ left: 0, top: 0, width: 80, height: 60 }, null).y === 60);
   check('12s. speeds: adults 40, elders 30, children 55 px a second', C.SPEED.adult === 40 && C.SPEED.elder === 30 && C.SPEED.child === 55);
 
-  const E = read('js/villager-engine.js'), VJ = read('js/villagers.js'), H = read('index.html');
+  const E = require('./_engine').source(), VJ = read('js/villagers.js'), H = read('index.html');
   check('12t. depth from the foot: villagers and buildings share one z-index scale', /const z = v\.selected \? 1005 : depth\(v\.y\);/.test(E) && /v\.el\.style\.zIndex = String\(z\)/.test(E) && /slot\.style\.zIndex = String\(depth\(flat \? rect\.top \+ 2 : foot\)\)/.test(E));
   check('12u. one loop, transform only; it stops off Home, with the tab hidden, in Build mode, and stands still under reduced motion',
     /const running = \(\) => S\.shown && !S\.paused && S\.layer && !doc\.hidden && !\(V\(\) && V\(\)\.reducedMotion\(\)\)/.test(E) && /visibilitychange/.test(E)
@@ -375,7 +375,7 @@ console.log('13. Behaviour (§3.5)');
 {
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e);
-  vm.runInContext(read('js/villager-engine.js'), e);
+  vm.runInContext(require('./_engine').source(), e);
   const C = e.KWCast;
   const work = { key: 'farm', x: 100, y: 500 }, tavern = { key: 'tavern', x: 300, y: 520 }, home = { key: 'neighbourhood', x: 600, y: 510 };
   const ctx = (phase, o = {}) => Object.assign({ phase, work, tavern, home, doors: [work, tavern, home], spots: [{ x: 50, y: 600 }], ground: () => ({ x: 400, y: 600 }), owl: false }, o);
@@ -398,8 +398,8 @@ console.log('13. Behaviour (§3.5)');
   check('13j. a pair does not chat again for 2 minutes', C._chatPairs(vs, 1e6, { '1_2': 1e6 - 60000 }).length === 0 && C._chatPairs(vs, 1e6, { '1_2': 1e6 - 121000 }).length === 1 && C.CHAT_COOLDOWN === 120000);
   const f = C._followPoint({ x: 500, y: 500, tx: 700, ty: 500 });
   check('13k. a child walks a little behind a parent (just beyond the 30 px everyone keeps)', f.x < 500 && Math.abs(f.x - 500) >= 30 && Math.abs(f.x - 500) <= 40 && C._followPoint({ x: 500, y: 500, tx: 500, ty: 500 }).x < 500);
-  const E = read('js/villager-engine.js'), CSS = read('css/home-scene.css');
-  check('13l. indoors: fade at the door, stay 20–60 s (night: till morning), the building bounces', C.INDOORS_MS[0] === 20000 && C.INDOORS_MS[1] === 60000 && /kwh-bounce/.test(E) && /@keyframes kwh-bounce/.test(CSS) && /S\.phase === 'night' && !S\.owls\.has\(v\.id\)/.test(E));
+  const E = require('./_engine').source(), CSS = read('css/home-scene.css');
+  check('13l. indoors: fade at the door, stay 20–60 s (a stretch of their plan: until it ends), the building bounces', C.INDOORS_MS[0] === 20000 && C.INDOORS_MS[1] === 60000 && /kwh-bounce/.test(E) && /@keyframes kwh-bounce/.test(CSS) && /staysIn\(v\.c, planIn\(v, v\.inside\)\)\) return;/.test(E));
   check('13m. a chat lasts 4–7 s with a bubble passed back and forth (dots or a tiny picture)', /CHAT_MS = \[4000, 7000\]/.test(E) && /SAY = \['…'/.test(E) && /\.kwv-say \{/.test(CSS));
   check('13n. children go indoors with their parent and come out after', /k\.child && k\.state !== 'indoors' && live\(k\) && parentsOf\(k\.c\)\.includes\(v\.id\)/.test(E) && /parentOf\(v\)\.state === 'indoors'/.test(E));
   check('13o. evening and night: buildings with a lit image glow; no chats at night; the cast stops changing at night',
@@ -410,7 +410,7 @@ console.log('13. Behaviour (§3.5)');
 
 console.log('14. The new look (docs/ART_GUIDE.md)');
 {
-  const S2 = read('js/settlement-view.js'), CSS = read('css/home-scene.css'), HJ = read('js/home-scene.js'), E = read('js/villager-engine.js'), MAP = read('js/kwmap-core.js'), VJ = read('js/villagers.js');
+  const S2 = read('js/settlement-view.js'), CSS = read('css/home-scene.css'), HJ = read('js/home-scene.js'), E = require('./_engine').source(), MAP = read('js/kwmap-core.js'), VJ = read('js/villagers.js');
   const grab = (src, name) => { const i = src.indexOf('function ' + name + '('); let d = 0; for (let k = src.indexOf('{', i); k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && !--d) return src.slice(i, k + 1); } return ''; };
   const bx = { Math }; vm.createContext(bx); vm.runInContext(grab(S2, '_svClampPan'), bx);
   check('14a. the backdrop: a sky by code, mountains and trees that tile sideways, a meadow that tiles both ways', /backdrop\/mountains\.webp/.test(S2) && /backdrop\/trees\.webp/.test(S2) && /backdrop\/ground\.webp/.test(S2)
@@ -485,8 +485,8 @@ console.log('14. The new look (docs/ART_GUIDE.md)');
 console.log('15. Selecting a villager: the radial menu (§3.6)');
 {
   const e3 = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
-  e3.window = e3; vm.createContext(e3); vm.runInContext(read('js/villager-engine.js'), e3);
-  const C3 = e3.KWCast, E = read('js/villager-engine.js'), CSS = read('css/home-scene.css'), S3 = read('js/settlement-view.js');
+  e3.window = e3; vm.createContext(e3); vm.runInContext(require('./_engine').source(), e3);
+  const C3 = e3.KWCast, E = require('./_engine').source(), CSS = read('css/home-scene.css'), S3 = read('js/settlement-view.js');
   const label = k => ({ farmer: 'Farmer', smith: 'Blacksmith' }[k] || null);
   check('15a. the line under them: "Poppy Brightburrow · farmer, 20"', C3._nameLine({ name: 'Poppy Brightburrow', role: 'farmer', stage: 'adult', age: 20.7 }, label) === 'Poppy Brightburrow · farmer, 20');
   check('15b. children say child; youths their apprenticeship', C3._nameLine({ name: 'Kit', stage: 'child', age: 4 }, label) === 'Kit · child, 4'
@@ -557,7 +557,7 @@ console.log('16. Phones and comfort (step 8), names, faces');
 
 console.log('17. Villagers\' name plates; nobody unclickable');
 {
-  const E = read('js/villager-engine.js'), CSS = read('css/home-scene.css');
+  const E = require('./_engine').source(), CSS = read('css/home-scene.css');
   check('17a. each villager has a name plate (their first name) under their feet', /tag\.className = 'kwv-tag'/.test(E) && /split\(' '\)\[0\]/.test(E) && /tag\.style\.top = Math\.round\(\(sp\.foot\.y \+ 5\) \* k\)/.test(E));
   check('17b. shown with Names on (the chip, N), during the touch peek, or on hover and focus; hidden while selected',
     /#settlement-view\.kwh-names \.kwv-tag, #settlement-view\.kwh-peek \.kwv-tag/.test(CSS) && /\.kwv-cit:hover \.kwv-tag/.test(CSS) && /\.kwv-selected \.kwv-tag \{ display: none !important; \}/.test(CSS));
@@ -569,8 +569,8 @@ console.log('17. Villagers\' name plates; nobody unclickable');
 console.log('18. Moment markers (§3.7)');
 {
   const e4 = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
-  e4.window = e4; vm.createContext(e4); vm.runInContext(read('js/villager-engine.js'), e4);
-  const C4 = e4.KWCast, E = read('js/villager-engine.js'), CSS = read('css/home-scene.css');
+  e4.window = e4; vm.createContext(e4); vm.runInContext(require('./_engine').source(), e4);
+  const C4 = e4.KWCast, E = require('./_engine').source(), CSS = read('css/home-scene.css');
   const cast = [{ id: 1, out: true, age: 30 }, { id: 2, out: true, age: 64, elder: true }, { id: 3, out: true, age: 40 }, { id: 4, out: true, child: true, age: 5 }];
   const asg = ms => [...C4._assignMoments(ms, cast).entries()].map(([id, m]) => id + ':' + m.id).join(',');
   check('18a. a moment is carried by its first citizen who is out', asg([{ id: 10, subject: { citizen_ids: [9, 3, 1] } }]) === '3:10');
@@ -596,8 +596,8 @@ console.log('18. Moment markers (§3.7)');
 console.log('19. Villagers never stack (seeded)');
 {
   const e5 = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
-  e5.window = e5; vm.createContext(e5); vm.runInContext(read('js/villager-engine.js'), e5);
-  const C5 = e5.KWCast, E = read('js/villager-engine.js');
+  e5.window = e5; vm.createContext(e5); vm.runInContext(require('./_engine').source(), e5);
+  const C5 = e5.KWCast, E = require('./_engine').source();
   const minD = (p, pts) => Math.min(...pts.map(o => Math.hypot(o.x - p.x, o.y - p.y)));
   // (a) Stopping points: many villagers choosing spots near the same place, one after another.
   let okA = true;
@@ -637,7 +637,7 @@ console.log('20. The ground: paths between the doors, and props');
 {
   const g = { console, Math, document: null }; g.window = g; vm.createContext(g);
   vm.runInContext(read('js/home-ground.js'), g);
-  const G = g.KWGround, GJ = read('js/home-ground.js'), E = read('js/villager-engine.js'), CSS = read('css/home-scene.css');
+  const G = g.KWGround, GJ = read('js/home-ground.js'), E = require('./_engine').source(), CSS = read('css/home-scene.css');
   const H = 800, doors = [{ x: 300, y: 450 }, { x: 760, y: 452 }, { x: 1240, y: 448 }, { x: 520, y: 740 }, { x: 1000, y: 742 }], exits = [{ x: 2520, y: 744 }];
   const segs = G.planPaths({ doors, exits, h: H });
   const lanes = segs.filter(q => q.kind === 'lane'), joins = segs.filter(q => q.kind === 'join');
@@ -723,7 +723,7 @@ console.log('22. A building\'s radial menu');
 {
   const g = { console, Math, Date, setTimeout, document: null }; g.window = g; vm.createContext(g);
   vm.runInContext(read('js/building-menu.js'), g);
-  const BM = g.KWBuildingMenu, BJ = read('js/building-menu.js'), CSS = read('css/home-scene.css'), E = read('js/villager-engine.js'), PL = read('js/places.js'), S = read('js/settlement-view.js');
+  const BM = g.KWBuildingMenu, BJ = read('js/building-menu.js'), CSS = read('css/home-scene.css'), E = require('./_engine').source(), PL = read('js/places.js'), S = read('js/settlement-view.js');
   const keys = o => BM.items(o).map(i => i.key).join();
   check('22a. Enter first (and largest), then Minimise, Upgrade, Demolish and Who\'s here; what doesn\'t apply is left out',
     keys({ enter: 1, upgrade: 1, demolish: 1 }) === 'enter,min,upgrade,demolish,who' && keys({ enter: 1, demolish: 1 }) === 'enter,min,demolish,who'
@@ -758,8 +758,8 @@ console.log('22. A building\'s radial menu');
 console.log('23. Villagers keep a working day (seeded)');
 {
   const e6 = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
-  e6.window = e6; vm.createContext(e6); vm.runInContext(read('js/villager-engine.js'), e6);
-  const C6 = e6.KWCast, E = read('js/villager-engine.js');
+  e6.window = e6; vm.createContext(e6); vm.runInContext(require('./_engine').source(), e6);
+  const C6 = e6.KWCast, E = require('./_engine').source();
   // (a) Inside for most of the working day; breaks of about a quarter, two or three, apart.
   let okA = true, shares = [];
   for (let id = 1; id <= 60; id++) for (let day = 20400; day < 20403; day++) {
@@ -789,7 +789,9 @@ console.log('23. Villagers keep a working day (seeded)');
     C6.MIN_OUT.desktop === 4 && C6.MIN_OUT.phone === 3
     && C6._callOut(vs(6, 6), 4).length === 4 && C6._callOut(vs(6, 3), 4).slice(0, 3).join() === '6,5,4' && C6._callOut(vs(2, 2), 4).length === 0
     && C6._callOut(vs(4, 4), 3).length === 1 && C6._callOut(vs(3, 3).slice(0, 3), 4).length === 0
-    && /if \(workKey\(v\) && v\.inside === workKey\(v\)\) v\.breakUntil = now \+ 240000/.test(E) && /outsideCount\(\) <= minOut\(\)/.test(E));
+    && /v\.breakUntil = now \+ PLANNED\.AIR\[0\] \+ S\.rand\(\) \* \(PLANNED\.AIR\[1\] - PLANNED\.AIR\[0\]\);\s*comeOut\(v, now\);/.test(E) && C6.PLANNED.AIR[0] === 240000 && /outsideCount\(\) <= minOut\(\)/.test(E)
+    // (and with nobody in the scene to call, someone the plan has indoors steps out, never a sleeper)
+    && /x\.s\.kind !== 'sleep' && staysIn\(x\.c, x\.s\) && doorOf\(x\.s\.key\)/.test(E));
   // (d) The tavern in the evening against midday: a small seeded simulation of 8 villagers for two hours.
   const doors = ['tavern', 'smithy', 'market', 'library', 'granary'].map((k, i) => ({ key: k, x: i * 100, y: 0 }));
   const occupancy = phase => {
@@ -822,7 +824,7 @@ console.log('24. The Neighbourhood scene');
 {
   const g = { console, Math, Date, Map, Set, Promise, setTimeout, document: null }; g.window = g; vm.createContext(g);
   vm.runInContext(read('js/neighbourhood.js'), g);
-  const KD = g.KWHood, NJ = read('js/neighbourhood.js'), E = read('js/villager-engine.js'), S = read('js/settlement-view.js'), CSS = read('css/home-scene.css'), IX = read('index.html'), PL = read('js/places.js');
+  const KD = g.KWHood, NJ = read('js/neighbourhood.js'), E = require('./_engine').source(), S = read('js/settlement-view.js'), CSS = read('css/home-scene.css'), IX = read('index.html'), PL = read('js/places.js');
   const camp = [7, 8, 9, 10, 25, 26], city = Array.from({ length: 36 }, (_, i) => i);
   const lc = KD.layout(camp), lz = KD.layout(city);
   check('24a. two rows: the back row, and the front row half a plot along; feet at 58 % and 92 % of the height',
@@ -896,7 +898,7 @@ console.log('26z. The scene can read the town');
 
 console.log('27. Mood (§3.8)');
 {
-  const E = read('js/villager-engine.js'), CSS = read('css/home-scene.css');
+  const E = require('./_engine').source(), CSS = read('css/home-scene.css');
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast;
@@ -924,7 +926,7 @@ console.log('27. Mood (§3.8)');
 
 console.log('28. Life events seen happening (§3.9)');
 {
-  const E = read('js/villager-engine.js');
+  const E = require('./_engine').source();
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast;
@@ -967,7 +969,7 @@ console.log('28. Life events seen happening (§3.9)');
 
 console.log('29. Town-wide events (§3.10)');
 {
-  const E = read('js/villager-engine.js'), HS = read('js/home-scene.js');
+  const E = require('./_engine').source(), HS = read('js/home-scene.js');
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast, now = 1e12, M = 60000;
@@ -991,7 +993,7 @@ console.log('29. Town-wide events (§3.10)');
 
 console.log('30. The village green, and coming back from a full screen');
 {
-  const E = read('js/villager-engine.js'), S = read('js/settlement-view.js'), HS = read('js/home-scene.js'), BM = read('js/building-menu.js'), CSS = read('css/home-scene.css'), PL = read('js/places.js');
+  const E = require('./_engine').source(), S = read('js/settlement-view.js'), HS = read('js/home-scene.js'), BM = read('js/building-menu.js'), CSS = read('css/home-scene.css'), PL = read('js/places.js');
   check('30a. the green is ground: its depth is its far edge, so anyone standing or dancing on it is in front of it', /const flat = btn && btn\.classList\.contains\('kwh-prop-green'\);/.test(E) && /depth\(flat \? rect\.top \+ 2 : foot\)/.test(E));
   check('30b. and it does not rise over them when the pointer is on it', /\.sv-slot:not\(\.sv-has-site\):not\(\.kwn-building\):not\(#sv-prop-green\):hover/.test(CSS));
   check('30c. the green and the Wonder site open a menu like any building (Enter in the middle); with no inside, no "Who\'s here"',
@@ -1011,26 +1013,26 @@ console.log('30. The village green, and coming back from a full screen');
 
 console.log('31. Who is in which part of town (§3.3, changed 2026-11-17)');
 {
-  const E = read('js/villager-engine.js');
+  const E = require('./_engine').source();
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast, L = Array.from({ length: 10 }, (_, i) => ({ id: 100 + i }));
   check('31a. someone whose job is in the Outskirts is there for their working day, breaks included (step 32), unless on an errand to Town',
-    /if \(atJob\(c\)\) return areaOf\(c, builtArea\);/.test(E) && /return b !== 'town' && b !== HOOD && S\.visitors && S\.visitors\.has\(Number\(c\.id\)\) && !\(isBuilder\(c\) && siteArea\(\)\) \? 'town' : b;/.test(E));
+    /const s = segOf\(c\);\s*return s \? s\.area : 'town';/.test(E) && /return b !== 'town' && b !== HOOD && S\.visitors && S\.visitors\.has\(Number\(c\.id\)\) && !\(isBuilder\(c\) && siteArea\(\)\) \? 'town' : b;/.test(E));
   let total = 0; for (let slot = 0; slot < 300; slot++) total += C._townVisitors(L, slot, 9, 0).length;
   check('31b. and now and then on an errand to town: about one worker in four, for twenty minutes at a time', Math.abs(total / 3000 - 0.25) < 0.04 && C.VISIT.MS === 20 * 60000 && C.VISIT.SHARE === 0.25, (total / 3000).toFixed(3));
   check('31c. by day Town is never left without its minimum of grown-ups: more are sent until it has them', C._townVisitors(L, 5, 0, 4).length >= 4 && C._townVisitors(L, 5, 3, 4).length >= 1 && C._townVisitors(L.slice(0, 2), 5, 0, 4).length === 2);
   check('31d. the same stretch of the day shows the same people (a reload does not reshuffle); the next stretch shows others',
     C._townVisitors(L, 5, 0, 4).join() === C._townVisitors(L, 5, 0, 4).join() && C._townVisitors(L, 5, 0, 4).join() !== C._townVisitors(L, 6, 0, 4).join());
   check('31e. nobody is sent at night (the minimum is a daytime rule), and nobody is invented', C._townVisitors([], 5, 0, 4).length === 0 && /day \? minOut\(\) : 0/.test(E));
-  check('31f. the cast is looked at again when someone starts or stops work, goes somewhere else, or the errands change', /\(outAtWork\(c\) \? 'w' : ''\) \+ \(atJob\(c\) \? 'j' : ''\) \+ \(c\.starred \? '\*' : ''\) \+ String\(placeOf\(c\) \|\| '-'\)\[0\] \+ \(inHood\(\) \? ':' \+ \(c\.house_id \|\| ''\) : ''\)/.test(E) && /\[\.\.\.S\.visitors\]\.sort\(/.test(E));
+  check('31f. the cast is looked at again when someone starts or stops work, goes somewhere else, or the errands change', /\(outAtWork\(c\) \? 'w' : ''\) \+ \(atJob\(c\) \? 'j' : ''\) \+ \(staysIn\(c, nowSeg\(c\)\) \? 's' : ''\) \+ \(c\.starred \? '\*' : ''\) \+ String\(placeOf\(c\) \|\| '-'\)\[0\] \+ \(inHood\(\) \? ':' \+ \(c\.house_id \|\| ''\) : ''\)/.test(E) && /\[\.\.\.S\.visitors\]\.sort\(/.test(E));
   check('31g. they come and go by the signpost, not out of thin air or a stranger\'s door', /const to = there \? whereNow\(c\) : null;\s*leave\(v, there && to === S\.area \? 'rotate' : 'town', to\);/.test(E) && /const gate = way === 'exit' \? S\.exits\[0\] : way === 'hood' \? doorOf\('neighbourhood'\) : null;/.test(E) && /fromAfar \? S\.exits\[0\]/.test(E));
   check('31h. Home\'s first cast is made again once its buildings are drawn (workplaces were not known before)', /performanceNow\(\) - S\.openedAt < 6000 && cits\(\)\.length && signature\(cits\(\)\) !== S\.sig\) recast\(true\);/.test(E));
 }
 
 console.log('32. What is on their mind, and Follow (Part F.3, F.4)');
 {
-  const E = read('js/villager-engine.js'), CSS = read('css/home-scene.css');
+  const E = require('./_engine').source(), CSS = read('css/home-scene.css');
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null, getElementById: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast, now = 1e12, ago = h => new Date(now - h * 3600e3);
@@ -1049,14 +1051,14 @@ console.log('32. What is on their mind, and Follow (Part F.3, F.4)');
   check('32g. else how the day feels: content, low, or the time of day; a child wants to play', T({ ...c, life: { happiness: 85 } }, {}) === 'Content with how things are.' && T({ ...c, life: { happiness: 20 } }, {}) === 'Feeling low.'
     && T(c, { phase: 'night' }) === 'Ready for bed.' && T({ ...c, stage: 'child', house_id: null }, {}) === 'Wants to play.');
   check('32h. one line, under their name', /th\.className = 'kwv-thought';\s*th\.textContent = thoughtFor\(v\);\s*tag\.appendChild\(th\);/.test(E) && /\.kwv-thought \{ display: block;/.test(CSS));
-  const rt = { start: 10.25, end: 22.5, breaks: [[12, 13], [17, 18.5]] };
-  const log = C._dayLog(rt, 17.5, 'Smithy');
-  check('32i. the card: their day so far from their routine', log.join('|') === '10:15  Went to work at the Smithy|12:00  Took a break|13:00  Back to work|17:00  On a break' && C._dayLog(rt, 9, 'Smithy').length === 0 && C._dayLog(rt, 15, null).length === 0
-    && C._dayLog(rt, 23, 'Smithy').pop() === '22:30  Finished work for the day');
+  {
+    // (The card's day so far comes from the plan: verify/plan_proofs.js checks the lines.)
+    check('32i. the card: their day so far from their plan', /F\.lines = KP\.log\(plans\(\)\.get\(F\.id\), planHour\(\), sayOpts\(c\)\);/.test(E));
+  }
   check('32j. and what they do while watched, in words', C._seenLine('indoors', {}, { inside: 'the Tavern' }) === 'Went into the Tavern' && C._seenLine('chat', {}, { partner: 'Fenn' }) === 'Stopped to chat with Fenn' && C._seenLine('out', {}, { inside: 'the Tavern' }) === 'Came out of the Tavern' && C._seenLine('build', {}) === 'Hammering at the site');
   check('32k. chats the player set up today are on the card', /A chat with \$\{[^}]+\} about \$\{global\.KWSocial\.topic\(ch\.topic\)\.label\.toLowerCase\(\)\}/.test(E));
   check('32l. Follow is on the menu; the view keeps them centred and goes with them to another part of town (home too)', /key: 'follow', icon: 'follow', label: 'Follow'/.test(E) && /sc\.scrollLeft \+= d \* Math\.min\(1, dt \/ 220\);/.test(E) && /F\.movedAt = now;[\s\S]{0,200}goTo\(t, c\);/.test(E));
-  check('32m. the one being followed stays in the cast', /concat\(crew, F\.id != null \? \[F\.id\] : \[\], S\.find && !first \? \[S\.find\.id\] : \[\], inHand, coming\.map\(t => t\.id\)\)/.test(E) && /live\(v\) && !v\.off && v\.id !== F\.id && !v\.selected/.test(E));
+  check('32m. the one being followed stays in the cast', /const must = new Set\(\[\]\.concat\(F\.id != null \? \[F\.id\] : \[\], S\.find && !first \? \[S\.find\.id\] : \[\], inHand, coming\.map\(t => t\.id\)\)\.map\(Number\)\);/.test(E) && /momentIds: momentIds\(\)\.concat\(crew, \[\.\.\.must\]\)/.test(E) && /live\(v\) && !v\.off && v\.id !== F\.id && !v\.selected/.test(E));
   check('32n. any pan by the player, Esc or the card\'s close button ends it; so does leaving Home', /addEventListener\('wheel'/.test(E) && /Math\.abs\(e\.clientX - downX\) > 12/.test(E) && /addEventListener\('touchmove'/.test(E) && /e\.key !== 'Escape' \|\| F\.id == null/.test(E)
     && /data-kwv-unfollow/.test(E) && /if \(!\(e\.detail && e\.detail\.open\)\) stopFollow\(true\);/.test(E));
   check('32o. the card is a live region with a close button a thumb can hit', /aria-live="polite"/.test(E) && /\.kwv-follow-x \{ width: 32px; height: 32px;/.test(CSS));
@@ -1070,13 +1072,13 @@ console.log('33. The build panel on a new town');
 
 console.log('34. A building pulled down with people inside');
 {
-  const E = read('js/villager-engine.js');
+  const E = require('./_engine').source();
   check('34a. whoever was inside comes out where it stood, at once (at night they were kept "in" until morning, inside nothing)', /if \(v\.inside && !doorOf\(v\.inside\) && !S\.exits\.some\(e => e\.key === v\.inside\)\) \{ const at = \{ x: v\.x, y: v\.y \}; comeOut\(v, now\); v\.x = at\.x; v\.y = at\.y; return; \}/.test(E));
 }
 
 console.log('35. A steady cast, and walking after someone to another part of town (2026-12-07)');
 {
-  const E = read('js/villager-engine.js');
+  const E = require('./_engine').source();
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast;
@@ -1130,7 +1132,7 @@ console.log('35. A steady cast, and walking after someone to another part of tow
 
 console.log('36. Locate (was Find in town): Home opens where one citizen is (2026-12-07; 2026-12-08)');
 {
-  const E = read('js/villager-engine.js'), FJ = read('js/families.js'), CJ = read('js/citizens.js'), PL = read('js/places.js');
+  const E = require('./_engine').source(), FJ = read('js/families.js'), CJ = read('js/citizens.js'), PL = read('js/places.js');
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast, next = C._findNext;
@@ -1160,7 +1162,7 @@ console.log('36. Locate (was Find in town): Home opens where one citizen is (202
 
 console.log('37. Work done outdoors, and a Who\'s here that lists the whole staff (2026-12-08)');
 {
-  const E = read('js/villager-engine.js'), BJ = read('js/building-menu.js'), CSS = read('css/home-scene.css');
+  const E = require('./_engine').source(), BJ = read('js/building-menu.js'), CSS = read('css/home-scene.css');
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast, O = C.OUTDOOR, W = C.WORK;
@@ -1179,7 +1181,7 @@ console.log('37. Work done outdoors, and a Who\'s here that lists the whole staf
   const far = C._roamPoint({ x: 0, y: 0 }, [{ x: 20, y: 0 }, { x: 900, y: 0 }, { x: 150, y: 0 }, { x: 240, y: 0 }]);
   check('37f. a forager\'s next place: the nearest of a few that is a fair step away, never across the whole meadow when something nearer will do', far.x === 150 && C._roamPoint({ x: 0, y: 0 }, [{ x: 20, y: 0 }, { x: 900, y: 0 }]).x === 900 && C._roamPoint({ x: 0, y: 0 }, [{ x: 20, y: 0 }]).x === 20 && W.ROAM[0] === 70 && W.ROAM[1] === 260);
   check('37g. a spell lasts 12–26 s (a forager\'s stop 5–9 s, a watch 20–40 s), then a rest of 1.5–4 s; about one spell in seven is spent indoors', W.MS[0] === 12000 && W.MS[1] === 26000 && O.forager.ms[1] === 9000 && O.soldier.ms[0] === 20000 && W.REST[0] === 1500 && W.REST[1] === 4000 && W.IN === 0.15);
-  check('37h. only by day and in the dry: at night and in the rain they work indoors as before', /const worksOutside = v => !!OUTDOOR\[v\.c\.role\] && !!workKey\(v\) && S\.phase !== 'night' && !inTheWet\(\);/.test(E));
+  check('37h. only by day and in the dry: at night and in the rain they work indoors as before (the night watch stands its post in the dark)', /const worksOutside = v => !!OUTDOOR\[v\.c\.role\] && !!workKey\(v\) && !inTheWet\(\) && \(S\.phase !== 'night' \|\| \(segOf\(v\.c\) \|\| \{\}\)\.kind === 'watch'\);/.test(E));
   check('37i. at work, an outdoor trade goes to a place of its own (or, now and then, indoors)', /if \(worksOutside\(v\) && S\.rand\(\) >= WORK\.IN\) \{ const p = workSpot\(v, d\); walkTo\(v, p, null\); v\.state = 'towork'; v\.workX = p\.fx; return; \}/.test(E) && /if \(v\.state === 'towork'\) \{ startWork\(v, now\); return; \}/.test(E));
   const ws = E.slice(E.indexOf('  function workStep(v, now) {'), E.indexOf('  // ── Villagers ──'));
   check('37j. the spell ends when its time is up, a break begins, or night or rain comes; the bubble goes up in a beat; chips fly from the woodcutter', /if \(!job \|\| now >= v\.until \|\| !working\(v, now\) \|\| !worksOutside\(v\)\) \{ setSay\(v, null\);/.test(ws) && /setSay\(v, beat < WORK\.ON \? job\.say : null\)/.test(ws) && /if \(job\.dust && now >= v\.puffAt\)/.test(ws) && O.woodcutter.dust === true);
@@ -1225,7 +1227,7 @@ console.log('37. Work done outdoors, and a Who\'s here that lists the whole staf
   check('37w. on a break: inside the working day between two spells (pure)', C._onBreak({ start: 10, end: 22, breaks: [[12, 13]] }, 12.5) && !C._onBreak({ start: 10, end: 22, breaks: [[12, 13]] }, 11) && !C._onBreak({ start: 10, end: 22, breaks: [[12, 13]] }, 23));
   const so = E.slice(E.indexOf('  function staffOf(key) {'), E.indexOf('  function comeOut(v, now) {'));
   check('37x. the staff are the living grown citizens whose job is at this building; an elder has no working day; the list adds the shift to whoever the scene has inside, nobody twice', /if \(!living\(c\) \|\| isChild\(c\) \|\| ROLE_BUILDING\[c\.role\] !== key\) continue;/.test(so) && /free = isElder\(c\)/.test(so)
-    && /return inn\.concat\(staffOf\(key\)\.filter\(p => p\.here && !seen\.has\(p\.id\)\)/.test(so) && /staff: key => staffOf\(key\)\.filter\(p => !p\.here\)/.test(E));
+    && /const staff = staffOf\(key\)\.filter\(p => p\.here && !seen\.has\(p\.id\)\)/.test(so) && /return inn\.concat\(staff, callers\);/.test(so) && /staff: key => staffOf\(key\)\.filter\(p => !p\.here\)/.test(E));
   const g = { console, document: null }; g.window = g; vm.createContext(g); vm.runInContext(BJ, g);
   const html = g.KWBuildingMenu._whoHtml('Farm <1>', [{ id: 1, name: 'Ada <b>', why: 'working outside' }], [{ id: 5, name: 'Ed Cole', why: 'on a break' }, { id: 9, name: 'Ivy', why: '⚔️ On Quest', away: true }]);
   check('37y. the list: "At the …", those here, then "Also work here" with where each is; the away dimmed; names escaped', /At the Farm &lt;1&gt;/.test(html) && /data-kwb-cid="1"[^>]*>Ada &lt;b&gt;<span>working outside/.test(html) && html.indexOf('Also work here') > html.indexOf('data-kwb-cid="1"')
@@ -1241,7 +1243,7 @@ console.log('37. Work done outdoors, and a Who\'s here that lists the whole staf
 // ── 38. A calmer street: strolls, longer stops, the nearest spots (2026-12-08) ──
 console.log('\n38. A calmer street');
 {
-  const E = read('js/villager-engine.js');
+  const E = require('./_engine').source();
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast, T = C.STROLL, from = { x: 1000, y: 500 };
@@ -1272,7 +1274,7 @@ console.log('\n38. A calmer street');
 
 console.log('39. Locate shows where they are; nobody is fetched (HOME_SCENE.md build step 32, 2026-12-08)');
 {
-  const E = read('js/villager-engine.js'), FJ = read('js/families.js'), CJ = read('js/citizens.js'), BJ = read('js/building-menu.js'), SV = read('js/settlement-view.js'), CSS = read('css/home-scene.css'), MC = read('css/main.css');
+  const E = require('./_engine').source(), FJ = read('js/families.js'), CJ = read('js/citizens.js'), BJ = read('js/building-menu.js'), SV = read('js/settlement-view.js'), CSS = read('css/home-scene.css'), MC = read('css/main.css');
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast, wh = C._whereabouts, txt = C._whereText;
@@ -1300,10 +1302,10 @@ console.log('39. Locate shows where they are; nobody is fetched (HOME_SCENE.md b
   // The working day.
   const rt = C._routine(7, 3);
   check('39h. the working day is from its start to its end, breaks included', C._inWorkDay(rt, rt.breaks[0][0] + 0.01) && !C._atWork(rt, rt.breaks[0][0] + 0.01) && C._inWorkDay(rt, rt.start) && !C._inWorkDay(rt, rt.end) && !C._inWorkDay(rt, rt.start - 0.01));
-  check('39i. which part of town someone is in goes by the working day, not the spell of work: a break no longer sends an Outskirts worker to Town', /function atJob\(c\) \{/.test(E) && /return inWorkDay\(routine\(Number\(c\.id\), k\.day\), k\.hour\);/.test(E)
-    && /if \(atJob\(c\)\) return areaOf\(c, builtArea\);/.test(E) && /if \(b !== 'town' && b !== HOOD\) working\.push\(\{ id: c\.id \}\); else if \(b === 'town'\) inTown\+\+;/.test(E));
+  check('39i. which part of town someone is in goes by the working day, not the spell of work: a break no longer sends an Outskirts worker to Town', /function atJob\(c\) \{ const s = segOf\(c\); return onShift\(s\) \|\| \(!!s && s\.kind === 'break'\); \}/.test(E)
+    && /if \(b !== 'town' && b !== HOOD\) working\.push\(\{ id: c\.id \}\); else if \(b === 'town'\) inTown\+\+;/.test(E));
   check('39j. a break out of town is spent beside the workplace: within 150 px of the door, or at a bench within 300 px (about a third of the time)', C.BREAK.R === 150 && C.BREAK.D === 60 && C.BREAK.SPOT === 0.35 && C.BREAK.REACH === 300
-    && /if \(workKey\(v\) && S\.area !== 'town' && !inHood\(\) && S\.event !== 'festival' && S\.phase !== 'night' && inWorkDay\(routine\(v\.id, gameClock\(\)\.day\), gameClock\(\)\.hour\)\) \{/.test(E)
+    && /if \(workKey\(v\) && S\.area !== 'town' && !inHood\(\) && S\.event !== 'festival' && S\.phase !== 'night' && mine && mine\.kind === 'break' && mine\.key === workKey\(v\)\) \{/.test(E)
     && /nearSpots\(d, \(SPOTS\[S\.area\] \|\| \[\]\)\.map\(px\)\.concat\(S\.propSpots \|\| \[\]\), 2, BREAK\.REACH\)/.test(E));
   // The tag, the call to the door, and back in.
   const tagFn = E.slice(E.indexOf('  function showTag(c, door, w) {'), E.indexOf('  function clearTag() {')), call = E.slice(E.indexOf('  function callToDoor(id, key, centre) {'), E.indexOf('  // ── Town-wide events'));
@@ -1314,7 +1316,7 @@ console.log('39. Locate shows where they are; nobody is fetched (HOME_SCENE.md b
   check('39m. called to the door: someone the scene has indoors comes out; someone it does not have joins it there; both are marked to go back', /v = make\(c, \{ x: d\.x, y: d\.y \}, true\);\s+v\.back = \{ key: d\.key, until: now \+ BACK\.STAY, off: true \};/.test(call)
     && /v\.back = \{ key: v\.inside, until: v\.until, off: !!v\.off, offAt: v\.offAt \};\s+comeOut\(v, now\);/.test(call) && /select\(v, false\)/.test(call) && /const q = doorSpot\(d, othersOf\(v\)\);/.test(call));
   check('39n. let go, they go back in: the first thing they do next is walk back through that door', /if \(v\.back && S\.event !== 'raid'\) \{\s+const d = doorOf\(v\.back\.key\) \|\| S\.exits\.find\(e => e\.key === v\.back\.key\);\s+if \(d\) \{ walkTo\(v, \{ x: d\.x, y: d\.y \}, d\.key\); return; \}/.test(E)
-    && E.indexOf('if (v.back && S.event !== \'raid\')') < E.indexOf('const owls = S.owls.size'));
+    && E.indexOf('if (v.back && S.event !== \'raid\')') < E.indexOf('const seg = segOf(v.c), mine ='));
   check('39o. back in: the rest of the stay they had (never under 8 s), and off stage again if that is where they were', C.BACK.MIN === 8000 && C.BACK.STAY === 60000
     && /if \(v\.back\.key === key\) \{ v\.until = Math\.max\(now \+ BACK\.MIN, v\.back\.until \|\| 0\); if \(v\.back\.off\) \{ v\.off = true; v\.offAt = v\.back\.offAt \|\| now; \} \}\s+v\.back = null;/.test(E));
   check('39p. Who\'s here: a name shows the name tag over the door, as Locate does; the player calls them from it (step 35)', /showTag\(c, door, w\);   \/\/ \(the same from a building's Who's here/.test(E) && !/opts\.call/.test(E) && /C\.find\(id, \{ centre: false \}\)/.test(BJ));
@@ -1361,24 +1363,17 @@ console.log('39. Locate shows where they are; nobody is fetched (HOME_SCENE.md b
 
 console.log('40. One place at a time (HOME_SCENE.md build step 33, 2026-12-09)');
 {
-  const E = read('js/villager-engine.js'), NJ = read('js/neighbourhood.js');
+  const E = require('./_engine').source(), NJ = read('js/neighbourhood.js');
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
-  const C = e.KWCast, fp = C._freePlace, P = C.PLACE, MIN = 60000;
-  const share = ph => { let n = 0; for (let id = 1; id <= 400; id++) for (let k = 0; k < 10; k++) if (fp(id, k * P.MS, ph) === 'town') n++; return n / 4000; };
-  check('40a. the rest of the time (off work, no job, children, elders) is spent out in Town or at home: about 6 in 10 out by day, 7 in the evening, 5 at dawn, 1 in 25 at night', P.OUT.day === 0.6 && P.OUT.dusk === 0.7 && P.OUT.dawn === 0.5 && P.OUT.night === 0.04
-    && Math.abs(share('day') - 0.6) < 0.04 && Math.abs(share('dusk') - 0.7) < 0.04 && Math.abs(share('night') - 0.04) < 0.02, [share('day'), share('dusk'), share('night')].map(x => x.toFixed(2)).join(' '));
-  check('40b. for twenty minutes at a time, the same on a reload', P.MS === 20 * MIN && fp(7, 5 * MIN, 'day') === fp(7, 5 * MIN, 'day') && Array.from({ length: 40 }, (_, i) => fp(3, i * MIN / 2, 'day')).filter((x, i, a) => i && x !== a[i - 1]).length <= 1);
-  const flips = id => { for (let m = 0; m < 60; m++) if (fp(id, m * MIN, 'day') !== fp(id, (m + 1) * MIN, 'day')) return m; return -1; };
-  check('40c. each person\'s twenty minutes start at their own minute, so people come and go one at a time, not all together', new Set(Array.from({ length: 60 }, (_, i) => Math.floor((Math.imul(i + 1, 2654435761) >>> 0) % P.MS / MIN))).size >= 15 && new Set([1, 2, 3, 4, 5, 6, 7, 8].map(flips)).size >= 5 && /\(Math\.imul\(n, 2654435761\) >>> 0\) % PLACE\.MS/.test(E));
-  check('40d. whoever is out in Town at night was out in the evening too (nobody comes out at nightfall)', Array.from({ length: 300 }, (_, i) => i + 1).every(id => fp(id, 0, 'night') !== 'town' || fp(id, 0, 'dusk') === 'town'));
-  check('40e. one answer for everyone, whichever part is showing: with the builders; as last seen (that holds even in the working day); in the working day at the workplace; else by the stretch', /function basePlace\(c\) \{\s+if \(isBuilder\(c\) && siteArea\(\)\) return siteArea\(\);/.test(E) && /if \(atJob\(c\)\) return areaOf\(c, builtArea\);/.test(E)
-    && /return freePlace\(id, clockMs\(\), S\.phase\);/.test(E) && /if \(seen\) \{[^\n]+\}\n    if \(atJob\(c\)\) return areaOf\(c, builtArea\);/.test(E) && !/if \(inHood\(\)\) return out;/.test(E) && /const whereIs = c => placeOf\(c\), whereNow = c => placeOf\(c\);/.test(E));
-  check('40f. a child is where a parent with time for them is', /if \(isChild\(c\)\) \{ const p = parentsOf\(c\)\.map\(pid => cits\(\)\.find\(x => Number\(x\.id\) === pid\)\)\.find\(x => x && living\(x\) && !awayOf\(x\) && !isChild\(x\) && !atJob\(x\)\); if \(p\) return basePlace\(p\); \}/.test(E));
+  const C = e.KWCast, P = C.PLACE, MIN = 60000;
+  // (Where the rest of the time is spent is the day's plan now: verify/plan_proofs.js.)
+  check('40e. one answer for everyone, whichever part is showing: with the builders; with a moment open; as last seen; else where the day\'s plan has them', /function basePlace\(c\) \{\s+if \(isBuilder\(c\) && siteArea\(\)\) return siteArea\(\);/.test(E)
+    && /if \(seen\) \{[^\n]+\}\n    \/\/ The plan[^\n]*\n    const s = segOf\(c\);\s*return s \? s\.area : 'town';/.test(E) && !/freePlace/.test(E) && !/if \(inHood\(\)\) return out;/.test(E) && /const whereIs = c => placeOf\(c\), whereNow = c => placeOf\(c\);/.test(E));
   check('40g. the Neighbourhood\'s door in Town is the way home, not a room: whoever walks in is in the Neighbourhood for six minutes at least, and gone from Town', P.HOME_MS === 6 * MIN
     && /S\.seen\.set\(v\.id, \{ area: HOOD, until: now \+ PLACE\.HOME_MS \}\);[\s\S]{0,700}drop\(v\);\s+return;/.test(E) && /if \(seen\) \{ if \(performanceNow\(\) < seen\.until\) return seen\.area; S\.seen\.delete\(id\); \}/.test(E));
   check('40h. nobody starts a visit to Town inside that door; someone new to Town who was at home comes out of it; else someone at work there comes out of their workplace', /const rooms = S\.area === 'town' \? S\.doors\.filter\(q => q\.key !== 'neighbourhood'\) : S\.doors;/.test(E)
-    && /const fromHome = S\.area === 'town' && before\.get\(id\) === HOOD \? doorOf\('neighbourhood'\) : null;/.test(E) && /fromHome \|\| \(atJob\(c\) && doorOf\(ROLE_BUILDING\[c\.role\]\)\) \|\| \(rooms\.length/.test(E));
+    && /const fromHome = S\.area === 'town' && before\.get\(id\) === HOOD \? doorOf\('neighbourhood'\) : null;/.test(E) && /fromHome \|\| from \|\| \(atJob\(c\) && doorOf\(ROLE_BUILDING\[c\.role\]\)\) \|\| \(rooms\.length/.test(E));
   check('40i. someone with a moment open comes to Town and waits there, so they are met in one place (step 35: always Town)', /function pinMoments\(\) \{/.test(E) && /if \(c && living\(c\) && !awayOf\(c\)\) S\.pin\.set\(id, 'town'\);/.test(E) && /for \(const id of \[\.\.\.S\.pin\.keys\(\)\]\) if \(!ids\.has\(id\)\) S\.pin\.delete\(id\);/.test(E)
     && /const pin = S\.pin && S\.pin\.get\(id\);\s+if \(pin\) return pin;/.test(E) && (E.match(/pinMoments\(\);/g) || []).length === 2);
   check('40j. Who\'s here at the Neighbourhood\'s door in Town lists everyone who is at home', /if \(key === 'neighbourhood' && S\.area === 'town'\) return cits\(\)\.filter\(c => living\(c\) && !awayOf\(c\) && placeOf\(c\) === HOOD\)/.test(E));
@@ -1398,7 +1393,7 @@ console.log('40. One place at a time (HOME_SCENE.md build step 33, 2026-12-09)')
 
 console.log('41. A smoother change of scene, and asleep at home (HOME_SCENE.md build step 34, 2026-12-09)');
 {
-  const E = read('js/villager-engine.js'), SV = read('js/settlement-view.js'), CSS = read('css/home-scene.css');
+  const E = require('./_engine').source(), SV = read('js/settlement-view.js'), CSS = read('css/home-scene.css');
   check('41a. the bars leave only once the new part is drawn: its pictures in view decoded, then two frames; never sooner than HOLD, never later than WAIT', /function _svWhenDrawn\(root, cb\) \{/.test(SV)
     && /return im\.decode\(\)\.catch\(/.test(SV) && /var frames = function\(\) \{ raf\(function\(\) \{ raf\(function\(\) \{ cb\(\); \}\); \}\); \};/.test(SV)
     && /w\.cap = setTimeout\(leave, SV_WIPE\.WAIT\);/.test(SV) && /w\.t = setTimeout\(leave, Math\.max\(0, SV_WIPE\.HOLD - \(Date\.now\(\) - at\)\)\);/.test(SV) && !/requestIdleCallback/.test(SV.slice(SV.indexOf('function _svWhenDrawn'), SV.indexOf('function _svWipeEnd'))));
@@ -1427,7 +1422,7 @@ console.log('41. A smoother change of scene, and asleep at home (HOME_SCENE.md b
 // ── 42. Step 37: the tag takes its press, one rule for who is at home, pages, night talk, quarters, a home's name, the Right now line ──
 console.log('42. Step 37');
 {
-  const E = read('js/villager-engine.js'), SV = read('js/settlement-view.js'), CSS = read('css/home-scene.css'), NJ = read('js/neighbourhood.js'), BJ = read('js/building-menu.js'), CJ = read('js/citizens.js'), MC = read('css/main.css'), WJ = read('js/window.js'), WC = read('css/window.css');
+  const E = require('./_engine').source(), SV = read('js/settlement-view.js'), CSS = read('css/home-scene.css'), NJ = read('js/neighbourhood.js'), BJ = read('js/building-menu.js'), CJ = read('js/citizens.js'), MC = read('css/main.css'), WJ = read('js/window.js'), WC = read('css/window.css');
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, Date, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   const C = e.KWCast;
@@ -1436,7 +1431,7 @@ console.log('42. Step 37');
     { id: 4, name: 'Di', house: 4, place: 'neighbourhood', out: false }, { id: 5, name: 'Ed', house: null, place: 'neighbourhood', out: false }];
   check('42b. who is in at home: lives there, is in the Neighbourhood and is not out of doors (pure)', C._inAtHome(ppl, 3).map(p => p.id).join() === '1' && C._inAtHome(ppl, '4').map(p => p.id).join() === '4' && C._inAtHome(ppl, 9).length === 0);
   check('42c. Zzz and Who\'s here count the same people: both read peopleNow(); a house\'s list adds everyone in at home', /function peopleNow\(\) \{/.test(E) && /const people = on \? peopleNow\(\) : \[\];/.test(E)
-    && /for \(const p of inAtHome\(peopleNow\(\), key\.slice\(6\)\)\) if \(!seen\.has\(p\.id\)\) inn\.push\(\{ id: p\.id, name: p\.name, why: abed \? 'asleep' : 'at home' \}\);/.test(E));
+    && /for \(const p of inAtHome\(people \|\| peopleNow\(\), key\.slice\(6\)\)\) if \(!seen\.has\(p\.id\)\) inn\.push\(\{ id: p\.id, name: p\.name, why: p\.asleep \? 'asleep' : p\.kind === 'visit' \? 'visiting' : 'at home' \}\);/.test(E));
   const g = { console, document: null }; g.window = g; vm.createContext(g); vm.runInContext(BJ, g);
   const many = Array.from({ length: 19 }, (_, i) => ({ id: i + 1, name: 'P' + String(i + 1).padStart(2, '0'), why: 'at home' }));
   const p0 = g.KWBuildingMenu._whoHtml('Neighbourhood', many, [], 0), p2 = g.KWBuildingMenu._whoHtml('Neighbourhood', many, [], 2), p9 = g.KWBuildingMenu._whoHtml('Neighbourhood', many, [], 9);

@@ -39,7 +39,7 @@
         ctx.fillStyle = 'rgba(18,12,20,0.86)';
         ctx.beginPath(); ctx.arc(p.x, p.y, 15 * sc, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = inside ? '#f4c95d' : (RING[d.tier] || RING.green); ctx.lineWidth = (inside ? 3.5 : 2.5) * sc; ctx.stroke();
-        ctx.font = `${Math.round(17 * sc)}px serif`; ctx.fillText('💀', p.x, p.y + 1);
+        KWIcon.paint(ctx, 'skull', p.x, p.y, Math.round(21 * sc));
         // How many floors, as small pips under it.
         if (d.floors > 1) { ctx.fillStyle = RING[d.tier] || RING.green; for (let i = 0; i < d.floors; i++) { ctx.beginPath(); ctx.arc(p.x + (i - (d.floors - 1) / 2) * 6 * sc, p.y + 20 * sc, 2 * sc, 0, Math.PI * 2); ctx.fill(); } }
       }

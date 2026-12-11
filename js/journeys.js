@@ -36,7 +36,7 @@
     const recall = j.kind === 'scout' && j.expedition_id && !j.recalled
       ? `<button type="button" class="jn-btn" data-jn-recall="${Number(j.expedition_id)}">↩ Recall</button>` : '';
     return `<div class="jn-row" data-jn-id="${esc(j.id)}">
-      <div class="jn-icon" aria-hidden="true">${esc(j.icon || '🧭')}</div>
+      <div class="jn-icon" aria-hidden="true">${(j.icon ? esc(j.icon) : kwi('events'))}</div>
       <div class="jn-main">
         <div class="jn-who"><b>${esc((j.citizen && j.citizen.name) || 'Someone')}</b> · ${esc(j.title || '')}</div>
         <div class="jn-sub">${esc(leg)}${j.detail ? ' · ' + esc(j.detail) : ''}</div>
@@ -62,7 +62,7 @@
         const h = runs.get(c.id);
         const doing = c.post === 'garrison' ? 'Guarding' : c.post === 'hauler' ? 'Hauling for' : c.post === 'porter' ? 'Fetching goods from' : 'Working at';
         const road = h ? ` <span class="jn-sub">${h.status === 'outbound' ? 'on the way' : 'coming home'} · <span data-jn-end="${esc(h.status === 'outbound' ? h.arrives_at : h.returns_at)}">${fmtLeft(Math.max(0, Math.round((new Date(h.status === 'outbound' ? h.arrives_at : h.returns_at) - Date.now()) / 1000)))}</span></span>` : '';
-        rows.push(`<div class="jn-row"><div class="jn-icon" aria-hidden="true">${c.post === 'garrison' ? '🛡️' : c.post === 'hauler' || c.post === 'porter' ? '🧺' : '⛏️'}</div>
+        rows.push(`<div class="jn-row"><div class="jn-icon" aria-hidden="true">${c.post === 'garrison' ? kwi('clan') : c.post === 'hauler' || c.post === 'porter' ? kwi('basket') : kwi('pick')}</div>
           <div class="jn-main"><div class="jn-who"><b>${esc(c.name)}</b> · ${doing} the ${esc(o.name || 'outpost')}${road}</div></div>
           <div class="jn-side"><button type="button" class="jn-btn" data-jn-tile="${Number(o.tile_q)},${Number(o.tile_r)}">Show on map</button></div></div>`);
       }
@@ -72,7 +72,7 @@
 
   function requestsHtml(list, hasMarket) {
     const R = global.KWRequests;
-    return (list || []).map(r => `<div class="jn-row"><div class="jn-icon" aria-hidden="true">📣</div>
+    return (list || []).map(r => `<div class="jn-row"><div class="jn-icon" aria-hidden="true">${kwi('horn')}</div>
       <div class="jn-main"><div class="jn-who"><b>${esc(r.npc && r.npc.name)}</b> needs ${esc(R ? R.what(r) : r.qty)}</div>
         <div class="jn-sub">By ${esc(r.by)} · +${Number(r.trust_bonus) || 0} trust${r.remaining < r.qty ? ` · ${Number(r.remaining)} left` : ''}</div></div>
       <div class="jn-side">${hasMarket ? `<button type="button" class="jn-btn" data-jn-fill="${Number(r.npc && r.npc.id)}">Fill in the Market</button>` : '<span class="jn-muted">Build a Market to fill it.</span>'}</div></div>`).join('');
@@ -82,9 +82,9 @@
     const road = journeys.length ? journeys.map(j => rowHtml(j, t)).join('') : '<div class="jn-empty">Everyone is at home.</div>';
     const posts = outpostHtml(outposts);
     const reqs = requestsHtml(requests, hasMarket);
-    return `<h3 class="jn-h">🛤️ On the road <span class="jn-count">${journeys.length}</span></h3>${road}
-      <h3 class="jn-h">🏕️ At outposts</h3>${posts || '<div class="jn-empty">No one is posted at an outpost.</div>'}
-      <h3 class="jn-h">📣 Village requests <span class="jn-count">${(requests || []).length}</span></h3>${reqs || '<div class="jn-empty">No village wants anything right now.</div>'}`;
+    return `<h3 class="jn-h">${kwi('road')} On the road <span class="jn-count">${journeys.length}</span></h3>${road}
+      <h3 class="jn-h">${kwi('tent')} At outposts</h3>${posts || '<div class="jn-empty">No one is posted at an outpost.</div>'}
+      <h3 class="jn-h">${kwi('horn')} Village requests <span class="jn-count">${(requests || []).length}</span></h3>${reqs || '<div class="jn-empty">No village wants anything right now.</div>'}`;
   }
 
   // ── In The Land's panel (js/context.js), with the five places ──
@@ -100,7 +100,7 @@
     v.id = 'panel-journeys-view';
     v.className = 'jn-view';
     v.style.cssText = 'display:none;flex-direction:column;flex:1;overflow:hidden;min-height:0;';
-    v.innerHTML = `<div class="sidebar-header"><div class="sidebar-title">🧭 Journeys <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('travel')">?</button></div>
+    v.innerHTML = `<div class="sidebar-header"><div class="sidebar-title">${kwi('events')} Journeys <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('travel')">?</button></div>
       <div class="sidebar-sub">Who is away, and what villages want</div></div><div class="sidebar-body jn-body" id="jn-body"><div class="jn-empty">Loading…</div></div>`;
     v.addEventListener('click', onClick);
     sb.appendChild(v);
@@ -117,8 +117,8 @@
     o.id = 'jn-overlay';
     o.className = 'jn-overlay';
     o.innerHTML = `<div class="jn-card" role="dialog" aria-modal="true" aria-labelledby="jn-title">
-      <div class="jn-head"><div class="jn-title" id="jn-title">🧭 Journeys <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('travel')">?</button></div>
-        <button type="button" class="jn-close" aria-label="Close" onclick="KWJourneys.close()">✕</button></div>
+      <div class="jn-head"><div class="jn-title" id="jn-title">${kwi('events')} Journeys <button type="button" class="kw-help-q" aria-label="How this works" title="How this works" onclick="KWHelp.open('travel')">?</button></div>
+        <button type="button" class="jn-close" aria-label="Close" onclick="KWJourneys.close()">${kwi('close')}</button></div>
       <div class="jn-body" id="jn-body"><div class="jn-empty">Loading…</div></div></div>`;
     o.addEventListener('click', onClick);
     global.document.body.appendChild(o);

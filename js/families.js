@@ -243,7 +243,7 @@
       return NEEDS.find(n => n[0] === k)[3] + (worst ? `: ${esc(worst.toLowerCase())}` : '');
     }).join(' · ');
     return `<div class="kwf-prow${away ? ' kwf-prow-away' : ''}" data-id="${c.id}">`
-      + `<button type="button" class="kwf-star${c.starred ? ' is-on' : ''}" data-action="star" data-id="${c.id}" aria-pressed="${!!c.starred}" aria-label="${c.starred ? 'Take the star from' : 'Star'} ${esc(c.name)}" title="${c.starred ? 'Starred: listed first everywhere' : 'Star them: listed first everywhere'}">${c.starred ? '★' : '☆'}</button>`
+      + `<button type="button" class="kwf-star${c.starred ? ' is-on' : ''}" data-action="star" data-id="${c.id}" aria-pressed="${!!c.starred}" aria-label="${c.starred ? 'Take the star from' : 'Star'} ${esc(c.name)}" title="${c.starred ? 'Starred: listed first everywhere' : 'Star them: listed first everywhere'}">${ico(c.starred ? 'star' : 'star-o')}</button>`
       + `<button type="button" class="kwf-pwho" data-action="person" data-id="${c.id}" title="Open ${esc(c.name)}">${face(36, '', c.species)}<span class="kwf-ptext">`
       + `<span class="kwf-pname">${icon ? icon + ' ' : ''}${esc(c.name)}</span>`
       + `<span class="kw-list-row-sub">${label}, ${ageOf(c)}${fam ? ` · ${esc(fam)} family` : ''}</span>${where ? `<span class="kwf-pwhere">${esc(where)}</span>` : ''}${says ? `<span class="kwf-pwhy kwf-warn">${says}</span>` : ''}</span></button>`

@@ -4,6 +4,7 @@
 // (lib/guide.js there); the screen shows it and points.
 //   node verify/guide_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -56,7 +57,7 @@ console.log('3. Pointing');
   check('3f. every named target has something to look for', ['villager', 'menu:family', 'menu:work', 'building:neighbourhood', 'signpost:town', 'tool:build', 'plot', 'panel:build', 'house', 'house:in', 'place:families', 'place:land', 'place:home', 'land:dispatch', 'moment', 'villager:marked'].every(k => typeof K.SELECTOR[k] === 'string' && K.SELECTOR[k].length > 5));
   check('3g. behind an open window, the window\'s close button is ringed first', /if \(covered\) \{ const x = doc\.querySelector\('\.kww:last-of-type \.kww-close, \.kww \.kww-close'\)/.test(J));
   check('3h. the ring is at least 44 px, takes no clicks, and is still under reduced motion', /Math\.max\(44, r\.width \+ pad \* 2\)/.test(J) && /#kwgd-ring \{[^}]*pointer-events: none/.test(CSS) && /prefers-reduced-motion: reduce\) \{ #kwgd-ring \{ animation: none; \} \}/.test(CSS));
-  check('3j. a villager being pointed at stands still, so they are easy to press', /global\.KWCast\.pause\(Number\(cid\), 5000\)/.test(J) && /pause: \(id, ms = 4000\) =>/.test(read('js/villager-engine.js')));
+  check('3j. a villager being pointed at stands still, so they are easy to press', /global\.KWCast\.pause\(Number\(cid\), 5000\)/.test(J) && /pause: \(id, ms = 4000\) =>/.test(require('./_engine').source()));
   check('3k. a beat that belongs in another part of Home leads there first: the way to town, or the Neighbourhood from Town', T('tool:build', { area: 'neighbourhood', building: true }, who, 'town').join() === 'tool:totown,signpost:town' && T('tool:build', { area: 'town' }, who, 'neighbourhood').join() === 'building:neighbourhood' && T('tool:build', { area: 'outskirts' }, who, 'neighbourhood').join() === 'tool:totown,signpost:town' && T('tool:build', { area: 'town' }, who, 'town').join() === 'tool:build' && /targets\(g\.beat\.point, page\(\), g\.beat\.who, g\.beat\.area, wantOf\(g\.beat\)\)/.test(J));
   check('3l. villagers hide while building, so Done is ringed first for anything that needs one', T('villager-menu:work', { building: true }, who).join() === 'tool:build' && T('villager:any', { building: true }, who).join() === 'tool:build' && T('moment:first', { building: true }).join() === 'tool:build');
   check('3m. once a villager\'s page is open the job chooser in it is ringed; for any other beat, its close button', T('villager-menu:work', { profile: true }, who).join() === 'modal:role,modal:close' && T('villager-menu:family', { profile: true }, who).join() === 'modal:close' && /'modal:role': '#citizen-profile-modal\.open \.cp-role-select'/.test(J));

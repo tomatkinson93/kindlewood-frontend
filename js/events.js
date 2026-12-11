@@ -77,12 +77,12 @@ function renderEventsFeed() {
     const time = _timeAgo(ev.created_at);
     return `
       <div class="ef-item ef-${ev.type}">
-        <span class="ef-icon">${icon}</span>
+        <span class="ef-icon">${KWIcon.rich(icon)}</span>
         <div class="ef-content">
           <div class="ef-message">${escHtml(ev.message)}</div>
           <div class="ef-time">${time}</div>
         </div>
-        <button class="ef-dismiss" onclick="dismissEvent(${ev.id})" title="Dismiss" aria-label="Dismiss">✕</button>
+        <button class="ef-dismiss" onclick="dismissEvent(${ev.id})" title="Dismiss" aria-label="Dismiss">${kwi('close')}</button>
       </div>
     `;
   }).join('');
@@ -202,7 +202,7 @@ async function loadCitizenRelationships(citizenId) {
             <span class="cp-rel-gender" style="color:${genderColor}">${genderSym}</span>
           </div>
           <div class="cp-rel-info">
-            <div class="cp-rel-citizen-name">${r.other_name}${isPartner ? ' 💕' : ''}</div>
+            <div class="cp-rel-citizen-name">${r.other_name}${isPartner ? ' ' + kwi('bond') : ''}</div>
             <div class="cp-rel-bar-wrap">
               <div class="cp-rel-bar" style="width:${pct}%;background:${color}"></div>
             </div>

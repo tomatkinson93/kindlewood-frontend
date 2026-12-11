@@ -13,6 +13,7 @@
 'use strict';
 const fs = require('fs');
 const vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 
 const OLD_MAIN = process.argv[2];
 const NEW_DIR  = process.argv[3];

@@ -45,6 +45,8 @@
     return `${h}h${m ? ` ${m}m` : ''}`;
   }
   const rewardsText = r => Object.entries(r || {}).map(([k, v]) => `${RES_ICON[k] || ''} +${v} ${k === 'wealth' ? 'gold' : k}`).join(' · ');
+  // The same line for a panel: the stock resources are drawn (js/icons.js).
+  const rewardsHtml = r => Object.entries(r || {}).map(([k, v]) => `${RES_ICON[k] ? kwi(k) : ''} +${esc(v)} ${k === 'wealth' ? 'gold' : esc(k)}`).join(' · ');
   const me = () => (st.data ? st.data.me.user_id : null);
   // Server clock offset so countdowns don't drift with a wrong device clock.
   let _skew = 0;
@@ -76,9 +78,9 @@
     const active = d.runs.filter(r => r.status === 'active');
     const solo = d.board.filter(q => q.kind === 'solo'), party = d.board.filter(q => q.kind === 'party');
     let out = `<p class="clan-muted cq-intro">Send citizens out for the clan. Everyone who takes part gets the rewards and earns the clan prestige — failing costs nothing.</p>
-      <div class="cq-rotation">📜 Today's board · new quests in <b data-cq-until="${esc(d.rotates_at)}" data-cq-done="a moment">${dur((new Date(d.rotates_at) - now()) / 1000)}</b></div>`;
-    if (forming.length) out += `<section class="clan-sec"><h3>📯 Parties gathering</h3>${forming.map(formingCard).join('')}</section>`;
-    if (active.length) out += `<section class="clan-sec"><h3>🚶 Underway</h3>${active.map(activeCard).join('')}</section>`;
+      <div class="cq-rotation">${kwi('quests')} Today's board · new quests in <b data-cq-until="${esc(d.rotates_at)}" data-cq-done="a moment">${dur((new Date(d.rotates_at) - now()) / 1000)}</b></div>`;
+    if (forming.length) out += `<section class="clan-sec"><h3>${kwi('horn')} Parties gathering</h3>${forming.map(formingCard).join('')}</section>`;
+    if (active.length) out += `<section class="clan-sec"><h3>${kwi('walk')} Underway</h3>${active.map(activeCard).join('')}</section>`;
     out += `<section class="clan-sec"><h3>Solo quests <span class="clan-muted cq-h-note">once a day each</span></h3>
       ${solo.length ? `<div class="cq-grid">${solo.map(boardCard).join('')}</div>` : '<div class="clan-muted">No solo quests on the board today.</div>'}</section>`;
     out += `<section class="clan-sec"><h3>Party quests <span class="clan-muted cq-h-note">one citizen per member</span></h3>
@@ -99,10 +101,10 @@
       : q.roles.map(r => `<span class="cq-chip">${esc(r.label)} · ${esc(skillLabel(r.skill_key))}</span>`).join('');
     let foot;
     switch (q.state) {
-      case 'locked': foot = `<span class="cq-state lock">🔒 Clan level ${q.unlock_level}</span>`; break;
-      case 'done_today': foot = '<span class="cq-state done">✓ Done today — back tomorrow</span>'; break;
-      case 'active': foot = '<span class="cq-state run">🚶 Underway</span>'; break;
-      case 'forming': foot = '<span class="cq-state run">📯 Party gathering — see above</span>'; break;
+      case 'locked': foot = `<span class="cq-state lock">${kwi('lock')} Clan level ${q.unlock_level}</span>`; break;
+      case 'done_today': foot = '<span class="cq-state done">' + kwi('check') + ' Done today — back tomorrow</span>'; break;
+      case 'active': foot = '<span class="cq-state run">' + kwi('walk') + ' Underway</span>'; break;
+      case 'forming': foot = '<span class="cq-state run">' + kwi('horn') + ' Party gathering — see above</span>'; break;
       default:
         foot = q.kind === 'solo'
           ? `<button type="button" class="clan-btn small" data-cq="solo" data-key="${esc(q.key)}">Send a citizen</button>`
@@ -111,12 +113,12 @@
               : `<button type="button" class="clan-btn small" data-cq="post" data-key="${esc(q.key)}">Gather a party</button>`);
     }
     return `<article class="cq-card${locked ? ' locked' : ''}">
-      <div class="cq-card-head"><span class="cq-ic">${esc(q.icon)}</span>
+      <div class="cq-card-head"><span class="cq-ic">${KWIcon.rich(q.icon)}</span>
         <div><div class="cq-title">${esc(q.title)}</div>
-          <div class="clan-muted small">${dur(q.duration_s)} · ${pct(q.base_success)} base · ✦ ${q.prestige} prestige${q.kind === 'party' ? ' each' : ''}</div></div></div>
+          <div class="clan-muted small">${dur(q.duration_s)} · ${pct(q.base_success)} base · ${kwi('spark')} ${q.prestige} prestige${q.kind === 'party' ? ' each' : ''}</div></div></div>
       <p class="cq-desc">${esc(q.description)}</p>
-      <div class="cq-chips">${skill}${q.combat_chance > 0 ? `<span class="cq-chip danger" title="The party may be ambushed on the way. Clan battles resolve themselves and never injure — a defeat just ends the quest.">⚔️ ${q.combat_chance}% chance of a fight</span>` : ''}</div>
-      <div class="cq-rewards">${esc(rewardsText(q.rewards))}${q.kind === 'party' ? ' <span class="clan-muted">each</span>' : ''}</div>
+      <div class="cq-chips">${skill}${q.combat_chance > 0 ? `<span class="cq-chip danger" title="The party may be ambushed on the way. Clan battles resolve themselves and never injure — a defeat just ends the quest.">${kwi('battles')} ${q.combat_chance}% chance of a fight</span>` : ''}</div>
+      <div class="cq-rewards">${rewardsHtml(q.rewards)}${q.kind === 'party' ? ' <span class="clan-muted">each</span>' : ''}</div>
       <div class="cq-foot">${foot}</div>
     </article>`;
   }
@@ -143,12 +145,12 @@
     const inIt = run.slots.some(x => x.user_id === me());
     const canCancel = run.created_by === me() || st.data.me.moderate;
     return `<article class="cq-run forming">
-      <div class="cq-card-head"><span class="cq-ic">${esc(q.icon)}</span>
+      <div class="cq-card-head"><span class="cq-ic">${KWIcon.rich(q.icon)}</span>
         <div><div class="cq-title">${esc(q.title)}</div>
           <div class="clan-muted small">${run.slots.length}/${roles.length} roles · posted by ${esc(run.created_by_name || 'someone')} · lapses in <span data-cq-until="${esc(run.expires_at)}">${dur((new Date(run.expires_at) - now()) / 1000)}</span></div></div></div>
       <ul class="cq-roles">${roles.map((r, i) => roleRow(run, i, r)).join('')}</ul>
       <div class="cq-foot">
-        <span class="cq-rewards">${esc(rewardsText(q.rewards))} <span class="clan-muted">each · ✦ ${q.prestige}</span></span>
+        <span class="cq-rewards">${rewardsHtml(q.rewards)} <span class="clan-muted">each · ${kwi('spark')} ${q.prestige}</span></span>
         ${inIt ? `<button type="button" class="clan-btn small ghost" data-cq="leave" data-run="${run.id}">Leave</button>` : ''}
         ${canCancel ? `<button type="button" class="clan-btn small danger" data-cq="cancel" data-run="${run.id}">Call off</button>` : ''}
       </div>
@@ -161,7 +163,7 @@
     const p = Math.max(2, Math.min(100, Math.round(100 * (now() - start) / Math.max(1, end - start))));
     const who = run.slots.map(s => `${esc(s.citizen_name)} <span class="clan-muted">(${esc(s.username)})</span>`).join(', ');
     return `<article class="cq-run active">
-      <div class="cq-card-head"><span class="cq-ic">${esc(q.icon)}</span>
+      <div class="cq-card-head"><span class="cq-ic">${KWIcon.rich(q.icon)}</span>
         <div><div class="cq-title">${esc(q.title)}</div>
           <div class="small">${who}</div></div>
         <span class="cq-eta" data-cq-until="${esc(run.completes_at)}" data-cq-done="Returning…">${dur((end - now()) / 1000)}</span></div>
@@ -175,10 +177,10 @@
     const who = run.slots.map(s => esc(s.username)).join(', ');
     const lost = run.combat && run.combat.outcome === 'defeat';
     const tail = run.status === 'expired' ? 'lapsed before the party filled'
-      : ok ? `${esc(rewardsText(q.rewards))}${run.kind === 'party' ? ' each' : ''}`
+      : ok ? `${rewardsHtml(q.rewards)}${run.kind === 'party' ? ' each' : ''}`
       : lost ? `driven back by ${esc(run.combat.foes)}` : 'came home empty-handed';
-    const fought = run.combat && run.combat.outcome === 'victory' ? ` <span class="cq-won">⚔️ beat ${esc(run.combat.foes)}</span>` : '';
-    return `<li class="cq-recent-${run.status}"><span class="cq-ic sm">${ok ? '✓' : run.status === 'expired' ? '⌛' : lost ? '⚔️' : '✗'}</span>
+    const fought = run.combat && run.combat.outcome === 'victory' ? ` <span class="cq-won">${kwi('battles')} beat ${esc(run.combat.foes)}</span>` : '';
+    return `<li class="cq-recent-${run.status}"><span class="cq-ic sm">${ok ? kwi('check') : run.status === 'expired' ? kwi('hourglass') : lost ? kwi('battles') : kwi('close')}</span>
       <span><b>${esc(q.title)}</b> <span class="clan-muted">— ${who || 'no one'} · ${tail}</span>${fought}${run.combat ? battleLog(run) : ''}</span></li>`;
   }
 
@@ -186,7 +188,7 @@
   function battleHtml(run) {
     if (!run.combat) return '';
     const won = run.combat.outcome === 'victory';
-    return `<div class="cq-battle ${won ? 'won' : 'lost'}">⚔️ ${won ? `Fought off ${esc(run.combat.foes)} — pressing on` : `Driven back by ${esc(run.combat.foes)}`}${battleLog(run)}</div>`;
+    return `<div class="cq-battle ${won ? 'won' : 'lost'}">${kwi('battles')} ${won ? `Fought off ${esc(run.combat.foes)} — pressing on` : `Driven back by ${esc(run.combat.foes)}`}${battleLog(run)}</div>`;
   }
   function battleLog(run) {
     const log = (run.combat && run.combat.log) || [];

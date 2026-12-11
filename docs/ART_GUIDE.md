@@ -267,7 +267,10 @@ outline as its one filter.
   strokes in a warm brown at low contrast.
 - **Route:** each door has a short path down to its row's lane, 22 px below the
   doors. The lanes are joined where they overlap, and the signpost sits on the
-  nearest lane.
+  nearest lane. The joining lane runs between two buildings of the nearer
+  row, never under one (`gapNear`).
+- **Walked on:** villagers follow the lanes on long trips and keep to the
+  right of the middle (`js/villager-path.js`, HOME_SCENE build step 40).
 - **Redraw:** whenever the engine's survey sees the doors move (build, move,
   remove, resize).
 - **Texture later:** when a tiling texture arrives, use it as the stroke's

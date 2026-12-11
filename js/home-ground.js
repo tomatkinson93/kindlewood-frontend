@@ -53,7 +53,9 @@
   // → segments [{ x1, y1, x2, y2 }]: each door down to its lane, each lane
   // from its first door to its last, the lanes joined, each exit to the
   // nearest lane.
-  function planPaths({ doors = [], exits = [], h = 600 } = {}) {
+  // blocks: the buildings' picture boxes. The lane that joins two rows runs
+  // between the buildings of the nearer row, never under one.
+  function planPaths({ doors = [], exits = [], h = 600, blocks = [] } = {}) {
     const segs = [];
     if (!doors.length) return segs;
     // Rows: doors whose feet are within 10 % of the height of each other.
@@ -75,6 +77,8 @@
       let x;
       if (lo <= hi) x = (lo + hi) / 2;
       else { x = a.x2 < b.x1 ? b.x1 : b.x2; a.x1 = Math.min(a.x1, x); a.x2 = Math.max(a.x2, x); }
+      const clear = gapNear(x, a.lane, b.lane, blocks);
+      if (clear !== x) { x = clear; a.x1 = Math.min(a.x1, x); a.x2 = Math.max(a.x2, x); b.x1 = Math.min(b.x1, x); b.x2 = Math.max(b.x2, x); }
       segs.push({ x1: x, y1: a.lane, x2: x, y2: b.lane, kind: 'join' });
     }
     // Exits: along the nearest lane to below the signpost, then up to it.
@@ -85,6 +89,23 @@
     });
     rows.forEach(r => { if (r.x2 > r.x1) segs.push({ x1: r.x1, y1: r.lane, x2: r.x2, y2: r.lane, kind: 'lane' }); });
     return segs;
+  }
+  // Where a lane going straight down from y1 to y2 can run, nearest to x: x
+  // itself if nothing stands there, else the middle of the nearest gap
+  // between what does (or just clear of the row's end). A building stands
+  // on the lower SOLID of its picture, less a little at each side.
+  const SOLID = 0.7, SIDE = 0.08;
+  function gapNear(x, y1, y2, blocks) {
+    const pad = PATH_W / 2 + 6;
+    const iv = (blocks || []).filter(b => !b.flat && b.b > y1 + 1 && b.b - (b.b - b.t) * SOLID < y2 - 1)
+      .map(b => { const w = b.r - b.l; return [b.l + w * SIDE - pad, b.r - w * SIDE + pad]; }).sort((p, q) => p[0] - q[0]);
+    const merged = [];
+    for (const v of iv) { const m = merged[merged.length - 1]; if (m && v[0] <= m[1]) m[1] = Math.max(m[1], v[1]); else merged.push(v.slice()); }
+    const i = merged.findIndex(m => x > m[0] && x < m[1]);
+    if (i < 0) return x;
+    const m = merged[i], prev = merged[i - 1], next = merged[i + 1];
+    const left = prev ? (prev[1] + m[0]) / 2 : m[0], right = next ? (m[1] + next[0]) / 2 : m[1];
+    return Math.abs(left - x) <= Math.abs(right - x) ? left : right;
   }
   // Distance from a point to a segment.
   function segDist(s, x, y) {
@@ -230,7 +251,7 @@
     const key = [w, h, area, manifest ? 1 : 0, skip.join('+'), ...doors.map(d => d.x.toFixed(0) + ',' + d.y.toFixed(0)), ...exits.map(d => d.x.toFixed(0) + ',' + d.y.toFixed(0)), ...plots.map(q => q.x.toFixed(0) + ',' + q.y.toFixed(0))].join('|');
     const was = last.get(layer);
     if (was && was.key === key && layer.querySelector(':scope > .kwg-paths')) return was;   // (a re-render empties the layer)
-    const segs = planPaths({ doors, exits, h });
+    const segs = planPaths({ doors, exits, h, blocks });
     const props = scatter({ manifest, seed: townSeed(area), w, h, area, segs, plots, blocks, skip });
     layer.querySelectorAll(':scope > .kwg-paths, :scope > .kwg-prop').forEach(el => el.remove());
     layer.insertAdjacentHTML('afterbegin', pathsSvg(segs, w, h) + props.map(p => propHtml(p, h)).join(''));
@@ -252,7 +273,7 @@
 
   global.KWGround = {
     KINDS, PATH_W, LANE_DROP, BASE, sync, loadManifest, picture,
-    planPaths, scatter, spotsOf, blocksOf, onPath, segDist, base, plotBox, seeded, hash, pathD,
+    planPaths, gapNear, scatter, spotsOf, blocksOf, onPath, segDist, base, plotBox, seeded, hash, pathD,
     get manifest() { return manifest; }, _setManifest: m => { manifest = m; },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -115,7 +115,7 @@
   function charmHtml(d) {
     const c = d && d.charm;
     if (!c || !c.score) return '';
-    return `<span class="kwd-charm" title="${esc(c.line)}">🌷 charm ${Math.floor(c.score)}${c.bonus ? ` (+${c.bonus})` : ''}</span>`;
+    return `<span class="kwd-charm" title="${esc(c.line)}">${kwi('flower')} charm ${Math.floor(c.score)}${c.bonus ? ` (+${c.bonus})` : ''}</span>`;
   }
 
   // ── Data ────────────────────────────────────────────────────────────────

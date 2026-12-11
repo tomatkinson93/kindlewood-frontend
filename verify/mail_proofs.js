@@ -6,6 +6,7 @@
 //   3. Writing: a profile pre-fills who it's for; replies carry "Re:".
 //   4. Wiring: the Messages button, realtime, the profile button, phone layout.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -76,7 +77,7 @@ const okJson = d => async () => ({ ok: true, json: async () => d });
   check('4b. Messages opens the letters; the badge starts with the game', /tab === 'messages' && window\.KWMail\) \{ KWMail\.open\(\); return; \}/.test(main) && /KWMail\.start\(\)/.test(main));
   check('4c. a realtime "mail" event lights the badge', /mail\(ev\) \{ if \(global\.KWMail\) global\.KWMail\.onEvent\(ev\); \}/.test(read('js/realtime.js')));
   check('4d. a player\'s profile has "Send a letter"', /id="vp-mail-btn"/.test(html) && /KWMail\.compose\(username\)/.test(read('js/profile.js')));
-  check('4f. moderators see reported letters labelled as private letters', /if \(c\.kind === 'mail'\) return '✉ A private letter';/.test(read('js/chat-hub.js')));
+  check('4f. moderators see reported letters labelled as private letters', /if \(c\.kind === 'mail'\) return kwi\('letter'\) \+ ' A private letter';/.test(read('js/chat-hub.js')));
   check('4e. a full-screen sheet on phones', /@media \(max-width: 768px\), \(max-height: 560px\) and \(pointer: coarse\)[\s\S]*\.mail-card \{ width: 100%/.test(read('css/mail.css')));
 
   console.log(`\n${pass} passed, ${fail} failed`);

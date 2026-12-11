@@ -4,6 +4,7 @@
 // what has been taken (lib/merchant.js there).
 //   node verify/merchant_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -35,7 +36,7 @@ console.log('2. The trades');
   const html = K._tradesHtml(d, { wealth: 500, food: 20 });
   check('2a. amounts in plain words with their icons (iron, not metal)', K._amount({ metal: 20 }) === '⛓️ 20 iron' && K._amount({ stone: 30, timber: 10 }) === '🪨 30 stone + 🪵 10 timber');
   check('2b. each trade shows what is given and what comes back', (html.match(/You give/g) || []).length === 3 && (html.match(/You get/g) || []).length === 3);
-  check('2c. a trade already made is marked done and cannot be pressed', /kwm-taken[\s\S]*?data-idx="0" disabled[^>]*>✓ Done</.test(html));
+  check('2c. a trade already made is marked done and cannot be pressed', /kwm-taken[\s\S]*?data-idx="0" disabled[^>]*><svg class="kwi kwi-check".*?<\/svg> Done</.test(html));
   check('2d. one that cannot be afforded says what is short', /data-idx="2" disabled[^>]*>Not enough food</.test(html));
   check('2e. one that can be made has a Trade button', /data-idx="1" aria-label="Give 30 wealth, get 20 iron\.">Trade</.test(html));
   check('2f. the merchant away: nothing to trade', /not in town/.test(K._tradesHtml({ here: false, trades: [] }, {})) && /not in town/.test(K._tradesHtml(null, {})));
@@ -48,7 +49,7 @@ console.log('3. The cart');
   check('3a. only in Town, and only while the merchant is here', /homeOpen\(\) && area === 'town' \? view\.querySelector\('#sv-layer-fg-town'\) : null/.test(J) && /if \(!d \|\| !d\.here \|\| !L/.test(J));
   let n = 0;
   check('3b. it stands on the first of its spots that nothing stands on', K._spotFor(p => ++n <= 2) === K.SPOTS[2] && K._spotFor(() => false) === K.SPOTS[0] && K._spotFor(() => true) === K.SPOTS[0]);
-  check('3c. a real button with a name; its badge counts the trades left', /b\.type = 'button'/.test(J) && /aria-label/.test(J) && /b\.textContent = left \? String\(left\) : '✓'/.test(J));
+  check('3c. a real button with a name; its badge counts the trades left', /b\.type = 'button'/.test(J) && /aria-label/.test(J) && /b\.innerHTML = left \? String\(left\) : kwi\('check'\)/.test(J));
   check('3d. drawn by code until a picture named merchant_cart arrives', /<svg /.test(K.CART.html) && K.CART.w > 0 && /manifest\.props\.merchant_cart/.test(J));
   check('3e. it sorts by depth like everything that stands', /z-index:\$\{Math\.max\(1, Math\.round\(p\.y \* 10\)\)\}/.test(J));
   check('3f. Build mode and photo mode do not open it', /\.sv-build-mode \.kwm-cart \{ pointer-events: none;/.test(CSS) && /body\.kw-photo #settlement-view \.kwm-cart \{ pointer-events: none; \}/.test(CSS));

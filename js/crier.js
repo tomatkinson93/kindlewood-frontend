@@ -53,7 +53,7 @@
   function html(n) {
     const sec = (title, body) => (body ? `<h3 class="kwcr-h">${esc(title)}</h3>${body}` : '');
     return '<div class="kwcr">'
-      + sec('Today', n.today.map(t => `<p class="kwcr-today"><span aria-hidden="true">${t.icon}</span> ${esc(t.text)}</p>`).join(''))
+      + sec('Today', n.today.map(t => `<p class="kwcr-today"><span aria-hidden="true">${KWIcon.rich(t.icon)}</span> ${esc(t.text)}</p>`).join(''))
       + sec('Born and died', n.lives.map(lineHtml).join(''))
       + sec('The last day', n.rest.length ? n.rest.map(lineHtml).join('') : (n.lives.length ? '' : '<p class="kwcr-none">A quiet day: nothing for the chronicle yet.</p>'))
       + '</div>';
@@ -86,7 +86,7 @@
     try { if (global.KWLifeScenes && global.KWLifeScenes.read) await global.KWLifeScenes.read(); } catch (_) { /* what we have */ }
     const n = gather(), town = (global.gameData && global.gameData.settlement && global.gameData.settlement.name) || 'the town';
     W.close('crier');
-    W.open({ id: 'crier', icon: '🔔', size: 'M', title: "Today's news", subtitle: `Hear ye: the news of ${town}`, render(body) { body.innerHTML = html(n); } });
+    W.open({ id: 'crier', icon: 'bell', size: 'M', title: "Today's news", subtitle: `Hear ye: the news of ${town}`, render(body) { body.innerHTML = html(n); } });
     markSeen(clock());
     S.mark = null;
   }

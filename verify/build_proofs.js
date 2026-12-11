@@ -3,6 +3,7 @@
 // behave exactly as the separate files did.
 //   node verify/build_proofs.js       (works without esbuild: then nothing is minified)
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 const check = require('./_devmarkup').devAware((name, ok, extra) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name + (extra ? ' — ' + extra : '')); ok ? pass++ : fail++; });

@@ -4,6 +4,7 @@
 // (kindlewood-server scripts/construction_test.js); these are the screen's rules.
 //   node verify/construction_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -71,7 +72,7 @@ console.log('4. In the scenes');
 
 console.log('4z. The builders, seen working');
 {
-  const E = read('js/villager-engine.js');
+  const E = require('./_engine').source();
   const e = { console, Math, Map, Set, JSON, Number, String, Array, Object, Infinity, setTimeout, document: { addEventListener() {}, querySelector: () => null }, addEventListener() {} };
   e.window = e; vm.createContext(e); vm.runInContext(E, e);
   check('4z1. builders with a site in this part of town are always in the cast, up to 4', e.KWCast.BUILDERS_SHOWN === 4 && /momentIds: momentIds\(\)\.concat\(crew, /.test(E) && /siteArea\(\) === S\.area \? all\.filter\(c => living\(c\) && isBuilder\(c\) && !awayOf\(c\)\)\.slice\(0, BUILDERS_SHOWN\)/.test(E));

@@ -17,26 +17,26 @@
   const B = (id, name, empty, extra) => Object.assign({ id, name, live: true, board: true, endpoint: '/api/stats/board/' + id, empty }, extra || {});
   const CATEGORIES = [
     { group: 'Settlements', items: [
-      B('score', 'Overall Score', { icon: '🏰', title: 'No settlements yet', text: 'Found a settlement and grow it — tiers, buildings, citizens and research all count.' }),
-      B('wealth', 'Wealth', { icon: '🪙', title: 'No treasuries yet', text: 'Trade, quest and build to fill your coffers.' }),
-      B('population', 'Population', { icon: '👥', title: 'No citizens yet', text: 'Grow your settlement and your people will follow.' }),
-      B('greatworks', 'Great Works', { icon: '🏛️', title: 'No wonders yet', text: 'Grow to a City and raise the first Wonder.' }),
-      B('trophies', 'Dungeon Trophies', { icon: '🏆', title: 'No trophies yet', text: 'Be the first town to clear a dungeon on the map and its boss\'s trophy is yours.' }),
+      B('score', 'Overall Score', { icon: 'tower', title: 'No settlements yet', text: 'Found a settlement and grow it — tiers, buildings, citizens and research all count.' }),
+      B('wealth', 'Wealth', { icon: 'wealth', title: 'No treasuries yet', text: 'Trade, quest and build to fill your coffers.' }),
+      B('population', 'Population', { icon: 'people', title: 'No citizens yet', text: 'Grow your settlement and your people will follow.' }),
+      B('greatworks', 'Great Works', { icon: 'wonder', title: 'No wonders yet', text: 'Grow to a City and raise the first Wonder.' }),
+      B('trophies', 'Dungeon Trophies', { icon: 'rankings', title: 'No trophies yet', text: 'Be the first town to clear a dungeon on the map and its boss\'s trophy is yours.' }),
     ]},
     { group: 'Citizens', items: [
-      B('skilled', 'Most Skilled', { icon: '🎓', title: 'No careers yet', text: 'Give citizens jobs; they level up as they work.' }, { citizen: true }),
-      B('adventurous', 'Most Adventurous', { icon: '🗺️', title: 'No quests won yet', text: 'Send parties out from the tavern board.' }, { citizen: true }),
-      B('oldest', 'Oldest', { icon: '🕰️', title: 'No elders yet', text: 'Look after your citizens and they will grow old.' }, { citizen: true }),
+      B('skilled', 'Most Skilled', { icon: 'book', title: 'No careers yet', text: 'Give citizens jobs; they level up as they work.' }, { citizen: true }),
+      B('adventurous', 'Most Adventurous', { icon: 'map', title: 'No quests won yet', text: 'Send parties out from the tavern board.' }, { citizen: true }),
+      B('oldest', 'Oldest', { icon: 'clock', title: 'No elders yet', text: 'Look after your citizens and they will grow old.' }, { citizen: true }),
     ]},
     { group: 'Fishing', items: [
-      B('biggest', 'Biggest Fish', { icon: '🐟', title: 'No catches yet', text: 'Cast a line at the Fishing Post.' }),
-      B('mostfish', 'Most Fish', { icon: '🎣', title: 'No catches yet', text: 'Cast a line at the Fishing Post.' }),
+      B('biggest', 'Biggest Fish', { icon: 'fish', title: 'No catches yet', text: 'Cast a line at the Fishing Post.' }),
+      B('mostfish', 'Most Fish', { icon: 'rod', title: 'No catches yet', text: 'Cast a line at the Fishing Post.' }),
     ]},
     { group: 'Tavern Games', items: [
       { id: 'briar',      name: 'Briarwood Court Wins', live: true,
         endpoint: '/api/stats/leaderboard?game=briar',
         columns: ['Wins', 'Games'], map: r => [r.username, r.wins, r.games] },
-      B('squirrel', "Squirrel's Stash Wins", { icon: '🐿️', title: 'No champions yet', text: "Win a round of Squirrel's Stash at the tavern." }),
+      B('squirrel', "Squirrel's Stash Wins", { icon: 'acorn', title: 'No champions yet', text: "Win a round of Squirrel's Stash at the tavern." }),
     ]},
     { group: 'Clans', items: [
       { id: 'clanprestige', name: 'Clan Prestige', live: true,
@@ -44,7 +44,7 @@
         columns: ['Prestige', 'Level'], map: r => [r.name, Number(r.prestige).toLocaleString(), r.level],
         rowAction: 'clan',
         podium: row => `${_esc(row[1])} prestige · Level ${_esc(row[2])}`,
-        empty: { icon: '🛡️', title: 'No clans yet',
+        empty: { icon: 'clan', title: 'No clans yet',
                  text: 'Build a Guild Hall in a Town, found a clan, and raise its banner here.' } },
     ]},
   ];
@@ -84,9 +84,9 @@
 
     modal.innerHTML = `
       <div class="lb-shell">
-        <button class="lb-x" onclick="Leaderboard.close()" aria-label="Close">✕</button>
+        <button class="lb-x" onclick="Leaderboard.close()" aria-label="Close">${kwi('close')}</button>
         <div class="lb-header">
-          <div class="lb-crest">🏆</div>
+          <div class="lb-crest">${kwi('rankings')}</div>
           <div>
             <div class="lb-title">Hall of Renown</div>
             <div class="lb-sub">The most storied names across Kindlewood</div>
@@ -126,7 +126,7 @@
       const e = item.empty || { icon: '🃏', title: 'No champions yet',
         text: 'Be the first to win at the Briarwood Court and claim this throne.' };
       content.innerHTML = `<div class="lb-soon">
-        <div class="lb-soon-icon">${_esc(e.icon)}</div>
+        <div class="lb-soon-icon">${kwi(e.icon)}</div>
         <div class="lb-soon-title">${_esc(e.title)}</div>
         <div class="lb-soon-text">${_esc(e.text)}</div>
       </div>`;
@@ -149,7 +149,7 @@
     const statLine = row => item.board ? row.slice(1).map(_esc).join(' · ') : null;
 
     const medal = ['gold', 'silver', 'bronze'];
-    const trophy = ['🥇', '🥈', '🥉'];
+    const trophy = [1, 2, 3].map(n => kwi('praise', 'kw-medal-' + n));
 
     // Podium: render 2nd, 1st, 3rd for a classic raised-centre look
     const order = podium.length === 3 ? [1, 0, 2] : podium.map((_, i) => i);

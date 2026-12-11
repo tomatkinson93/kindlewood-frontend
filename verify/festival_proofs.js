@@ -5,6 +5,7 @@
 // the wide clan panel and chat (css).
 //   node verify/festival_proofs.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -31,8 +32,8 @@ check('1e. both renderers call it each frame', /KWHappeningFX\.drawFestivals\(ct
 console.log('2. No banner; the panel shows it');
 const WN = read('js/wonders.js'), M = read('js/main.js');
 check('2a. the festival banner is gone (unpaid upkeep keeps its banner)', !/🎉 <b>Festival<\/b>/.test(WN) && /Unpaid upkeep/.test(WN));
-check('2b. your settlement: a Festival row with the buff and time left', /_festivalStatusRow\(\)/.test(M) && /'<span class="sett-status-icon">🎉<\/span><span class="sett-status-label">Festival<\/span>'/.test(M) && /% production' \+ \(left \? ' · ' \+ left \+ ' left'/.test(M));
-check('2c. another town: "Holding a festival"', /s\.festival \? '<div class="sett-festival-note">🎉 Holding a festival/.test(M));
+check('2b. your settlement: a Festival row with the buff and time left', /_festivalStatusRow\(\)/.test(M) && /'<span class="sett-status-icon">' \+ kwi\('cheer'\) \+ '<\/span><span class="sett-status-label">Festival<\/span>'/.test(M) && /% production' \+ \(left \? ' · ' \+ left \+ ' left'/.test(M));
+check('2c. another town: "Holding a festival"', /s\.festival \? '<div class="sett-festival-note">' \+ kwi\('cheer'\) \+ ' Holding a festival/.test(M));
 
 console.log('3. Wide clan panel and chat');
 check('3a. clan panel up to 900px', /width: min\(900px, 95vw\)/.test(read('css/clans.css')));

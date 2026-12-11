@@ -8,6 +8,7 @@
 //   5. Workers (R4): who works here, posting someone, the fit bonus.
 //   6. Warnings (unfed) and the dismantle refund.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+require('./_icons');   // sandboxes get the icon helper, as every page does
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let pass = 0, fail = 0;
@@ -100,11 +101,11 @@ console.log('5. Workers');
   const cits = [{ id: 1, name: 'Pick', role: 'miner' }, { id: 2, name: 'Hoe', role: 'farmer' }, { id: 3, name: 'Kid', role: 'idle', life_stage: 'child' }, { id: 4, name: 'Away', role: 'miner', active_quest: { id: 9 } }];
   let e = makeEnv({ config: { hills: HILLS }, outposts: [mine()], worker_bonus: WB }, RICH, [], cits);
   let h = e.w.section(tile);
-  check('5a. no worker: says what one adds (+25%, +50% for a Miner)', /No one works here\. A worker adds \+25% \(\+50% for a Miner ★\)/.test(h));
-  check('5b. the picker lists free adults, the Miner first and starred', /<option value="1">Pick ★<\/option><option value="2">Hoe<\/option>/.test(h) && !/Kid|Away/.test(h) && /data-op-assign="11"/.test(h));
+  check('5a. no worker: says what one adds (+25%, +50% for a Miner)', /No one works here\. A worker adds \+25% \(\+50% for a Miner <svg class="kwi kwi-star".*?<\/svg>\)/.test(h));
+  check('5b. the picker lists free adults, the Miner first and marked as the best fit', /<option value="1">Pick \(best fit\)<\/option><option value="2">Hoe<\/option>/.test(h) && !/Kid|Away/.test(h) && /data-op-assign="11"/.test(h));
   e = makeEnv({ config: { hills: HILLS }, outposts: [mine({ worker_slots: 2, workers: [{ id: 1, name: 'Pick', role: 'miner', fit: true }], notes: [{ key: 'worker', label: 'x' }] })], worker_bonus: WB }, RICH, [], cits);
   h = e.w.section(tile);
-  check('5c. workers listed (1/2), each with Home; room for one more', /Workers <span>1\/2<\/span>/.test(h) && /<b>Pick<\/b> \+50% ★/.test(h) && /data-op-unassign="11" data-cid="1"/.test(h) && /data-op-assign="11" data-post="worker"/.test(h) && !/op-note-warn/.test(h));
+  check('5c. workers listed (1/2), each with Home; room for one more', /Workers <span>1\/2<\/span>/.test(h) && /<b>Pick<\/b> \+50% <svg class="kwi kwi-star".*?<\/svg>/.test(h) && /data-op-unassign="11" data-cid="1"/.test(h) && /data-op-assign="11" data-post="worker"/.test(h) && !/op-note-warn/.test(h));
   e = makeEnv({ config: { hills: HILLS }, outposts: [mine()], worker_bonus: WB }, RICH, [], [{ id: 4, name: 'Away', role: 'miner', outpost: { id: 2 } }]);
   check('5d. everyone busy: says so', /Everyone is busy right now\./.test(e.w.section(tile)));
   check('5e. wired: assign / unassign (with the post) and fortify post to the server', /\/api\/game\/outposts\/\$\{id\}\/\$\{unassign \? 'unassign' : 'assign'\}/.test(MAIN) && /querySelectorAll\('\[data-op-assign\]'\)/.test(MAIN) && /querySelectorAll\('\[data-op-unassign\]'\)/.test(MAIN) && /\/api\/game\/outposts\/\$\{id\}\/fortify/.test(MAIN) && /citizen_id: cid, post/.test(MAIN));
@@ -114,15 +115,15 @@ console.log('6. Warnings and refunds');
 {
   const e = makeEnv({ config: { hills: HILLS }, outposts: [mine({ notes: [{ key: 'unfed', label: 'Its food upkeep is going unpaid — half yield until the stores can feed it.' }] })] }, RICH, []);
   const h = e.w.section(tile);
-  check('6a. unfed: a warning line', /op-note-warn">🍂 Its food upkeep is going unpaid/.test(h));
+  check('6a. unfed: a warning line', /op-note-warn"><svg class="kwi kwi-leaffall".*?<\/svg> Its food upkeep is going unpaid/.test(h));
   check('6b. the dismantle confirm names the refund, and a toast says what came back', /About half of what it cost comes back/.test(MAIN) && /Outpost dismantled — recovered/.test(MAIN));
   check('6c. no more "materials are not recovered"', !/materials are not recovered/.test(MAIN));
   const r = makeEnv({ config: { hills: HILLS }, outposts: [mine({ notes: [{ key: 'raided', label: 'Raiders left it in ruins — idle until it is set right.' }] })] }, RICH, []);
   r.w.gameData.settlement.raid = { id: 3, outpost_id: 11, from: 'Rot Warren', target: 'the Quarry', arrives_at: new Date(Date.now() + 4 * 3600e3 + 60e3).toISOString() };
   r.w.KWRaids = { _left: () => '4h 0m' };
   const h2 = r.w.section(tile);
-  check('6d. a raid on its way to this outpost: a warning with the time left', /op-raid"[^>]*>🔥 Raiders from Rot Warren will strike here in 4h 0m/.test(h2));
-  check('6e. a raided outpost says so', /op-note-warn">🔥 Raiders left it in ruins/.test(h2));
+  check('6d. a raid on its way to this outpost: a warning with the time left', /op-raid"[^>]*><svg class="kwi kwi-fire".*?<\/svg> Raiders from Rot Warren will strike here in 4h 0m/.test(h2));
+  check('6e. a raided outpost says so', /op-note-warn"><svg class="kwi kwi-fire".*?<\/svg> Raiders left it in ruins/.test(h2));
 }
 
 console.log('7. Defence');
@@ -132,7 +133,7 @@ console.log('7. Defence');
   let h = e.w.section(tile);
   check('7a. no fort, no garrison: Undefended in red, and Build a Palisade', /op-undefended">Undefended/.test(h) && /data-op-fortify="11" >Build a Palisade \(\+10\)/.test(h));
   e = makeEnv({ config: { hills: HILLS }, outposts: [mine({ fort: { level: 0, defence: 0, slots: 0, next: { level: 1, name: 'Palisade', defence: 10, cost: { timber: 150 }, researchMet: false, research: '??' } }, defence: { own: 0 } })] }, RICH, [], cits);
-  check('7b. locked by research: the project, or ?? when it is still distant', /🔒 A Palisade needs \?\?/.test(e.w.section(tile)));
+  check('7b. locked by research: the project, or ?? when it is still distant', /<svg class="kwi kwi-lock".*?<\/svg> A Palisade needs \?\?/.test(e.w.section(tile)));
   e = makeEnv({ config: { hills: HILLS }, outposts: [mine({ fort: { level: 1, name: 'Palisade', defence: 10, slots: 1, next: null }, garrison: [], defence: { own: 10 } })] }, RICH, [], cits);
   h = e.w.section(tile);
   check('7c. a palisade: defence 10, garrison 0/1, only Guards and Archers offered', /op-def-total">10/.test(h) && /Garrison <span>0\/1<\/span>/.test(h) && /Spear \(Guard\)/.test(h) && !/Hoe \(/.test(h) && /data-post="garrison"/.test(h));

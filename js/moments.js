@@ -53,15 +53,15 @@
     if (!list.length) return '';
     return `<div class="kwm-stack" role="region" aria-label="Things to decide">${list.slice(0, MAX_CARDS).map(m => `
       <button type="button" class="kwm-card" data-kwm="${m.id}" title="${esc(m.title)}">
-        <span class="kwm-icon" aria-hidden="true">${esc(m.icon)}</span>
+        <span class="kwm-icon" aria-hidden="true">${KWIcon.rich(m.icon)}</span>
         <span class="kwm-body"><span class="kwm-title">${esc(m.title)}</span><span class="kwm-left">${esc(left(m.expires_at))}</span></span>
       </button>`).join('')}${list.length > MAX_CARDS ? `<div class="kwm-more">+${list.length - MAX_CARDS} more</div>` : ''}</div>`;
   }
   // For the top of the bell's list.
   function bellHtml(list) {
     if (!list.length) return '';
-    return `<div class="kwm-bell"><div class="kwm-bell-h">🔔 Waiting for you</div>${list.map(m => `
-      <button type="button" class="kwm-bell-row" data-kwm="${m.id}"><span aria-hidden="true">${esc(m.icon)}</span> ${esc(m.title)} <span class="kwm-left">${esc(left(m.expires_at))}</span></button>`).join('')}</div>`;
+    return `<div class="kwm-bell"><div class="kwm-bell-h">${kwi('bell')} Waiting for you</div>${list.map(m => `
+      <button type="button" class="kwm-bell-row" data-kwm="${m.id}"><span aria-hidden="true">${KWIcon.rich(m.icon)}</span> ${esc(m.title)} <span class="kwm-left">${esc(left(m.expires_at))}</span></button>`).join('')}</div>`;
   }
   function sayOptions(m) {
     const dflt = (m.options || []).find(o => o.key === m.fallback);

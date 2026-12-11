@@ -27,15 +27,18 @@
   // Tabs: one per group, so a big settlement's report stays readable.
   // Event categories from the server map onto quests / citizens / hardship;
   // anything else ('other') joins the World tab.
+  // An icon by name. The family rows keep their old character, which the life
+  // proofs name; it is drawn as an icon all the same.
+  const ico = x => /^[a-z]/.test(x) ? kwi(x) : KWIcon.rich(x);
   const TABS = [
-    ['summary', '🌙', 'Summary'],
-    ['resources', '🪵', 'Resources'],
-    ['quests', '📜', 'Quests'],
+    ['summary', 'moon', 'Summary'],
+    ['resources', 'timber', 'Resources'],
+    ['quests', 'quests', 'Quests'],
     ['families', '👪', 'Families'],   // births, comings of age, deaths, settlers (Phase 1)
-    ['citizens', '🏡', 'Citizens'],
-    ['trade', '⚒️', 'Progress'],
-    ['hardship', '🩹', 'Hardship'],
-    ['world', '🌍', 'World'],
+    ['citizens', 'home', 'Citizens'],
+    ['trade', 'hammer', 'Progress'],
+    ['hardship', 'scar', 'Hardship'],
+    ['world', 'globe', 'World'],
   ];
   const EMPTY = {
     resources: 'Nothing was produced or eaten since you were last here.',
@@ -194,17 +197,17 @@
   function _summaryHtml(r) {
     const c = _counts(r);
     const line = (key, icon, label, n, what) => '<button type="button" class="ar-sum-row' + (n ? '' : ' ar-sum-none') + '" data-tab="' + key + '">'
-      + '<span class="ar-ev-icon">' + icon + '</span><span class="ar-sum-label">' + label + '</span>'
+      + '<span class="ar-ev-icon">' + ico(icon) + '</span><span class="ar-sum-label">' + label + '</span>'
       + '<span class="ar-sum-n">' + (n ? n + ' ' + what + (n === 1 ? '' : 's') : 'Nothing happened') + '</span><span class="ar-sum-go">›</span></button>';
-    return (r.waiting && r.waiting.length ? '<div class="qm-section">📌 Waiting for you</div>' + _waitingHtml(r) : '')
-      + '<div class="qm-section">🪵 Resources</div>' + _tilesHtml(r)
-      + '<div class="qm-section">📰 What happened</div>'
-      + line('quests', '📜', 'Quests', c.quests, 'update')
+    return (r.waiting && r.waiting.length ? '<div class="qm-section">' + kwi('pin') + ' Waiting for you</div>' + _waitingHtml(r) : '')
+      + '<div class="qm-section">' + kwi('timber') + ' Resources</div>' + _tilesHtml(r)
+      + '<div class="qm-section">' + kwi('quests') + ' What happened</div>'
+      + line('quests', 'quests', 'Quests', c.quests, 'update')
       + line('families', '👪', 'Families', c.families, 'event')
-      + line('citizens', '🏡', 'Citizens', c.citizens, 'event')
-      + line('trade', '⚒️', 'Trade, crafting & research', c.trade, 'event')
-      + line('hardship', '🩹', 'Hardship', c.hardship, 'event')
-      + line('world', '🌍', 'World', c.world, 'event');
+      + line('citizens', 'home', 'Citizens', c.citizens, 'event')
+      + line('trade', 'hammer', 'Trade, crafting & research', c.trade, 'event')
+      + line('hardship', 'scar', 'Hardship', c.hardship, 'event')
+      + line('world', 'globe', 'World', c.world, 'event');
   }
 
   function _resourcesHtml(r) {
@@ -219,20 +222,20 @@
     if (seasons.length) {
       // Year markers where the year turns: Year 694 · Summer → Autumn → Winter → Year 695 · Spring
       let lastYear = null;
-      html += '<div class="qm-section">🍂 Seasons</div><div class="ar-seasons">' + seasons.map((s, i) => {
+      html += '<div class="qm-section">' + kwi('leaffall') + ' Seasons</div><div class="ar-seasons">' + seasons.map((s, i) => {
         const year = typeof root.calcSeasonAt === 'function' ? root.calcSeasonAt(s.fromMs + 1).year : s.year;
         const mark = year != null && year !== lastYear ? '<span class="ar-year">Year ' + _esc(year) + '</span>' : '';
         lastYear = year;
         return (i ? '<span class="ar-arrow">→</span>' : '') + mark
-          + '<span class="ar-season" title="' + _esc(_local(s.fromMs) + ' → ' + _local(s.toMs)) + '">' + _esc(s.emoji) + ' ' + _esc(s.name) + '</span>';
+          + '<span class="ar-season" title="' + _esc(_local(s.fromMs) + ' → ' + _local(s.toMs)) + '">' + KWIcon.rich(s.emoji) + ' ' + _esc(s.name) + '</span>';
       }).join('') + '</div>';
     }
     if (hap.length) {
-      html += '<div class="qm-section">🏮 Happenings</div>' + hap.map(h => '<div class="ar-ev"><span class="ar-ev-icon">' + _esc(h.icon) + '</span><span class="ar-ev-text"><b>' + _esc(h.title) + '</b>'
+      html += '<div class="qm-section">' + kwi('lantern') + ' Happenings</div>' + hap.map(h => '<div class="ar-ev"><span class="ar-ev-icon">' + _esc(h.icon) + '</span><span class="ar-ev-text"><b>' + _esc(h.title) + '</b>'
         + (h.effects.length ? '<span class="ar-fx">' + h.effects.map(f => '<span class="ar-fx-' + f.tone + '">' + _esc(f.text) + '</span>').join('') + '</span>' : '')
         + '</span><span class="ar-ev-when" title="' + _esc(_local(h.startMs) + ' → ' + _local(h.endMs)) + '">' + _local(h.startMs) + '</span></div>').join('');
     }
-    if (other.length) html += '<div class="qm-section">📰 Other news</div>' + _listHtml('world', other, r);
+    if (other.length) html += '<div class="qm-section">' + kwi('quests') + ' Other news</div>' + _listHtml('world', other, r);
     return html;
   }
 
@@ -252,10 +255,10 @@
         + tile('Gold earned', _fmt(t.earned)) + tile('Gold spent', _fmt(t.spent))
         + tile('Net gold', (t.net < 0 ? '−' : '+') + _fmt(Math.abs(t.net)), t.net > 0 ? 'ar-up' : t.net < 0 ? 'ar-down' : '')
         + '</div>'
-        + (t.on_road ? '<div class="ar-note">⏳ ' + _fmt(t.on_road) + ' gold is still on its way home.</div>' : '')
-        + (t.learned ? '<div class="ar-note">📜 ' + _esc(t.learned) + ' new recipe' + (t.learned === 1 ? '' : 's') + ' learned.</div>' : '');
+        + (t.on_road ? '<div class="ar-note">' + kwi('hourglass') + ' ' + _fmt(t.on_road) + ' gold is still on its way home.</div>' : '')
+        + (t.learned ? '<div class="ar-note">' + kwi('quests') + ' ' + _esc(t.learned) + ' new recipe' + (t.learned === 1 ? '' : 's') + ' learned.</div>' : '');
     }
-    return html + '<div class="qm-section">📰 What happened</div>' + _listHtml('trade', list, r);
+    return html + '<div class="qm-section">' + kwi('quests') + ' What happened</div>' + _listHtml('trade', list, r);
   }
 
   function _tabBody(r) {
@@ -277,7 +280,7 @@
     el.querySelector('.ar-tabs').innerHTML = TABS.map(([key, icon, label]) => {
       const n = c[key];
       return '<button type="button" role="tab" class="ar-tab' + (_tab === key ? ' active' : '') + (key !== 'summary' && !n ? ' ar-tab-none' : '') + '" data-tab="' + key + '"'
-        + ' aria-selected="' + (_tab === key) + '" title="' + label + '">' + icon + '<span class="ar-tab-label"> ' + label + '</span>' + (n ? ' <span class="ar-tab-n">' + n + '</span>' : '') + '</button>';
+        + ' aria-selected="' + (_tab === key) + '" title="' + label + '">' + ico(icon) + '<span class="ar-tab-label"> ' + label + '</span>' + (n ? ' <span class="ar-tab-n">' + n + '</span>' : '') + '</button>';
     }).join('');
     el.querySelector('.ar-body').innerHTML = _tabBody(r);
   }
@@ -290,8 +293,8 @@
     el.className = 'qm-backdrop ar-backdrop';
     el.style.display = 'none';
     el.innerHTML = '<div class="qm-card ar-card" role="dialog" aria-modal="true" aria-labelledby="ar-title">'
-      + '<div class="qm-header"><div class="ar-head"><div class="qm-title" id="ar-title">🌙 Since you were gone…</div><div class="ar-away"></div></div>'
-      + '<button type="button" class="qm-close" data-close title="Close" aria-label="Close">✕</button></div>'
+      + '<div class="qm-header"><div class="ar-head"><div class="qm-title" id="ar-title">' + kwi('moon') + ' Since you were gone…</div><div class="ar-away"></div></div>'
+      + '<button type="button" class="qm-close" data-close title="Close" aria-label="Close">' + kwi('close') + '</button></div>'
       + '<div class="ar-tabs" role="tablist"></div>'
       + '<div class="qm-body ar-body"></div>'
       + '<div class="ar-footer"><label class="ar-dont"><input type="checkbox" class="ar-dont-box"> Don\'t show me this again</label>'
